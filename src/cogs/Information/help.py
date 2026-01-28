@@ -1,84 +1,66 @@
-import os
+from collections import defaultdict
+
 import discord
+from discord import app_commands
 from discord.ext import commands
-from src.core.bot import tether
-from src.core.check import command_enabled
+
+from src.config.env import OWNER_IDS
+from src.constants.colors import EMBED_COLOR
 
 
 class Help(commands.Cog):
-    def __init__(self, client: commands.Bot):
-        self.client = client
+    def __init__(self, bot: commands.Bot) -> None:
+        self.bot = bot
 
-    @commands.command(
-        description="Returns Help Menu For The Bot Commands",
-        usage=f"{os.path.basename(__file__)[:-3]} [command]",
-    )
-    @commands.bot_has_permissions(embed_links=True)
-    @command_enabled()
-    async def help(self, ctx: commands.Context, *args: str):
-        guild_info = tether.db.guilds.find_one({"guild_id": ctx.guild.id})
-        prefix = (
-            guild_info["prefix"]
-            if guild_info and "prefix" in guild_info
-            else tether.prefix
-        )
+    def _build_help_embed(self, *, is_developer: bool) -> discord.Embed:
+        categories: dict[str, list[str]] = defaultdict(list)
 
-        if not args:
-            embed = discord.Embed(color=discord.Colour.from_str((tether.color)))
-            embed.add_field(
-                name="",
-                value=f"[Invite Me](https://discord.com/api/oauth2/authorize?client_id=756052319417925633&permissions=8&redirect_uri=https%3A%2F%2Fdiscord.com%2Finvite%2F5UqVvZj&response_type=code&scope=bot%20guilds.join%20applications.commands) **|** [Support Server](https://discord.com/invite/5UqVvZj) **|** [Vote Me](https://top.gg/bot/756052319417925633/vote)",
-                inline=False,
-            )
-            for folder in os.listdir("./src/cogs"):
-                if ctx.author.id not in tether.owner_ids and folder == "Developer":
-                    continue
-                commands_list = [
-                    filename[:-3]
-                    for filename in os.listdir(f"./src/cogs/{folder}")
-                    if filename.endswith(".py")
-                ]
-                embed.add_field(
-                    name=f"{folder}",
-                    value=f"`{'`, `'.join(commands_list)}`",
-                    inline=False,
-                )
+        for command in self.bot.walk_commands():
+            if command.cog is None:
+                continue
 
-            embed.set_footer(
-                text=f"Requested by {ctx.author}", icon_url=ctx.author.avatar.url
-            )
-            return await ctx.reply(embed=embed)
+            module = command.cog.__module__
+            parts = module.split(".")
+            category = parts[2] if len(parts) >= 3 else "other"
 
-        cmd = self.client.get_command(args[0].lower())
-        if not cmd:
-            return await ctx.reply(f"{tether.constants.failed} | Command Not Found!")
+            if category == "developer" and not is_developer:
+                continue
 
-        for subcmd_name in args[1:]:
-            if isinstance(cmd, commands.Group):
-                subcmd = cmd.get_command(subcmd_name.lower())
-                if subcmd:
-                    cmd = subcmd
-                else:
-                    break
-
-        desc = (
-            f'**Description:** ```{cmd.description or "None"}```\n'
-            f'**Usage:** ```{cmd.usage or "None"}```\n'
-            f'**Aliases:** ```{"`, `".join(cmd.aliases) if cmd.aliases else "None"}```\n'
-            f'**Cooldown:** ```{str(int(cmd.cooldown.per)) + "s" if cmd.cooldown else "None"}```'
-        )
-
-        if isinstance(cmd, commands.Group):
-            subs = "\n".join([f"{prefix}{cmd} {sub.name}" for sub in cmd.commands])
-            desc += f"\n**Subcommands:**\n```{subs}```"
+            categories[category].append(f"`{command.qualified_name}`")
 
         embed = discord.Embed(
-            title=f"Command: {cmd.name}",
-            color=discord.Colour.from_str((tether.color)),
-            description=desc,
+            title="Help Menu",
+            color=EMBED_COLOR,
         )
-        await ctx.reply(embed=embed)
+
+        if self.bot.user and self.bot.user.avatar:
+            embed.set_thumbnail(url=self.bot.user.avatar.url)
+
+        for category in sorted(categories):
+            cmds = ", ".join(sorted(categories[category]))
+            embed.add_field(
+                name=category.title(),
+                value=cmds,
+                inline=False,
+            )
+
+        return embed
+
+    @commands.command(name="help", help="Show available commands")
+    async def help(self, ctx: commands.Context) -> None:
+        is_dev = ctx.author.id in OWNER_IDS
+        embed = self._build_help_embed(is_developer=is_dev)
+        await ctx.send(embed=embed)
+
+    @app_commands.command(name="help", description="Show available commands")
+    async def help_slash(self, interaction: discord.Interaction) -> None:
+        is_dev = interaction.user.id in OWNER_IDS
+        embed = self._build_help_embed(is_developer=is_dev)
+        await interaction.response.send_message(
+            embed=embed,
+            ephemeral=True,
+        )
 
 
-async def setup(client: commands.Bot):
-    await client.add_cog(Help(client))
+async def setup(bot: commands.Bot) -> None:
+    await bot.add_cog(Help(bot))

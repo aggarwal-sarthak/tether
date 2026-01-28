@@ -1,0 +1,1 @@
+EMBED_COLOR: int = 16481284

@@ -1,66 +1,44 @@
-import os
 import logging
-import sys
+from pathlib import Path
+
 import discord
 from discord.ext import commands
-from pymongo import MongoClient
-from src.core.constants import Constants
-from src.core.secrets import Env
-from src.core.events import EventHandler
 
-logging.basicConfig(stream=sys.stdout, level=logging.DEBUG)
+from src.config.env import PREFIX
+
+log = logging.getLogger(__name__)
 
 
-class Tether(Env):
-    def __init__(self):
-        super().__init__()
+class Tether(commands.Bot):
+    def __init__(self) -> None:
         intents = discord.Intents.default()
-        intents.guilds = True
-        intents.messages = True
         intents.message_content = True
-        intents.members = True
-        self.client = commands.AutoShardedBot(
-            command_prefix=self.get_prefix,
+
+        super().__init__(
+            command_prefix=PREFIX,
             intents=intents,
             help_command=None,
-            case_insensitive=True,
-        )
-        self.constants = Constants()
-        self.db = MongoClient(self.mongo_uri).typhonbot
-
-        self.event_handler = EventHandler(self)
-
-    def get_prefix(self, bot, message):
-        if message.content.startswith(self.client.user.mention + " "):
-            return [f"{self.client.user.mention} "]
-        elif message.content.startswith(self.client.user.mention):
-            return [f"{self.client.user.mention}"]
-
-        guild_info = self.db.guilds.find_one({"guild_id": message.guild.id})
-        return (
-            guild_info["prefix"]
-            if guild_info and "prefix" in guild_info
-            else self.prefix
         )
 
-    async def load_cogs(self):
-        for folder in os.listdir("./src/cogs"):
-            for filename in os.listdir(f"./src/cogs/{folder}"):
-                if filename.endswith(".py"):
-                    cog_name = f"src.cogs.{folder}.{filename[:-3]}"
-                    try:
-                        await self.client.load_extension(cog_name)
-                        logging.info(
-                            f"{self.constants.success_emoji} {filename[:-3]} Is Loaded!"
-                        )
-                    except Exception as e:
-                        logging.error(
-                            f"{self.constants.error_emoji} Failed To Load {cog_name}: {e}"
-                        )
+    async def setup_hook(self) -> None:
+        await self._load_cogs()
 
-    async def run(self, token):
-        await self.load_cogs()
-        await self.client.start(token)
+    async def _load_cogs(self) -> None:
+        src_root = Path(__file__).parents[1]
+        cogs_root = src_root / "cogs"
 
+        for file in cogs_root.rglob("*.py"):
+            if file.name.startswith("_"):
+                continue
 
-tether = Tether()
+            relative = file.relative_to(src_root)
+            module = "src." + ".".join(relative.with_suffix("").parts)
+
+            try:
+                await self.load_extension(module)
+                cog_name = list(self.cogs.keys())[-1]
+
+                log.info("[COG_LOADED]: %s", cog_name)
+
+            except Exception:
+                log.exception("[COG_FAILED]: %s", module)
