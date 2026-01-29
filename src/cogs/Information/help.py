@@ -1,7 +1,6 @@
 from collections import defaultdict
 
 import discord
-from discord import app_commands
 from discord.ext import commands
 
 from src.config.env import OWNER_IDS
@@ -12,7 +11,11 @@ class Help(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
 
-    def _build_help_embed(self, *, is_developer: bool) -> discord.Embed:
+    def _build_help_embed(
+        self,
+        *,
+        is_developer: bool,
+    ) -> discord.Embed:
         categories: dict[str, list[str]] = defaultdict(list)
 
         for command in self.bot.walk_commands():
@@ -34,32 +37,49 @@ class Help(commands.Cog):
         )
 
         if self.bot.user and self.bot.user.avatar:
-            embed.set_thumbnail(url=self.bot.user.avatar.url)
+            embed.set_thumbnail(
+                url=self.bot.user.avatar.url,
+            )
 
         for category in sorted(categories):
-            cmds = ", ".join(sorted(categories[category]))
             embed.add_field(
                 name=category.title(),
-                value=cmds,
+                value=", ".join(sorted(categories[category])),
                 inline=False,
             )
 
         return embed
 
-    @commands.command(name="help", help="Show available commands")
-    async def help(self, ctx: commands.Context) -> None:
+    @commands.hybrid_command(
+        name="help",
+        aliases=["commands", "cmds"],
+        description="Show available commands",
+    )
+    @commands.cooldown(
+        rate=1,
+        per=10,
+        type=commands.BucketType.user,
+    )
+    @commands.bot_has_permissions(embed_links=True)
+    @commands.has_permissions(send_messages=True)
+    async def help(
+        self,
+        ctx: commands.Context,
+    ) -> None:
         is_dev = ctx.author.id in OWNER_IDS
-        embed = self._build_help_embed(is_developer=is_dev)
-        await ctx.send(embed=embed)
-
-    @app_commands.command(name="help", description="Show available commands")
-    async def help_slash(self, interaction: discord.Interaction) -> None:
-        is_dev = interaction.user.id in OWNER_IDS
-        embed = self._build_help_embed(is_developer=is_dev)
-        await interaction.response.send_message(
-            embed=embed,
-            ephemeral=True,
+        embed = self._build_help_embed(
+            is_developer=is_dev,
         )
+
+        if ctx.interaction:
+            await ctx.interaction.response.send_message(
+                embed=embed,
+                ephemeral=True,
+            )
+        else:
+            await ctx.send(
+                embed=embed,
+            )
 
 
 async def setup(bot: commands.Bot) -> None:

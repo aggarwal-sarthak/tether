@@ -5,14 +5,17 @@ import discord
 from discord.ext import commands
 
 from src.config.env import PREFIX
+from src.constants.emojis import SYSTEM_EMOJIS
 
 log = logging.getLogger(__name__)
 
 
-class Tether(commands.Bot):
+class Tether(commands.AutoShardedBot):
     def __init__(self) -> None:
         intents = discord.Intents.default()
         intents.message_content = True
+        intents.members = True
+        intents.presences = False
 
         super().__init__(
             command_prefix=PREFIX,
@@ -37,8 +40,7 @@ class Tether(commands.Bot):
             try:
                 await self.load_extension(module)
                 cog_name = list(self.cogs.keys())[-1]
-
-                log.info("[COG_LOADED]: %s", cog_name)
+                log.info("[%s]: %s", SYSTEM_EMOJIS.success, cog_name)
 
             except Exception:
-                log.exception("[COG_FAILED]: %s", module)
+                log.exception("[%s]: %s", SYSTEM_EMOJIS.failed, module)

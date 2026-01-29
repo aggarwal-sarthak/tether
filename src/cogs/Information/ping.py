@@ -1,7 +1,5 @@
 import time
 
-import discord
-from discord import app_commands
 from discord.ext import commands
 
 
@@ -9,25 +7,46 @@ class Ping(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
 
-    @commands.command(name="ping", aliases=["latency"], help="Show bot latency")
-    async def ping(self, ctx: commands.Context) -> None:
+    @commands.hybrid_command(
+        name="ping",
+        aliases=["latency", "lat"],
+        description="Show bot latency",
+    )
+    @commands.cooldown(
+        rate=1,
+        per=5,
+        type=commands.BucketType.user,
+    )
+    @commands.bot_has_permissions(send_messages=True)
+    @commands.has_permissions(send_messages=True)
+    async def ping(
+        self,
+        ctx: commands.Context,
+    ) -> None:
         start = time.perf_counter()
-        message = await ctx.send("Pinging...")
+
+        if ctx.interaction:
+            await ctx.interaction.response.send_message(
+                "Pinging...",
+                ephemeral=True,
+            )
+            message = await ctx.interaction.original_response()
+        else:
+            message = await ctx.send("Pinging...")
+
         api_latency_ms = (time.perf_counter() - start) * 1000
         ws_latency_ms = self.bot.latency * 1000
 
-        await message.edit(content=(f"API Latency: `{api_latency_ms:.2f} ms`\nWebSocket Latency: `{ws_latency_ms:.2f} ms`"))
+        content = f"API Latency: `{api_latency_ms:.2f} ms`\nWebSocket Latency: `{ws_latency_ms:.2f} ms`"
 
-    @app_commands.command(name="ping", description="Show bot latency")
-    async def ping_slash(self, interaction: discord.Interaction) -> None:
-        start = time.perf_counter()
-        await interaction.response.send_message("Pinging...", ephemeral=True)
-        api_latency_ms = (time.perf_counter() - start) * 1000
-        ws_latency_ms = self.bot.latency * 1000
-
-        await interaction.edit_original_response(
-            content=(f"API Latency: `{api_latency_ms:.2f} ms`\nWebSocket Latency: `{ws_latency_ms:.2f} ms`")
-        )
+        if ctx.interaction:
+            await ctx.interaction.edit_original_response(
+                content=content,
+            )
+        else:
+            await message.edit(
+                content=content,
+            )
 
 
 async def setup(bot: commands.Bot) -> None:

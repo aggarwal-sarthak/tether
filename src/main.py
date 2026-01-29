@@ -1,5 +1,4 @@
 import asyncio
-import logging
 
 from src.config.env import TOKEN
 from src.core.bot import Tether
