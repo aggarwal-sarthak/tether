@@ -11,16 +11,38 @@ class Help(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
 
+    async def _respond(
+        self,
+        ctx: commands.Context,
+        embed: discord.Embed,
+    ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.send_message(
+                embed=embed,
+                ephemeral=True,
+            )
+        else:
+            await ctx.send(embed=embed)
+
     def _build_help_embed(
         self,
         *,
         is_developer: bool,
     ) -> discord.Embed:
         categories: dict[str, list[str]] = defaultdict(list)
+        seen: set[str] = set()
 
         for command in self.bot.walk_commands():
             if command.cog is None:
                 continue
+
+            if command.parent is not None:
+                continue
+
+            name = command.name
+            if name in seen:
+                continue
+            seen.add(name)
 
             module = command.cog.__module__
             parts = module.split(".")
@@ -29,24 +51,29 @@ class Help(commands.Cog):
             if category == "developer" and not is_developer:
                 continue
 
-            categories[category].append(f"`{command.qualified_name}`")
+            categories[category].append(f"`{name}`")
 
         embed = discord.Embed(
             title="Help Menu",
+            description="Available commands grouped by category.",
             color=EMBED_COLOR,
         )
 
         if self.bot.user and self.bot.user.avatar:
-            embed.set_thumbnail(
-                url=self.bot.user.avatar.url,
-            )
+            embed.set_thumbnail(url=self.bot.user.avatar.url)
 
         for category in sorted(categories):
             embed.add_field(
-                name=category.title(),
-                value=", ".join(sorted(categories[category])),
+                name=category.replace("_", " ").title(),
+                value="\n".join(sorted(categories[category])),
                 inline=False,
             )
+
+        footer_parts = ["Use slash or prefix commands"]
+        if is_developer:
+            footer_parts.append("Developer commands visible")
+
+        embed.set_footer(text=" • ".join(footer_parts))
 
         return embed
 
@@ -66,20 +93,10 @@ class Help(commands.Cog):
         self,
         ctx: commands.Context,
     ) -> None:
-        is_dev = ctx.author.id in OWNER_IDS
         embed = self._build_help_embed(
-            is_developer=is_dev,
+            is_developer=ctx.author.id in OWNER_IDS,
         )
-
-        if ctx.interaction:
-            await ctx.interaction.response.send_message(
-                embed=embed,
-                ephemeral=True,
-            )
-        else:
-            await ctx.send(
-                embed=embed,
-            )
+        await self._respond(ctx, embed)
 
 
 async def setup(bot: commands.Bot) -> None:
