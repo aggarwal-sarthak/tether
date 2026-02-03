@@ -31,7 +31,7 @@ class Tether(commands.AutoShardedBot):
         intents = discord.Intents.default()
         intents.message_content = True
         intents.presences = False
-        # intents.members = True
+        intents.members = True
         self.default_prefix = PREFIX
 
         super().__init__(
