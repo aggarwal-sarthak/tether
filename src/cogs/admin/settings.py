@@ -1,6 +1,9 @@
+from discord import app_commands
 from discord.ext import commands
 
 from src.config.env import GUILD_COLLECTION
+from src.core.checks.cooldown import hybrid_cooldown
+from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.utils.send import send_msg
 
@@ -14,7 +17,8 @@ class Settings(commands.Cog):
         aliases=["config"],
         description="View this server's bot configuration",
     )
-    @commands.bot_has_permissions(send_messages=True)
+    @require_permissions()
+    @hybrid_cooldown(1, 10)
     async def settings(self, ctx: commands.Context) -> None:
         if ctx.guild is None:
             return

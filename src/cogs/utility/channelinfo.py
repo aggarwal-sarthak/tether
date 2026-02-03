@@ -1,6 +1,7 @@
 import discord
 from discord.ext import commands
 
+from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.utils.send import send_msg
 
@@ -14,13 +15,11 @@ class ChannelInfo(commands.Cog):
         aliases=["cinfo", "channel"],
         description="Show information about a channel",
     )
-    @commands.cooldown(
-        rate=1,
-        per=5,
-        type=commands.BucketType.user,
-    )
-    @commands.bot_has_permissions(send_messages=True)
-    @commands.has_permissions(send_messages=True)
+    # @commands.cooldown(1, 5, type=commands.BucketType.user)
+    # @app_commands.checks.cooldown(1, 5)
+    # @commands.guild_only()
+    # @app_commands.guild_only()
+    @require_permissions()
     async def channelinfo(
         self,
         ctx: commands.Context,

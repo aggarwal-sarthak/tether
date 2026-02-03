@@ -1,5 +1,7 @@
 from discord.ext import commands
 
+from src.core.checks.cooldown import hybrid_cooldown
+from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.utils.send import send_msg
 
@@ -12,13 +14,8 @@ class Unban(commands.Cog):
         name="unban",
         description="Unban a user from the server",
     )
-    @commands.cooldown(
-        rate=1,
-        per=5,
-        type=commands.BucketType.user,
-    )
-    @commands.bot_has_permissions(ban_members=True, send_messages=True)
-    @commands.has_permissions(ban_members=True, send_messages=True)
+    @require_permissions(author=["ban_members"], bot=["ban_members"])
+    @hybrid_cooldown(1, 10)
     async def unban(
         self,
         ctx: commands.Context,

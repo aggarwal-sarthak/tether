@@ -1,6 +1,8 @@
 import discord
 from discord.ext import commands
 
+from src.core.checks.cooldown import hybrid_cooldown
+from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.utils.send import send_msg
 
@@ -14,13 +16,12 @@ class RoleInfo(commands.Cog):
         aliases=["rinfo"],
         description="Show information about a role",
     )
-    @commands.guild_only()
-    @commands.cooldown(
-        rate=1,
-        per=10,
-        type=commands.BucketType.user,
-    )
-    @commands.bot_has_permissions(embed_links=True)
+    # @commands.guild_only()
+    # @commands.cooldown(1, 10, type=commands.BucketType.user)
+    # @app_commands.checks.cooldown(1, 10)
+    # @app_commands.guild_only()
+    @require_permissions()
+    @hybrid_cooldown(1, 10)
     async def roleinfo(
         self,
         ctx: commands.Context,

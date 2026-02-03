@@ -3,6 +3,8 @@ import datetime
 import discord
 from discord.ext import commands
 
+from src.core.checks.cooldown import hybrid_cooldown
+from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.utils.badges import format_user_badges
 from src.core.utils.send import send_msg
@@ -19,8 +21,8 @@ class Userinfo(commands.Cog):
         aliases=["user", "ui", "whois"],
         description="Show detailed information about a user",
     )
-    @commands.bot_has_permissions(embed_links=True)
-    @commands.cooldown(1, 10, commands.BucketType.user)
+    @require_permissions()
+    @hybrid_cooldown(1, 10)
     async def userinfo(
         self,
         ctx: commands.Context,

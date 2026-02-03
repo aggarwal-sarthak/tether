@@ -3,6 +3,8 @@ from collections import defaultdict
 from discord.ext import commands
 
 from src.config.env import OWNER_IDS
+from src.core.checks.cooldown import hybrid_cooldown
+from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.utils.send import send_msg
 
@@ -64,13 +66,8 @@ class Help(commands.Cog):
         aliases=["commands", "cmds"],
         description="Show available commands",
     )
-    @commands.cooldown(
-        rate=1,
-        per=10,
-        type=commands.BucketType.user,
-    )
-    @commands.bot_has_permissions(embed_links=True)
-    @commands.has_permissions(send_messages=True)
+    @require_permissions()
+    @hybrid_cooldown(1, 10)
     async def help(
         self,
         ctx: commands.Context,

@@ -2,6 +2,8 @@ import asyncio
 
 from discord.ext import commands
 
+from src.core.checks.cooldown import hybrid_cooldown
+from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.utils.send import send_msg
 
@@ -19,13 +21,8 @@ class VoiceMove(commands.Cog):
         name="voicemove",
         description="Move members by dragging the bot between voice channels",
     )
-    @commands.bot_has_permissions(
-        connect=True,
-        move_members=True,
-        mute_members=True,
-        deafen_members=True,
-    )
-    @commands.has_permissions(move_members=True)
+    @require_permissions(author=["move_members"], bot=["connect", "move_members", "mute_members", "deafen_members"])
+    @hybrid_cooldown(1, 10)
     async def voicemove(
         self,
         ctx: commands.Context,
@@ -105,6 +102,11 @@ class VoiceMove(commands.Cog):
             return
 
         if after.channel is None:
+            self._previous_channel.pop(guild_id, None)
+            timeout_task = self._timeouts.pop(guild_id, None)
+            if timeout_task:
+                timeout_task.cancel()
+            self._ctx.pop(guild_id, None)
             return
 
         if before.channel.id == after.channel.id:

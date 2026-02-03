@@ -1,0 +1,90 @@
+import datetime
+
+import discord
+from discord.ext import commands
+
+from src.core.checks.permissions import require_permissions
+from src.core.embed.factory import request_embed
+from src.core.utils.send import send_msg
+
+
+class Snipe(commands.Cog):
+    def __init__(self, bot: commands.Bot) -> None:
+        self.bot = bot
+        self._snipes: dict[int, dict[str, object]] = {}
+
+    @commands.Cog.listener()
+    async def on_message_delete(self, message: discord.Message) -> None:
+        if message.guild is None:
+            return
+        if message.author.bot:
+            return
+
+        self._snipes[message.channel.id] = {
+            "author": message.author,
+            "author_id": message.author.id,
+            "content": message.content or None,
+            "attachments": [a.url for a in message.attachments],
+            "created_at": message.created_at,
+        }
+
+    @commands.hybrid_command(
+        name="snipe",
+        description="Show the last deleted message in this channel",
+    )
+    @require_permissions(author=["manage_messages"])
+    async def snipe(self, ctx: commands.Context) -> None:
+        if ctx.channel is None:
+            return
+
+        data = self._snipes.get(ctx.channel.id)
+        if data is None:
+            await send_msg(ctx, content="Nothing to snipe")
+            return
+
+        created_at: datetime.datetime = data["created_at"]
+        timestamp = int(created_at.timestamp())
+
+        author: discord.User | discord.Member = data["author"]
+        author_id: int = data["author_id"]
+
+        embed = request_embed(
+            ctx=ctx,
+            title="Sniped Message",
+            description=data["content"] or "*No content*",
+        )
+
+        embed.set_author(
+            name=f"{author} . {author_id}",
+            icon_url=author.display_avatar.url,
+        )
+
+        embed.add_field(
+            name="Channel",
+            value=ctx.channel.mention,
+            inline=True,
+        )
+
+        embed.add_field(
+            name="Time",
+            value=f"<t:{timestamp}:R>",
+            inline=True,
+        )
+
+        attachments: list[str] = data["attachments"]
+        if attachments:
+            embed.add_field(
+                name="Attachments",
+                value="\n".join(attachments),
+                inline=False,
+            )
+
+        await send_msg(
+            ctx,
+            embed=embed,
+            ephemeral=ctx.interaction is not None,
+        )
+
+
+async def setup(bot: commands.Bot) -> None:
+    await bot.add_cog(Snipe(bot))

@@ -1,6 +1,8 @@
 import discord
+from discord import app_commands
 from discord.ext import commands
 
+from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.utils.send import send_msg
 from src.core.views.avatar import AvatarView
@@ -15,13 +17,11 @@ class Avatar(commands.Cog):
         aliases=["av", "pfp", "icon"],
         description="Show a user's avatar",
     )
-    @commands.bot_has_permissions(embed_links=True)
-    @commands.has_permissions(send_messages=True)
-    @commands.cooldown(
-        rate=1,
-        per=5,
-        type=commands.BucketType.user,
-    )
+    @require_permissions()
+    # @commands.cooldown(1, 5, type=commands.BucketType.user)
+    # @app_commands.checks.cooldown(1, 5)
+    # @commands.guild_only()
+    # @app_commands.guild_only()
     async def avatar(
         self,
         ctx: commands.Context,

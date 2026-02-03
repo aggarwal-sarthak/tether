@@ -1,6 +1,7 @@
-from discord import app_commands
 from discord.ext import commands
 
+from src.core.checks.cooldown import hybrid_cooldown
+from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.utils.send import send_msg
 
@@ -13,9 +14,7 @@ class Alias(commands.Cog):
         invoke_without_command=True,
         cooldown_after_parsing=True,
     )
-    @commands.guild_only()
-    @commands.has_permissions(manage_guild=True)
-    @app_commands.default_permissions(manage_guild=True)
+    @require_permissions(author=["manage_guild"])
     async def alias(self, ctx: commands.Context) -> None:
         embed = request_embed(
             ctx=ctx,
@@ -25,7 +24,8 @@ class Alias(commands.Cog):
         await send_msg(ctx, embed=embed)
 
     @alias.command(name="add")
-    @commands.cooldown(3, 10, commands.BucketType.guild)
+    @require_permissions(author=["manage_guild"])
+    @hybrid_cooldown(1, 10)
     async def add(
         self,
         ctx: commands.Context,
@@ -69,7 +69,8 @@ class Alias(commands.Cog):
         await send_msg(ctx, embed=embed)
 
     @alias.command(name="remove")
-    @commands.cooldown(3, 10, commands.BucketType.guild)
+    @require_permissions(author=["manage_guild"])
+    @hybrid_cooldown(1, 10)
     async def remove(
         self,
         ctx: commands.Context,
@@ -100,6 +101,8 @@ class Alias(commands.Cog):
         await send_msg(ctx, embed=embed)
 
     @alias.command(name="list")
+    @require_permissions(author=["manage_guild"])
+    @hybrid_cooldown(1, 10)
     async def list(self, ctx: commands.Context) -> None:
         guilds = self.bot.mongo.collection("guilds")
 

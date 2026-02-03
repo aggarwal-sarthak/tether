@@ -8,6 +8,8 @@ from typing import Optional
 import discord
 from discord.ext import commands
 
+from src.core.checks.cooldown import hybrid_cooldown
+from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.utils.send import send_msg
 
@@ -82,13 +84,8 @@ class Stats(commands.Cog):
         name="stats",
         description="Show bot statistics",
     )
-    @commands.cooldown(
-        rate=1,
-        per=10,
-        type=commands.BucketType.user,
-    )
-    @commands.bot_has_permissions(send_messages=True)
-    @commands.has_permissions(send_messages=True)
+    @require_permissions()
+    @hybrid_cooldown(1, 10)
     async def stats(self, ctx: commands.Context) -> None:
         start = time.perf_counter()
 

@@ -4,6 +4,8 @@ import discord
 from discord.ext import commands
 
 from src.constants.emojis import MESSAGE_EMOJIS
+from src.core.checks.cooldown import hybrid_cooldown
+from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.utils.send import send_msg
 from src.core.views.cancel_button import CancelProgressView
@@ -31,9 +33,8 @@ class Maintenance(commands.Cog):
         description="Enable or disable hard maintenance mode",
         hidden=True,
     )
-    @commands.cooldown(1, 300, commands.BucketType.guild)
-    @commands.has_permissions(administrator=True)
-    @commands.bot_has_permissions(manage_channels=True)
+    @require_permissions(author=["administrator"], bot=["manage_channels"])
+    @hybrid_cooldown(1, 300)
     async def maintenance(
         self,
         ctx: commands.Context,

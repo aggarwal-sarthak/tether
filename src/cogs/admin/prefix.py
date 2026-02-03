@@ -1,5 +1,7 @@
 from discord.ext import commands
 
+from src.core.checks.cooldown import hybrid_cooldown
+from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.storage.prefix import clear_guild_prefix, set_guild_prefix
 from src.core.utils.send import send_msg
@@ -14,8 +16,7 @@ class Prefix(commands.Cog):
         invoke_without_command=True,
         description="Manage the server command prefix",
     )
-    @commands.has_permissions(administrator=True)
-    @commands.bot_has_permissions(send_messages=True)
+    @require_permissions(author=["administrator"])
     async def prefix(self, ctx: commands.Context) -> None:
         embed = request_embed(
             ctx=ctx,
@@ -42,13 +43,8 @@ class Prefix(commands.Cog):
         aliases=["set", "update"],
         description="Set a custom server prefix",
     )
-    @commands.has_permissions(administrator=True)
-    @commands.bot_has_permissions(send_messages=True)
-    @commands.cooldown(
-        rate=1,
-        per=10,
-        type=commands.BucketType.guild,
-    )
+    @require_permissions(author=["administrator"])
+    @hybrid_cooldown(1, 10)
     async def add(
         self,
         ctx: commands.Context,
@@ -75,13 +71,8 @@ class Prefix(commands.Cog):
         aliases=["delete", "reset", "clear"],
         description="Remove the custom server prefix",
     )
-    @commands.has_permissions(administrator=True)
-    @commands.bot_has_permissions(send_messages=True)
-    @commands.cooldown(
-        rate=1,
-        per=10,
-        type=commands.BucketType.guild,
-    )
+    @require_permissions(author=["administrator"])
+    @hybrid_cooldown(1, 10)
     async def remove(self, ctx: commands.Context) -> None:
         if ctx.guild is None:
             return

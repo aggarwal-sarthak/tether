@@ -2,6 +2,8 @@ import time
 
 from discord.ext import commands
 
+from src.core.checks.cooldown import hybrid_cooldown
+from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.utils.send import send_msg
 
@@ -15,13 +17,8 @@ class Ping(commands.Cog):
         aliases=["latency", "lat"],
         description="Show bot latency",
     )
-    @commands.cooldown(
-        rate=1,
-        per=5,
-        type=commands.BucketType.user,
-    )
-    @commands.bot_has_permissions(send_messages=True)
-    @commands.has_permissions(send_messages=True)
+    @require_permissions()
+    @hybrid_cooldown(1, 10)
     async def ping(
         self,
         ctx: commands.Context,

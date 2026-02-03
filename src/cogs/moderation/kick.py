@@ -1,5 +1,8 @@
 from discord.ext import commands
 
+from src.core.checks.cooldown import hybrid_cooldown
+from src.core.checks.hierarchy import require_hierarchy
+from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.utils.send import send_msg
 
@@ -12,13 +15,9 @@ class Kick(commands.Cog):
         name="kick",
         description="Kick a member from the server",
     )
-    @commands.cooldown(
-        rate=1,
-        per=5,
-        type=commands.BucketType.user,
-    )
-    @commands.bot_has_permissions(kick_members=True, send_messages=True)
-    @commands.has_permissions(kick_members=True, send_messages=True)
+    @require_permissions(author=["kick_members"], bot=["kick_members"])
+    @hybrid_cooldown(1, 10)
+    @require_hierarchy("member")
     async def kick(
         self,
         ctx: commands.Context,
@@ -27,22 +26,6 @@ class Kick(commands.Cog):
         reason: str | None = None,
     ) -> None:
         if ctx.guild is None:
-            return
-
-        if member == ctx.author:
-            await send_msg(
-                ctx,
-                content="You cannot kick yourself.",
-                ephemeral=ctx.interaction is not None,
-            )
-            return
-
-        if member.top_role >= ctx.author.top_role and ctx.author != ctx.guild.owner:
-            await send_msg(
-                ctx,
-                content="You cannot kick a member with an equal or higher role.",
-                ephemeral=ctx.interaction is not None,
-            )
             return
 
         await member.kick(reason=reason)

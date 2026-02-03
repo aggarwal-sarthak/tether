@@ -4,6 +4,8 @@ import discord
 from discord.ext import commands
 
 from src.config.env import OWNER_IDS
+from src.core.checks.cooldown import hybrid_cooldown
+from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.utils.send import send_msg
 
@@ -16,11 +18,8 @@ class About(commands.Cog):
         name="about",
         description="Information about the bot",
     )
-    @commands.cooldown(
-        rate=1,
-        per=10,
-        type=commands.BucketType.user,
-    )
+    @require_permissions()
+    @hybrid_cooldown(1, 10)
     async def about(self, ctx: commands.Context) -> None:
         owners: list[str] = []
 

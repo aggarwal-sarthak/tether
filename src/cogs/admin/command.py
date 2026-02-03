@@ -1,53 +1,26 @@
 from discord.ext import commands
 
+from src.core.checks.cooldown import hybrid_cooldown
+from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.utils.send import send_msg
+
+_PROTECTED_COMMANDS = {
+    "enable",
+    "disable",
+}
 
 
 class Commands(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
 
-    @commands.hybrid_group(
-        name="command",
-        invoke_without_command=True,
-        aliases=["cmd"],
-        description="Enable or disable commands in this server",
-    )
-    @commands.has_permissions(administrator=True)
-    @commands.bot_has_permissions(send_messages=True)
-    async def command(self, ctx: commands.Context) -> None:
-        embed = request_embed(
-            ctx=ctx,
-            title="Command Management",
-        )
-        embed.add_field(
-            name="Disable Command",
-            value="`command disable <command>`",
-            inline=False,
-        )
-        embed.add_field(
-            name="Enable Command",
-            value="`command enable <command>`",
-            inline=False,
-        )
-
-        await send_msg(
-            ctx,
-            embed=embed,
-        )
-
-    @command.command(
+    @commands.hybrid_command(
         name="disable",
         description="Disable a command in this server",
     )
-    @commands.has_permissions(administrator=True)
-    @commands.bot_has_permissions(send_messages=True)
-    @commands.cooldown(
-        rate=1,
-        per=10,
-        type=commands.BucketType.guild,
-    )
+    @require_permissions(author=["administrator"])
+    @hybrid_cooldown(1, 10)
     async def disable(
         self,
         ctx: commands.Context,
@@ -68,6 +41,25 @@ class Commands(commands.Cog):
 
         qualified = command.qualified_name
 
+        if qualified in _PROTECTED_COMMANDS:
+            embed = request_embed(
+                ctx=ctx,
+                title="Protected Command",
+                description="This command cannot be disabled.",
+            )
+            await send_msg(ctx, embed=embed)
+            return
+
+        is_enabled = await self.bot.guild_commands.is_enabled(ctx.guild.id, qualified)
+        if not is_enabled:
+            embed = request_embed(
+                ctx=ctx,
+                title="Already Disabled",
+                description=f"`{qualified}` is already disabled in this server.",
+            )
+            await send_msg(ctx, embed=embed)
+            return
+
         await self.bot.guild_commands.disable(
             ctx.guild.id,
             qualified,
@@ -79,22 +71,14 @@ class Commands(commands.Cog):
             description=f"`{qualified}` has been disabled in this server.",
         )
 
-        await send_msg(
-            ctx,
-            embed=embed,
-        )
+        await send_msg(ctx, embed=embed)
 
-    @command.command(
+    @commands.hybrid_command(
         name="enable",
         description="Enable a command in this server",
     )
-    @commands.has_permissions(administrator=True)
-    @commands.bot_has_permissions(send_messages=True)
-    @commands.cooldown(
-        rate=1,
-        per=10,
-        type=commands.BucketType.guild,
-    )
+    @require_permissions(author=["administrator"])
+    @hybrid_cooldown(1, 10)
     async def enable(
         self,
         ctx: commands.Context,
@@ -115,6 +99,25 @@ class Commands(commands.Cog):
 
         qualified = command.qualified_name
 
+        if qualified in _PROTECTED_COMMANDS:
+            embed = request_embed(
+                ctx=ctx,
+                title="Protected Command",
+                description="This command is always enabled.",
+            )
+            await send_msg(ctx, embed=embed)
+            return
+
+        is_enabled = await self.bot.guild_commands.is_enabled(ctx.guild.id, qualified)
+        if is_enabled:
+            embed = request_embed(
+                ctx=ctx,
+                title="Already Enabled",
+                description=f"`{qualified}` is already enabled in this server.",
+            )
+            await send_msg(ctx, embed=embed)
+            return
+
         await self.bot.guild_commands.enable(
             ctx.guild.id,
             qualified,
@@ -126,10 +129,7 @@ class Commands(commands.Cog):
             description=f"`{qualified}` has been enabled in this server.",
         )
 
-        await send_msg(
-            ctx,
-            embed=embed,
-        )
+        await send_msg(ctx, embed=embed)
 
 
 async def setup(bot: commands.Bot) -> None:

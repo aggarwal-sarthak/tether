@@ -2,6 +2,8 @@ import discord
 from discord.ext import commands
 
 from src.constants.emojis import MESSAGE_EMOJIS, SERVER_EMOJIS
+from src.core.checks.cooldown import hybrid_cooldown
+from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.utils.send import send_msg
 
@@ -15,13 +17,8 @@ class Serverinfo(commands.Cog):
         aliases=["server", "si"],
         description="Show information about the server",
     )
-    @commands.cooldown(
-        rate=1,
-        per=15,
-        type=commands.BucketType.user,
-    )
-    @commands.bot_has_permissions(embed_links=True)
-    @commands.has_permissions(send_messages=True)
+    @require_permissions()
+    @hybrid_cooldown(1, 10)
     async def serverinfo(self, ctx: commands.Context) -> None:
         guild = ctx.guild
         if guild is None:
