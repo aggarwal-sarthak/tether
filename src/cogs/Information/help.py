@@ -1,34 +1,22 @@
 from collections import defaultdict
 
-import discord
 from discord.ext import commands
 
 from src.config.env import OWNER_IDS
-from src.constants.colors import EMBED_COLOR
+from src.core.embed.factory import request_embed
+from src.core.utils.send import send_msg
 
 
 class Help(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
 
-    async def _respond(
-        self,
-        ctx: commands.Context,
-        embed: discord.Embed,
-    ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.send_message(
-                embed=embed,
-                ephemeral=True,
-            )
-        else:
-            await ctx.send(embed=embed)
-
     def _build_help_embed(
         self,
+        ctx: commands.Context,
         *,
         is_developer: bool,
-    ) -> discord.Embed:
+    ):
         categories: dict[str, list[str]] = defaultdict(list)
         seen: set[str] = set()
 
@@ -53,10 +41,10 @@ class Help(commands.Cog):
 
             categories[category].append(f"`{name}`")
 
-        embed = discord.Embed(
+        embed = request_embed(
+            ctx=ctx,
             title="Help Menu",
             description="Available commands grouped by category.",
-            color=EMBED_COLOR,
         )
 
         if self.bot.user and self.bot.user.avatar:
@@ -65,15 +53,9 @@ class Help(commands.Cog):
         for category in sorted(categories):
             embed.add_field(
                 name=category.replace("_", " ").title(),
-                value="\n".join(sorted(categories[category])),
+                value=", ".join(sorted(categories[category])),
                 inline=False,
             )
-
-        footer_parts = ["Use slash or prefix commands"]
-        if is_developer:
-            footer_parts.append("Developer commands visible")
-
-        embed.set_footer(text=" • ".join(footer_parts))
 
         return embed
 
@@ -94,9 +76,14 @@ class Help(commands.Cog):
         ctx: commands.Context,
     ) -> None:
         embed = self._build_help_embed(
+            ctx=ctx,
             is_developer=ctx.author.id in OWNER_IDS,
         )
-        await self._respond(ctx, embed)
+
+        await send_msg(
+            ctx,
+            embed=embed,
+        )
 
 
 async def setup(bot: commands.Bot) -> None:

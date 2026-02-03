@@ -1,7 +1,8 @@
 import discord
 from discord.ext import commands
 
-from src.constants.colors import EMBED_COLOR
+from src.core.embed.factory import request_embed
+from src.core.utils.send import send_msg
 from src.core.views.avatar import AvatarView
 
 
@@ -12,6 +13,7 @@ class Avatar(commands.Cog):
     @commands.hybrid_command(
         name="avatar",
         aliases=["av", "pfp", "icon"],
+        description="Show a user's avatar",
     )
     @commands.bot_has_permissions(embed_links=True)
     @commands.has_permissions(send_messages=True)
@@ -27,9 +29,9 @@ class Avatar(commands.Cog):
     ) -> None:
         target = user or ctx.author
 
-        embed = discord.Embed(
-            title=f"{target}'s Global Avatar",
-            color=EMBED_COLOR,
+        embed = request_embed(
+            ctx=ctx,
+            title=f"{target}'s Avatar",
         )
         embed.set_image(url=target.display_avatar.url)
 
@@ -38,15 +40,16 @@ class Avatar(commands.Cog):
             owner_id=ctx.author.id,
         )
 
+        message = await send_msg(
+            ctx,
+            embed=embed,
+            view=view,
+            ephemeral=ctx.interaction is not None,
+        )
+
         if ctx.interaction:
-            await ctx.interaction.response.send_message(
-                embed=embed,
-                view=view,
-                ephemeral=True,
-            )
             view.message = await ctx.interaction.original_response()
         else:
-            message = await ctx.reply(embed=embed, view=view)
             view.message = message
 
 

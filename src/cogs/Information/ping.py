@@ -1,35 +1,14 @@
 import time
 
-from discord import Embed
 from discord.ext import commands
 
-from src.constants.colors import EMBED_COLOR
+from src.core.embed.factory import request_embed
+from src.core.utils.send import send_msg
 
 
 class Ping(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
-
-    async def _respond(
-        self,
-        ctx: commands.Context,
-        *,
-        content: str | None = None,
-        embed: Embed | None = None,
-        ephemeral: bool = False,
-    ):
-        if ctx.interaction:
-            await ctx.interaction.response.send_message(
-                content=content,
-                embed=embed,
-                ephemeral=ephemeral,
-            )
-            return await ctx.interaction.original_response()
-
-        return await ctx.send(
-            content=content,
-            embed=embed,
-        )
 
     @commands.hybrid_command(
         name="ping",
@@ -49,18 +28,21 @@ class Ping(commands.Cog):
     ) -> None:
         start = time.perf_counter()
 
-        message = await self._respond(
+        message = await send_msg(
             ctx,
             content="Measuring latency...",
-            ephemeral=True if ctx.interaction else False,
+            ephemeral=ctx.interaction is not None,
         )
+
+        if ctx.interaction:
+            message = await ctx.interaction.original_response()
 
         api_latency_ms = (time.perf_counter() - start) * 1000
         ws_latency_ms = self.bot.latency * 1000
 
-        embed = Embed(
-            title="Pong",
-            color=EMBED_COLOR,
+        embed = request_embed(
+            ctx=ctx,
+            title="Ping",
         )
         embed.add_field(
             name="API Latency",
@@ -73,16 +55,10 @@ class Ping(commands.Cog):
             inline=True,
         )
 
-        if ctx.interaction:
-            await ctx.interaction.edit_original_response(
-                content=None,
-                embed=embed,
-            )
-        else:
-            await message.edit(
-                content=None,
-                embed=embed,
-            )
+        await message.edit(
+            content=None,
+            embed=embed,
+        )
 
 
 async def setup(bot: commands.Bot) -> None:

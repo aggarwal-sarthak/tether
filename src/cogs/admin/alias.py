@@ -1,25 +1,13 @@
-from discord import Embed, app_commands
+from discord import app_commands
 from discord.ext import commands
 
-from src.constants.colors import EMBED_COLOR
+from src.core.embed.factory import request_embed
+from src.core.utils.send import send_msg
 
 
 class Alias(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
-
-    async def _respond(
-        self,
-        ctx: commands.Context,
-        embed: Embed,
-    ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.send_message(
-                embed=embed,
-                ephemeral=True,
-            )
-        else:
-            await ctx.send(embed=embed)
 
     @commands.hybrid_group(
         invoke_without_command=True,
@@ -29,12 +17,12 @@ class Alias(commands.Cog):
     @commands.has_permissions(manage_guild=True)
     @app_commands.default_permissions(manage_guild=True)
     async def alias(self, ctx: commands.Context) -> None:
-        embed = Embed(
+        embed = request_embed(
+            ctx=ctx,
             title="Alias Commands",
             description=("`alias add <name> <command>`\n`alias remove <name>`\n`alias list`"),
-            color=EMBED_COLOR,
         )
-        await self._respond(ctx, embed)
+        await send_msg(ctx, embed=embed)
 
     @alias.command(name="add")
     @commands.cooldown(3, 10, commands.BucketType.guild)
@@ -49,42 +37,36 @@ class Alias(commands.Cog):
         guilds = self.bot.mongo.collection("guilds")
 
         if ctx.bot.get_command(name):
-            embed = Embed(
+            embed = request_embed(
+                ctx=ctx,
                 title="Alias Creation Failed",
                 description=f"`{name}` conflicts with an existing command.",
-                color=EMBED_COLOR,
             )
-            await self._respond(ctx, embed)
+            await send_msg(ctx, embed=embed)
             return
 
         base_command = target.split()[0]
         if ctx.bot.get_command(base_command) is None:
-            embed = Embed(
+            embed = request_embed(
+                ctx=ctx,
                 title="Invalid Target Command",
                 description=f"`{base_command}` does not exist.",
-                color=EMBED_COLOR,
             )
-            await self._respond(ctx, embed)
+            await send_msg(ctx, embed=embed)
             return
 
         await guilds.update_one(
             {"_id": ctx.guild.id},
-            {"$set": {"aliases": {}}},
+            {"$set": {f"aliases.{name}": target}},
             upsert=True,
         )
 
-        await guilds.update_one(
-            {"_id": ctx.guild.id},
-            {"$set": {f"aliases.{name}": target}},
-        )
-
-        embed = Embed(
+        embed = request_embed(
+            ctx=ctx,
             title="Alias Added",
             description=f"`{name}` → `{target}`",
-            color=EMBED_COLOR,
         )
-        embed.set_footer(text=f"Requested by {ctx.author}")
-        await self._respond(ctx, embed)
+        await send_msg(ctx, embed=embed)
 
     @alias.command(name="remove")
     @commands.cooldown(3, 10, commands.BucketType.guild)
@@ -102,21 +84,20 @@ class Alias(commands.Cog):
         )
 
         if result.modified_count == 0:
-            embed = Embed(
+            embed = request_embed(
+                ctx=ctx,
                 title="Alias Not Found",
                 description=f"No alias named `{name}` exists.",
-                color=EMBED_COLOR,
             )
-            await self._respond(ctx, embed)
+            await send_msg(ctx, embed=embed)
             return
 
-        embed = Embed(
+        embed = request_embed(
+            ctx=ctx,
             title="Alias Removed",
             description=f"`{name}`",
-            color=EMBED_COLOR,
         )
-        embed.set_footer(text=f"Requested by {ctx.author}")
-        await self._respond(ctx, embed)
+        await send_msg(ctx, embed=embed)
 
     @alias.command(name="list")
     async def list(self, ctx: commands.Context) -> None:
@@ -129,21 +110,21 @@ class Alias(commands.Cog):
 
         aliases = doc.get("aliases") if doc else None
         if not aliases:
-            embed = Embed(
+            embed = request_embed(
+                ctx=ctx,
                 title="No Aliases Configured",
                 description="This server has no custom aliases.",
-                color=EMBED_COLOR,
             )
-            await self._respond(ctx, embed)
+            await send_msg(ctx, embed=embed)
             return
 
         lines = "\n".join(f"`{k}` → `{v}`" for k, v in aliases.items())
-        embed = Embed(
+        embed = request_embed(
+            ctx=ctx,
             title="Configured Aliases",
             description=lines,
-            color=EMBED_COLOR,
         )
-        await self._respond(ctx, embed)
+        await send_msg(ctx, embed=embed)
 
 
 async def setup(bot: commands.Bot) -> None:

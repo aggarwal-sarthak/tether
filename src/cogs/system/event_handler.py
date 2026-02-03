@@ -1,10 +1,9 @@
 import time
 
-import discord
 from discord.ext import commands
 
-from src.constants.colors import EMBED_COLOR
 from src.constants.emojis import SYSTEM_EMOJIS
+from src.core.embed.factory import request_embed
 
 
 class ErrorHandler(commands.Cog):
@@ -20,22 +19,36 @@ class ErrorHandler(commands.Cog):
         if isinstance(error, commands.CommandNotFound):
             return
 
-        if isinstance(error, (commands.MissingPermissions, commands.BotMissingPermissions)):
+        # if isinstance(error, commands.CheckFailure):
+        #     embed = request_embed(
+        #         ctx=ctx,
+        #         title="Command Disabled",
+        #         description="This command is disabled in this server.",
+        #     )
+
+        #     await ctx.reply(embed=embed)
+        #     return
+
+        if isinstance(
+            error,
+            (commands.MissingPermissions, commands.BotMissingPermissions),
+        ):
             permission_type = "Bot" if isinstance(error, commands.BotMissingPermissions) else "You"
-            missing = ", ".join(error.missing_perms)
+            missing = ", ".join(error.missing_permissions)
+
             await ctx.reply(f"{SYSTEM_EMOJIS.failed} | {permission_type} lack `{missing}` permission(s).")
             return
 
         if isinstance(error, commands.CommandOnCooldown):
             available_at = int(time.time() + error.retry_after)
 
-            embed = discord.Embed(
+            embed = request_embed(
+                ctx=ctx,
                 title="Cooldown",
                 description=(f"This command is on cooldown.\n\n**Available:** <t:{available_at}:R>"),
-                color=EMBED_COLOR,
             )
 
-            await ctx.send(embed=embed, delete_after=10)
+            await ctx.reply(embed=embed, delete_after=10)
             return
 
         raise error

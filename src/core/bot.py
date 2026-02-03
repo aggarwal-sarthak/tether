@@ -4,22 +4,38 @@ from pathlib import Path
 import discord
 from discord.ext import commands
 
-from src.config.env import MONGO_URI, OWNER_IDS, PREFIX
+from src.config.env import DB_NAME, GUILD_COLLECTION, MONGO_URI, OWNER_IDS, PREFIX
 from src.constants.emojis import SYSTEM_EMOJIS
+from src.core.checks.command import guild_command_gate
 from src.core.mongo import Mongo
+from src.core.storage.commands import GuildCommandSettings
+from src.core.storage.prefix import get_guild_prefix
 
 log = logging.getLogger(__name__)
+
+
+async def resolve_prefix(bot, message):
+    if not message.guild:
+        return commands.when_mentioned_or(bot.default_prefix)(bot, message)
+
+    prefix = await get_guild_prefix(bot, message.guild.id)
+
+    if prefix is None:
+        return commands.when_mentioned_or(bot.default_prefix)(bot, message)
+
+    return commands.when_mentioned_or(prefix)(bot, message)
 
 
 class Tether(commands.AutoShardedBot):
     def __init__(self) -> None:
         intents = discord.Intents.default()
         intents.message_content = True
-        # intents.members = True
         intents.presences = False
 
+        self.default_prefix = PREFIX
+
         super().__init__(
-            command_prefix=commands.when_mentioned_or(PREFIX),
+            command_prefix=resolve_prefix,
             intents=intents,
             help_command=None,
             owner_ids=set(OWNER_IDS),
@@ -27,10 +43,13 @@ class Tether(commands.AutoShardedBot):
 
         self.mongo = Mongo(
             uri=MONGO_URI,
-            database="tether",
+            database=DB_NAME,
         )
 
+        self.guild_commands = GuildCommandSettings(self.mongo.collection(GUILD_COLLECTION))
+
     async def setup_hook(self) -> None:
+        self.add_check(guild_command_gate)
         await self._load_cogs()
 
     async def close(self) -> None:
@@ -41,24 +60,24 @@ class Tether(commands.AutoShardedBot):
         if message.author.bot or not message.guild:
             return
 
-        ctx = await self.get_context(message)
-
-        if not ctx.valid:
-            await self._try_alias(message)
-
+        await self._try_alias(message)
         await self.process_commands(message)
 
-    async def _try_alias(self, message: discord.Message) -> None:
-        prefix = await self.get_prefix(message)
-        if isinstance(prefix, list):
-            prefix = prefix[0]
+    async def _try_alias(self, message: discord.Message) -> bool:
+        prefixes = await self.get_prefix(message)
+        if isinstance(prefixes, str):
+            prefixes = [prefixes]
 
-        if not message.content.startswith(prefix):
-            return
+        used_prefix = next(
+            (p for p in prefixes if message.content.startswith(p)),
+            None,
+        )
+        if used_prefix is None:
+            return False
 
-        content = message.content[len(prefix) :].strip()
+        content = message.content[len(used_prefix) :].strip()
         if not content:
-            return
+            return False
 
         invoked, *rest = content.split(maxsplit=1)
 
@@ -70,17 +89,18 @@ class Tether(commands.AutoShardedBot):
 
         aliases = doc.get("aliases") if doc else None
         if not isinstance(aliases, dict):
-            return
+            return False
 
         target = aliases.get(invoked.lower())
         if not target:
-            return
+            return False
 
-        new_content = f"{prefix}{target}"
+        new_content = f"{used_prefix}{target}"
         if rest:
             new_content = f"{new_content} {rest[0]}"
 
         message.content = new_content
+        return True
 
     async def _load_cogs(self) -> None:
         src_root = Path(__file__).parents[1]
@@ -97,6 +117,5 @@ class Tether(commands.AutoShardedBot):
                 await self.load_extension(module)
                 cog_name = list(self.cogs.keys())[-1]
                 log.info("[%s]: %s", SYSTEM_EMOJIS.success, cog_name)
-
             except Exception:
                 log.exception("[%s]: %s", SYSTEM_EMOJIS.failed, module)

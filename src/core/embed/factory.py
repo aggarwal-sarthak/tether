@@ -1,0 +1,20 @@
+from discord.ext import commands
+
+from src.core.embed.base import base_embed
+
+
+def request_embed(
+    ctx: commands.Context,
+    *,
+    title: str | None = None,
+    description: str | None = None,
+):
+    embed = base_embed(
+        title=title,
+        description=description,
+    )
+    embed.set_footer(
+        text=f"Requested by {ctx.author}",
+        icon_url=ctx.author.display_avatar.url,
+    )
+    return embed
