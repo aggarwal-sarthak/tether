@@ -100,6 +100,14 @@ def require_permissions(
     slash_visible_perms = {name: required for name, required in author_required.items() if name not in _DEFAULT_AUTHOR_PERMS and required}
 
     def decorator(func):
+        func.__tether_permissions__ = {
+            "author": author_required,
+            "bot": bot_required,
+            "allow_admin": allow_admin,
+            "allow_owner": allow_owner,
+            "guild_only": guild_only,
+        }
+
         async def prefix_predicate(ctx: commands.Context) -> bool:
             if guild_only and ctx.guild is None:
                 raise commands.NoPrivateMessage()

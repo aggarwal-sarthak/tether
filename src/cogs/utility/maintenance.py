@@ -31,7 +31,6 @@ class Maintenance(commands.Cog):
         name="maintenance",
         aliases=["mm", "mmode"],
         description="Enable or disable hard maintenance mode",
-        hidden=True,
     )
     @require_permissions(author=["administrator"], bot=["manage_channels"])
     @hybrid_cooldown(1, 300)

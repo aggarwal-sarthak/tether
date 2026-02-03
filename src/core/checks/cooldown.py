@@ -24,6 +24,12 @@ def hybrid_cooldown(
         return True
 
     def decorator(func):
+        func.__tether_cooldown__ = {
+            "rate": rate,
+            "per": per,
+            "bucket": bucket,
+        }
+
         wrapped = commands.check(predicate)(func)
         wrapped = app_commands.check(predicate)(wrapped)
         return wrapped
