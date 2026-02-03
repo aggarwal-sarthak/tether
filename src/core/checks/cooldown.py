@@ -1,8 +1,10 @@
 import time
 from typing import Any
 
-from discord import app_commands
+from discord import Interaction
 from discord.ext import commands
+
+from src.config.env import OWNER_IDS
 
 
 def hybrid_cooldown(
@@ -11,15 +13,36 @@ def hybrid_cooldown(
     *,
     bucket: commands.BucketType = commands.BucketType.user,
 ) -> Any:
-    mapping = commands.CooldownMapping.from_cooldown(rate, per, bucket)
+    base_cooldown = commands.Cooldown(rate, per)
+    buckets: dict[int, commands.Cooldown] = {}
 
-    async def predicate(ctx_or_interaction) -> bool:
-        now = time.time()
-        bucket_obj = mapping.get_bucket(ctx_or_interaction)
-        retry_after = bucket_obj.update_rate_limit(now)
+    async def predicate(ctx) -> bool:
+        if isinstance(ctx, commands.Context):
+            if ctx.author.id in OWNER_IDS:
+                return True
+        elif isinstance(ctx, Interaction):
+            if ctx.user.id in OWNER_IDS:
+                return True
+        else:
+            return True
 
+        now = time.monotonic()
+
+        if isinstance(ctx, commands.Context):
+            key = ctx.author.id
+        elif isinstance(ctx, Interaction):
+            key = ctx.user.id
+        else:
+            return True
+
+        cooldown = buckets.get(key)
+        if cooldown is None:
+            cooldown = base_cooldown.copy()
+            buckets[key] = cooldown
+
+        retry_after = cooldown.update_rate_limit(now)
         if retry_after:
-            raise commands.CommandOnCooldown(bucket_obj, retry_after, bucket)
+            raise commands.CommandOnCooldown(cooldown, retry_after, bucket)
 
         return True
 
@@ -30,8 +53,6 @@ def hybrid_cooldown(
             "bucket": bucket,
         }
 
-        wrapped = commands.check(predicate)(func)
-        wrapped = app_commands.check(predicate)(wrapped)
-        return wrapped
+        return commands.check(predicate)(func)
 
     return decorator

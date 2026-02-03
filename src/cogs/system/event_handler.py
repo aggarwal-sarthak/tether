@@ -188,7 +188,6 @@ class ErrorHandler(commands.Cog):
         log_channel_id = LOG_CHANNELS.LEAVE_LOGS
         if isinstance(log_channel_id, int):
             log_channel = await self._get_log_channel(log_channel_id)
-            print(log_channel)
             if log_channel:
                 await log_channel.send(embed=embed)
 

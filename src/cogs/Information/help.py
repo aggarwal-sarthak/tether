@@ -13,18 +13,8 @@ class Help(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
 
-    def _resolve_command(
-        self,
-        name: str,
-    ) -> commands.Command | None:
+    def _resolve_command(self, name: str) -> commands.Command | None:
         query = name.lower().strip()
-
-        for command in self.bot.commands:
-            if command.name == query:
-                return command
-
-            if query in command.aliases:
-                return command
 
         for command in self.bot.walk_commands():
             if not command.parent:
@@ -35,10 +25,19 @@ class Help(commands.Cog):
             if query == f"{parent.name} {command.name}":
                 return command
 
-            if query in {f"{parent.name} {alias}" for alias in command.aliases}:
+            for alias in command.aliases:
+                if query == f"{parent.name} {alias}":
+                    return command
+
+            for parent_alias in parent.aliases:
+                if query == f"{parent_alias} {command.name}":
+                    return command
+
+        for command in self.bot.commands:
+            if command.name == query:
                 return command
 
-            if query in {f"{alias} {command.name}" for alias in parent.aliases}:
+            if query in command.aliases:
                 return command
 
         return None
@@ -56,6 +55,8 @@ class Help(commands.Cog):
             if command.cog is None:
                 continue
             if command.parent is not None:
+                continue
+            if command.hidden:
                 continue
 
             name = command.name
@@ -103,6 +104,40 @@ class Help(commands.Cog):
             value=f"[Vote now]({VOTE_URL})",
             inline=True,
         )
+
+        return embed
+
+    def _build_group_embed(
+        self,
+        ctx: commands.Context,
+        command: commands.Command,
+    ):
+        embed = request_embed(
+            ctx=ctx,
+            title=f"Help . {command.qualified_name}",
+            description=command.help or command.description or "No description provided.",
+        )
+
+        usage = f"{ctx.clean_prefix}{command.qualified_name} <subcommand>"
+        embed.add_field(
+            name="Usage",
+            value=f"`{usage}`",
+            inline=False,
+        )
+
+        subcommands = sorted(command.commands, key=lambda c: c.name)
+        embed.add_field(
+            name="Subcommands",
+            value=", ".join(f"`{c.name}`" for c in subcommands),
+            inline=False,
+        )
+
+        if command.aliases:
+            embed.add_field(
+                name="Aliases",
+                value=", ".join(f"`{a}`" for a in command.aliases),
+                inline=False,
+            )
 
         return embed
 
@@ -173,6 +208,7 @@ class Help(commands.Cog):
     async def help(
         self,
         ctx: commands.Context,
+        *,
         command_name: str | None = None,
     ) -> None:
         if not command_name:
@@ -184,11 +220,15 @@ class Help(commands.Cog):
             return
 
         command = self._resolve_command(command_name)
-        if not command or command.hidden:
+        if not command:
             await send_msg(ctx, content=f"No command named `{command_name}` found.")
             return
 
-        embed = self._build_command_embed(ctx, command)
+        if isinstance(command, commands.GroupMixin) and command.commands:
+            embed = self._build_group_embed(ctx, command)
+        else:
+            embed = self._build_command_embed(ctx, command)
+
         await send_msg(ctx, embed=embed)
 
 
