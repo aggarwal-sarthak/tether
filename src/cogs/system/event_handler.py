@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import time
 import traceback
 
@@ -8,6 +10,15 @@ from src.constants.channels import LOG_CHANNELS
 from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.embed.factory import request_embed
 
+FIELD_LIMIT = 1024
+DESCRIPTION_LIMIT = 4096
+
+
+def clamp(text: str, limit: int) -> str:
+    if len(text) <= limit:
+        return text
+    return text[: limit - 3] + "..."
+
 
 class ErrorHandler(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
@@ -15,13 +26,15 @@ class ErrorHandler(commands.Cog):
 
     async def _get_log_channel(self, channel_id: int) -> discord.TextChannel | None:
         channel = self.bot.get_channel(channel_id)
-        if channel is not None:
+        if isinstance(channel, discord.TextChannel):
             return channel
 
         try:
-            return await self.bot.fetch_channel(channel_id)
+            fetched = await self.bot.fetch_channel(channel_id)
         except (discord.NotFound, discord.Forbidden):
             return None
+
+        return fetched if isinstance(fetched, discord.TextChannel) else None
 
     @commands.Cog.listener()
     async def on_command_error(
@@ -42,9 +55,8 @@ class ErrorHandler(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Cooldown",
-                description=(f"This command is on cooldown.\n\n**Available:** <t:{available_at}:R>"),
+                description=f"This command is on cooldown.\n\n**Available:** <t:{available_at}:R>",
             )
-
             await ctx.reply(embed=embed, delete_after=10)
             return
 
@@ -66,87 +78,54 @@ class ErrorHandler(commands.Cog):
             original = error.original
 
             if isinstance(original, discord.Forbidden):
-                await ctx.reply(
-                    f"{MESSAGE_EMOJIS.failed} | I do not have permission to perform this action. Check my role position and permissions."
-                )
+                await ctx.reply(f"{MESSAGE_EMOJIS.failed} | I do not have permission to perform this action.")
                 return
+        else:
+            original = error
 
         log_channel_id = LOG_CHANNELS.ERROR_LOGS
-        if isinstance(log_channel_id, int):
-            log_channel = await self._get_log_channel(log_channel_id)
-            if log_channel:
-                tb = "".join(
-                    traceback.format_exception(
-                        type(error),
-                        error,
-                        error.__traceback__,
-                    )
-                )
+        if not isinstance(log_channel_id, int):
+            raise error
 
-                description = (
-                    f"**Command:** `{ctx.command}`\n"
-                    f"**User:** {ctx.author} . `{ctx.author.id}`\n"
-                    f"**Guild:** "
-                    f"{ctx.guild.name if ctx.guild else 'DM'}"
-                    f"{f' . `{ctx.guild.id}`' if ctx.guild else ''}\n"
-                    f"**Channel:** "
-                    f"{ctx.channel if ctx.guild else 'DM'}"
-                    f"{f' . `{ctx.channel.id}`' if ctx.guild else ''}"
-                )
+        log_channel = await self._get_log_channel(log_channel_id)
+        if not log_channel:
+            raise error
 
-                embed = discord.Embed(
-                    title="Unhandled Command Error",
-                    description=description,
-                    color=discord.Color.red(),
-                )
+        tb = "".join(
+            traceback.format_exception(
+                type(original),
+                original,
+                original.__traceback__,
+            )
+        )
 
-                embed.add_field(
-                    name="Traceback",
-                    value=f"```py\n{tb[:1900]}\n```",
-                    inline=False,
-                )
+        description = (
+            f"**Command:** `{ctx.command}`\n"
+            f"**User:** {ctx.author} . `{ctx.author.id}`\n"
+            f"**Guild:** {ctx.guild.name if ctx.guild else 'DM'}"
+            f"{f' . `{ctx.guild.id}`' if ctx.guild else ''}\n"
+            f"**Channel:** {ctx.channel if ctx.guild else 'DM'}"
+            f"{f' . `{ctx.channel.id}`' if ctx.guild else ''}"
+        )
 
-                await log_channel.send(embed=embed)
+        embed = request_embed(
+            ctx=ctx,
+            title="Unhandled Command Error",
+            description=clamp(
+                f"{description}\n\n```py\n{tb}\n```",
+                DESCRIPTION_LIMIT,
+            ),
+        )
+
+        try:
+            await log_channel.send(embed=embed)
+        except discord.HTTPException:
+            pass
 
         raise error
 
     @commands.Cog.listener()
     async def on_guild_join(self, guild: discord.Guild) -> None:
-        members = guild.member_count
-        owner_id = guild.owner_id
-
-        invite_value = "Not available"
-
-        channel = guild.system_channel or next(
-            (c for c in guild.text_channels if c.permissions_for(guild.me).view_channel),
-            None,
-        )
-
-        if channel:
-            perms = channel.permissions_for(guild.me)
-
-            try:
-                for invite in await guild.invites():
-                    if invite.max_age == 0 and invite.max_uses == 0:
-                        invite_value = invite.url
-                        break
-            except discord.Forbidden:
-                invite_value = "Invite perms missing"
-
-            if invite_value == "Not available":
-                if perms.create_instant_invite:
-                    try:
-                        invite = await channel.create_invite(
-                            max_age=0,
-                            max_uses=0,
-                            reason="Bot joined guild",
-                        )
-                        invite_value = invite.url
-                    except discord.Forbidden:
-                        invite_value = "Invite perms missing"
-                else:
-                    invite_value = "Invite perms missing"
-
         embed = discord.Embed(
             title="Joined Server",
             color=discord.Color.green(),
@@ -154,9 +133,8 @@ class ErrorHandler(commands.Cog):
 
         embed.add_field(name="Server", value=guild.name, inline=False)
         embed.add_field(name="Guild ID", value=f"`{guild.id}`", inline=True)
-        embed.add_field(name="Owner ID", value=f"`{owner_id}`", inline=True)
-        embed.add_field(name="Members", value=f"`{members}`", inline=True)
-        embed.add_field(name="Invite", value=invite_value, inline=False)
+        embed.add_field(name="Owner ID", value=f"`{guild.owner_id}`", inline=True)
+        embed.add_field(name="Members", value=f"`{guild.member_count}`", inline=True)
 
         if guild.icon:
             embed.set_thumbnail(url=guild.icon.url)
@@ -169,9 +147,6 @@ class ErrorHandler(commands.Cog):
 
     @commands.Cog.listener()
     async def on_guild_remove(self, guild: discord.Guild) -> None:
-        members = guild.member_count
-        owner_id = guild.owner_id
-
         embed = discord.Embed(
             title="Left Server",
             color=discord.Color.red(),
@@ -179,8 +154,8 @@ class ErrorHandler(commands.Cog):
 
         embed.add_field(name="Server", value=guild.name, inline=False)
         embed.add_field(name="Guild ID", value=f"`{guild.id}`", inline=True)
-        embed.add_field(name="Owner ID", value=f"`{owner_id}`", inline=True)
-        embed.add_field(name="Members", value=f"`{members}`", inline=True)
+        embed.add_field(name="Owner ID", value=f"`{guild.owner_id}`", inline=True)
+        embed.add_field(name="Members", value=f"`{guild.member_count}`", inline=True)
 
         if guild.icon:
             embed.set_thumbnail(url=guild.icon.url)

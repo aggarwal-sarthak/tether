@@ -127,7 +127,7 @@ class List(commands.Cog):
         data = ctx.guild.text_channels
         pages = self.build_pages(
             ctx,
-            [f"#{c.name}" for c in data],
+            [c.mention for c in data],
             f"Text Channels . {len(data)}",
         )
         await SimplePagination(pages=pages).start(
@@ -140,7 +140,7 @@ class List(commands.Cog):
         data = ctx.guild.voice_channels
         pages = self.build_pages(
             ctx,
-            [c.name for c in data],
+            [c.mention for c in data],
             f"Voice Channels . {len(data)}",
         )
         await SimplePagination(pages=pages).start(

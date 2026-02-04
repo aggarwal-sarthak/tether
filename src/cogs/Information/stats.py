@@ -85,7 +85,7 @@ class Stats(commands.Cog):
         description="Show bot statistics",
     )
     @require_permissions()
-    @hybrid_cooldown(1, 10)
+    @hybrid_cooldown(1, 5)
     async def stats(self, ctx: commands.Context) -> None:
         start = time.perf_counter()
 

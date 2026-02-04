@@ -28,10 +28,27 @@ async def resolve_prefix(bot, message):
 
 class Tether(commands.AutoShardedBot):
     def __init__(self) -> None:
-        intents = discord.Intents.default()
-        intents.message_content = True
-        intents.presences = False
-        intents.members = True
+        intents = discord.Intents(
+            guilds=True,
+            members=True,
+            moderation=True,
+            emojis_and_stickers=True,
+            integrations=False,
+            webhooks=False,
+            invites=True,
+            voice_states=True,
+            presences=False,
+            guild_messages=True,
+            dm_messages=False,
+            guild_reactions=True,
+            dm_reactions=False,
+            guild_typing=False,
+            dm_typing=False,
+            message_content=True,
+            guild_scheduled_events=False,
+            auto_moderation_configuration=False,
+            auto_moderation_execution=False,
+        )
         self.default_prefix = PREFIX
 
         super().__init__(
@@ -39,6 +56,7 @@ class Tether(commands.AutoShardedBot):
             intents=intents,
             help_command=None,
             owner_ids=set(OWNER_IDS),
+            case_insensitive=True,
         )
 
         self.mongo = Mongo(

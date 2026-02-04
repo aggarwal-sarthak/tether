@@ -18,7 +18,7 @@ class Serverinfo(commands.Cog):
         description="Show information about the server",
     )
     @require_permissions()
-    @hybrid_cooldown(1, 10)
+    @hybrid_cooldown(1, 5)
     async def serverinfo(self, ctx: commands.Context) -> None:
         guild = ctx.guild
         if guild is None:

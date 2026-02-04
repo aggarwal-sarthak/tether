@@ -204,7 +204,7 @@ class Help(commands.Cog):
         description="Show available commands or detailed help for a command",
     )
     @require_permissions()
-    @hybrid_cooldown(1, 10)
+    @hybrid_cooldown(1, 5)
     async def help(
         self,
         ctx: commands.Context,

@@ -4,6 +4,7 @@ import aiohttp
 import discord
 from discord.ext import commands
 
+from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.utils.send import send_msg
@@ -26,6 +27,7 @@ class Urban(commands.Cog):
         description="Look up a term on Urban Dictionary",
     )
     @require_permissions()
+    @hybrid_cooldown(1, 10)
     async def urban(
         self,
         ctx: commands.Context,

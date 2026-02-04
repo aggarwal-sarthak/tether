@@ -22,7 +22,7 @@ class VoiceMove(commands.Cog):
         description="Move members by dragging the bot between voice channels",
     )
     @require_permissions(author=["move_members"], bot=["connect", "move_members", "mute_members", "deafen_members"])
-    @hybrid_cooldown(1, 10)
+    @hybrid_cooldown(1, 30)
     async def voicemove(
         self,
         ctx: commands.Context,

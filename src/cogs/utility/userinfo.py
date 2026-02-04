@@ -22,7 +22,7 @@ class Userinfo(commands.Cog):
         description="Show detailed information about a user",
     )
     @require_permissions()
-    @hybrid_cooldown(1, 10)
+    @hybrid_cooldown(1, 5)
     async def userinfo(
         self,
         ctx: commands.Context,

@@ -18,6 +18,7 @@ PREFIX: str = os.getenv("PREFIX", "!")
 OWNER_IDS: list[int] = [int(x.strip()) for x in require_env("OWNER_IDS").split(",")]
 MONGO_URI: str = os.getenv("MONGO_URI")
 RAPID_TOKEN: str = os.getenv("RAPID_TOKEN")
+GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY")
 GUILD_COLLECTION: str = "guilds"
 DB_NAME: str = "tether"
 

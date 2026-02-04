@@ -3,6 +3,7 @@ import datetime
 import discord
 from discord.ext import commands
 
+from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.utils.send import send_msg
@@ -32,7 +33,8 @@ class Snipe(commands.Cog):
         name="snipe",
         description="Show the last deleted message in this channel",
     )
-    @require_permissions(author=["manage_messages"])
+    @require_permissions()
+    @hybrid_cooldown(1, 10)
     async def snipe(self, ctx: commands.Context) -> None:
         if ctx.channel is None:
             return

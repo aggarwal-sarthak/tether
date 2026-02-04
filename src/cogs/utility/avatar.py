@@ -1,7 +1,7 @@
 import discord
-from discord import app_commands
 from discord.ext import commands
 
+from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.utils.send import send_msg
@@ -18,10 +18,7 @@ class Avatar(commands.Cog):
         description="Show a user's avatar",
     )
     @require_permissions()
-    # @commands.cooldown(1, 5, type=commands.BucketType.user)
-    # @app_commands.checks.cooldown(1, 5)
-    # @commands.guild_only()
-    # @app_commands.guild_only()
+    @hybrid_cooldown(1, 5)
     async def avatar(
         self,
         ctx: commands.Context,

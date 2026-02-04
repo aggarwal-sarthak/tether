@@ -16,12 +16,8 @@ class RoleInfo(commands.Cog):
         aliases=["rinfo"],
         description="Show information about a role",
     )
-    # @commands.guild_only()
-    # @commands.cooldown(1, 10, type=commands.BucketType.user)
-    # @app_commands.checks.cooldown(1, 10)
-    # @app_commands.guild_only()
     @require_permissions()
-    @hybrid_cooldown(1, 10)
+    @hybrid_cooldown(1, 5)
     async def roleinfo(
         self,
         ctx: commands.Context,
