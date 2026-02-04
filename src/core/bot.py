@@ -57,6 +57,7 @@ class Tether(commands.AutoShardedBot):
             help_command=None,
             owner_ids=set(OWNER_IDS),
             case_insensitive=True,
+            # chunk_guilds_at_startup=False,
         )
 
         self.mongo = Mongo(
@@ -66,9 +67,22 @@ class Tether(commands.AutoShardedBot):
 
         self.guild_commands = GuildCommandSettings(self.mongo.collection(GUILD_COLLECTION))
 
+    async def set_activity(self) -> None:
+        await self.change_presence(
+            status=discord.Status.online,
+            activity=discord.Activity(
+                type=discord.ActivityType.watching,
+                name=f"{len(self.guilds)} servers | {sum(g.member_count or 0 for g in self.guilds)} members",
+            ),
+        )
+
     async def setup_hook(self) -> None:
         self.add_check(guild_command_gate)
         await self._load_cogs()
+
+    async def on_ready(self) -> None:
+        await self.set_activity()
+        log.info(f"[{SYSTEM_EMOJIS.success}]: Bot ready as {self.user.name}{self.user.discriminator} (ID: {self.user.id})")
 
     async def close(self) -> None:
         await self.mongo.close()
