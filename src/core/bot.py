@@ -1,3 +1,4 @@
+import contextlib
 import logging
 from pathlib import Path
 
@@ -5,6 +6,7 @@ import discord
 from discord.ext import commands
 
 from src.config.env import DB_NAME, GUILD_COLLECTION, MONGO_URI, OWNER_IDS, PREFIX
+from src.constants.channels import LOG_CHANNELS
 from src.constants.emojis import SYSTEM_EMOJIS
 from src.core.checks.command import guild_command_gate
 from src.core.mongo import Mongo
@@ -151,3 +153,26 @@ class Tether(commands.AutoShardedBot):
                 log.info("[%s]: %s", SYSTEM_EMOJIS.success, cog_name)
             except Exception:
                 log.exception("[%s]: %s", SYSTEM_EMOJIS.failed, module)
+
+    async def on_command_completion(self, ctx: commands.Context) -> None:
+        if ctx.guild is None:
+            return
+
+        if ctx.author.id in OWNER_IDS:
+            return
+
+        channel = self.get_channel(LOG_CHANNELS.BOT_LOGS)
+        if channel is None:
+            return
+
+        with contextlib.suppress(discord.HTTPException):
+            await channel.send(
+                content=(
+                    f"Command used\n"
+                    f"User: `{ctx.author}` (`{ctx.author.id}`)\n"
+                    f"Guild: `{ctx.guild.name}` (`{ctx.guild.id}`)\n"
+                    f"Channel: `{ctx.channel.name}` (`{ctx.channel.id}`)\n"
+                    f"Command: `{ctx.command.qualified_name}`\n"
+                    f"Content: `{ctx.message.content}`"
+                )
+            )

@@ -44,17 +44,16 @@ def guild_shard_label(ctx: commands.Context) -> str:
     return str(ctx.guild.shard_id)
 
 
-def memory_usage_mb() -> Optional[float]:
-    if psutil is None:
+def memory_usage_mb(process: psutil.Process | None) -> Optional[float]:
+    if process is None:
         return None
-    process = psutil.Process(os.getpid())
     return round(process.memory_info().rss / 1024 / 1024, 2)
 
 
-def cpu_usage_percent() -> Optional[float]:
-    if psutil is None:
+def cpu_usage_percent(process: psutil.Process | None) -> Optional[float]:
+    if process is None:
         return None
-    return round(psutil.Process(os.getpid()).cpu_percent(interval=0.0), 2)
+    return round(process.cpu_percent(interval=None), 2)
 
 
 class Stats(commands.Cog):
@@ -65,6 +64,11 @@ class Stats(commands.Cog):
 
         self.command_timestamps: deque[float] = deque()
         self.total_commands: int = 0
+
+        self.process: psutil.Process | None = None
+        if psutil is not None:
+            self.process = psutil.Process(os.getpid())
+            self.process.cpu_percent(interval=None)
 
     @commands.Cog.listener()
     async def on_ready(self) -> None:
@@ -113,8 +117,8 @@ class Stats(commands.Cog):
         ws_latency_ms = round(self.bot.latency * 1000, 2)
         api_latency_ms = round((time.perf_counter() - start) * 1000, 2)
 
-        memory = memory_usage_mb()
-        cpu = cpu_usage_percent()
+        memory = memory_usage_mb(self.process)
+        cpu = cpu_usage_percent(self.process)
 
         commands_per_minute = len(self.command_timestamps)
 
@@ -127,7 +131,7 @@ class Stats(commands.Cog):
         embed.add_field(name="Last Ready", value=last_ready_display, inline=False)
         embed.add_field(
             name="Latency",
-            value=(f"API: `{api_latency_ms} ms`\nWS: `{ws_latency_ms} ms`"),
+            value=f"API: `{api_latency_ms} ms`\nWS: `{ws_latency_ms} ms`",
             inline=True,
         )
 
@@ -148,7 +152,7 @@ class Stats(commands.Cog):
 
         embed.add_field(
             name="Cache",
-            value=(f"Users: `{len(self.bot.users)}`\nChannels: `{len(list(self.bot.get_all_channels()))}`"),
+            value=f"Users: `{len(self.bot.users)}`\nChannels: `{len(list(self.bot.get_all_channels()))}`",
             inline=True,
         )
 
@@ -160,13 +164,13 @@ class Stats(commands.Cog):
 
         embed.add_field(
             name="Commands",
-            value=(f"Total: `{self.total_commands}`\nPer minute: `{commands_per_minute}`"),
+            value=f"Total: `{self.total_commands}`\nPer minute: `{commands_per_minute}`",
             inline=True,
         )
 
         embed.add_field(
             name="Versions",
-            value=(f"Python `{platform.python_version()}`\ndiscord.py `{discord.__version__}`"),
+            value=f"Python `{platform.python_version()}`\ndiscord.py `{discord.__version__}`",
             inline=False,
         )
 
