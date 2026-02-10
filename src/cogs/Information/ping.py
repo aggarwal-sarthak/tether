@@ -17,7 +17,7 @@ class Ping(commands.Cog):
         aliases=["latency", "lat"],
         description="Show bot latency",
     )
-    @require_permissions()
+    @require_permissions(guild_only=False)
     @hybrid_cooldown(1, 5)
     async def ping(
         self,

@@ -25,7 +25,7 @@ class Summarize(commands.Cog):
         description="Summarize the last N messages in the channel",
     )
     @require_permissions(author=["read_message_history"], bot=["read_message_history"])
-    @hybrid_cooldown(1, 30)
+    @hybrid_cooldown(1, 60)
     async def summarize(
         self,
         ctx: commands.Context,

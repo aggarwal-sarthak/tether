@@ -41,11 +41,11 @@ class Tether(commands.AutoShardedBot):
             voice_states=True,
             presences=False,
             guild_messages=True,
-            dm_messages=False,
+            dm_messages=True,
             guild_reactions=True,
             dm_reactions=False,
             guild_typing=False,
-            dm_typing=False,
+            dm_typing=True,
             message_content=True,
             guild_scheduled_events=False,
             auto_moderation_configuration=False,
@@ -78,6 +78,45 @@ class Tether(commands.AutoShardedBot):
             ),
         )
 
+    async def _log_dm(self, message: discord.Message) -> None:
+        channel = self.get_channel(LOG_CHANNELS.DM_LOGS)
+        if channel is None:
+            return
+
+        parts = [
+            "DM received",
+            f"User: `{message.author}` (`{message.author.id}`)",
+            f"Timestamp: `{message.created_at.isoformat()}`",
+        ]
+
+        if message.content:
+            parts.append(f"Content: `{message.content}`")
+
+        if message.attachments:
+            attachments = [f"{a.filename} ({a.size} bytes) {a.url}" for a in message.attachments]
+            parts.append("Attachments:\n" + "\n".join(attachments))
+
+        if message.stickers:
+            stickers = [f"{s.name} ({s.id})" for s in message.stickers]
+            parts.append("Stickers:\n" + "\n".join(stickers))
+
+        if message.embeds:
+            parts.append(f"Embeds: `{len(message.embeds)}`")
+
+        with contextlib.suppress(discord.HTTPException):
+            await channel.send(content="\n".join(parts))
+
+    async def _process_dm_commands(self, message: discord.Message) -> None:
+        ctx = await self.get_context(message)
+
+        if ctx.command is None:
+            return
+
+        if ctx.command.qualified_name != "help":
+            return
+
+        await self.invoke(ctx)
+
     async def setup_hook(self) -> None:
         self.add_check(guild_command_gate)
         await self._load_cogs()
@@ -91,13 +130,21 @@ class Tether(commands.AutoShardedBot):
         await super().close()
 
     async def on_message(self, message: discord.Message) -> None:
-        if message.author.bot or not message.guild:
+        if message.author.bot:
+            return
+
+        if message.guild is None and message.author.id not in OWNER_IDS:
+            await self._log_dm(message)
+            await self._process_dm_commands(message)
             return
 
         await self._try_alias(message)
         await self.process_commands(message)
 
     async def _try_alias(self, message: discord.Message) -> bool:
+        if message.guild is None:
+            return False
+
         prefixes = await self.get_prefix(message)
         if isinstance(prefixes, str):
             prefixes = [prefixes]

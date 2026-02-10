@@ -18,7 +18,7 @@ class About(commands.Cog):
         name="about",
         description="Information about the bot",
     )
-    @require_permissions()
+    @require_permissions(guild_only=False)
     @hybrid_cooldown(1, 5)
     async def about(self, ctx: commands.Context) -> None:
         owners: list[str] = []

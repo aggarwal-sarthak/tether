@@ -203,7 +203,7 @@ class Help(commands.Cog):
         aliases=["commands", "cmds"],
         description="Show available commands or detailed help for a command",
     )
-    @require_permissions()
+    @require_permissions(guild_only=False)
     @hybrid_cooldown(1, 5)
     async def help(
         self,
