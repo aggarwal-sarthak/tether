@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import contextlib
 import logging
 from pathlib import Path
@@ -16,16 +18,21 @@ from src.core.storage.prefix import get_guild_prefix
 log = logging.getLogger(__name__)
 
 
-async def resolve_prefix(bot, message):
+async def resolve_prefix(bot: Tether, message: discord.Message):
     if not message.guild:
         return commands.when_mentioned_or(bot.default_prefix)(bot, message)
 
     prefix = await get_guild_prefix(bot, message.guild.id)
 
     if prefix is None:
-        return commands.when_mentioned_or(bot.default_prefix)(bot, message)
+        prefix = bot.default_prefix
 
-    return commands.when_mentioned_or(prefix)(bot, message)
+    base_prefixes = commands.when_mentioned_or(prefix)(bot, message)
+
+    if message.author.id in bot.global_noprefix_users and "" not in base_prefixes:
+        return [*base_prefixes, ""]
+
+    return base_prefixes
 
 
 class Tether(commands.AutoShardedBot):
@@ -51,7 +58,10 @@ class Tether(commands.AutoShardedBot):
             auto_moderation_configuration=False,
             auto_moderation_execution=False,
         )
+
         self.default_prefix = PREFIX
+        self.mongo = Mongo(uri=MONGO_URI, database=DB_NAME)
+        self.global_noprefix_users: set[int] = set()
 
         super().__init__(
             command_prefix=resolve_prefix,
@@ -59,22 +69,31 @@ class Tether(commands.AutoShardedBot):
             help_command=None,
             owner_ids=set(OWNER_IDS),
             case_insensitive=True,
-            # chunk_guilds_at_startup=False,
         )
 
-        self.mongo = Mongo(
-            uri=MONGO_URI,
-            database=DB_NAME,
+        self.guild_commands = GuildCommandSettings(
+            self.mongo.collection(GUILD_COLLECTION),
         )
 
-        self.guild_commands = GuildCommandSettings(self.mongo.collection(GUILD_COLLECTION))
+    async def setup_hook(self) -> None:
+        self.add_check(guild_command_gate)
+        await self._load_global_noprefix()
+        await self._load_cogs()
+
+    async def _load_global_noprefix(self) -> None:
+        collection = self.mongo.collection("noprefix")
+
+        async for doc in collection.find({}, {"user_id": 1}):
+            user_id = doc.get("user_id")
+            if isinstance(user_id, int):
+                self.global_noprefix_users.add(user_id)
 
     async def set_activity(self) -> None:
         await self.change_presence(
             status=discord.Status.online,
             activity=discord.Activity(
                 type=discord.ActivityType.watching,
-                name=f"{len(self.guilds)} servers | {sum(g.member_count or 0 for g in self.guilds)} members",
+                name=(f"{len(self.guilds)} servers | {sum(g.member_count or 0 for g in self.guilds)} members"),
             ),
         )
 
@@ -117,13 +136,15 @@ class Tether(commands.AutoShardedBot):
 
         await self.invoke(ctx)
 
-    async def setup_hook(self) -> None:
-        self.add_check(guild_command_gate)
-        await self._load_cogs()
-
     async def on_ready(self) -> None:
         await self.set_activity()
-        log.info(f"[{SYSTEM_EMOJIS.success}]: Bot ready as {self.user.name}{self.user.discriminator} (ID: {self.user.id})")
+        log.info(
+            "[%s]: Bot ready as %s%s (ID: %s)",
+            SYSTEM_EMOJIS.success,
+            self.user.name,
+            self.user.discriminator,
+            self.user.id,
+        )
 
     async def close(self) -> None:
         await self.mongo.close()
@@ -153,6 +174,7 @@ class Tether(commands.AutoShardedBot):
             (p for p in prefixes if message.content.startswith(p)),
             None,
         )
+
         if used_prefix is None:
             return False
 
@@ -215,11 +237,11 @@ class Tether(commands.AutoShardedBot):
         with contextlib.suppress(discord.HTTPException):
             await channel.send(
                 content=(
-                    f"Command used\n"
+                    "Command used\n"
                     f"User: `{ctx.author}` (`{ctx.author.id}`)\n"
                     f"Guild: `{ctx.guild.name}` (`{ctx.guild.id}`)\n"
                     f"Channel: `{ctx.channel.name}` (`{ctx.channel.id}`)\n"
                     f"Command: `{ctx.command.qualified_name}`\n"
                     f"Content: `{ctx.message.content}`"
-                )
+                ),
             )
