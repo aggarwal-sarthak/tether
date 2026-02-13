@@ -81,7 +81,7 @@ class Tether(commands.AutoShardedBot):
         await self._load_cogs()
 
     async def _load_global_noprefix(self) -> None:
-        collection = self.mongo.collection("noprefix")
+        collection = self.mongo.collection("users")
 
         async for doc in collection.find({}, {"user_id": 1}):
             user_id = doc.get("user_id")

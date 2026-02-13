@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Set
+
 import discord
 from discord.ext import commands
 
@@ -11,6 +13,22 @@ from src.core.utils.send import send_msg
 class NoPrefix(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
+        if not hasattr(self.bot, "global_noprefix_users"):
+            self.bot.global_noprefix_users: Set[int] = set()
+
+    async def cog_load(self) -> None:
+        await self._load_cache()
+
+    async def _load_cache(self) -> None:
+        collection = self.bot.mongo.collection("users")
+
+        self.bot.global_noprefix_users.clear()
+
+        async for doc in collection.find({"no_prefix": True}):
+            self.bot.global_noprefix_users.add(doc["_id"])
+
+    def _is_owner(self, user_id: int) -> bool:
+        return user_id in OWNER_IDS
 
     @commands.hybrid_group(
         name="noprefix",
@@ -18,11 +36,14 @@ class NoPrefix(commands.Cog):
         description="Manage global noprefix users (developer only)",
         invoke_without_command=True,
     )
-    async def noprefix(
-        self,
-        ctx: commands.Context,
-    ) -> None:
-        if ctx.author.id not in OWNER_IDS:
+    async def noprefix(self, ctx: commands.Context) -> None:
+        if not self._is_owner(ctx.author.id):
+            embed = request_embed(
+                ctx=ctx,
+                title="Access Denied",
+                description="You are not authorized to use this command.",
+            )
+            await send_msg(ctx, embed=embed)
             return
 
         embed = request_embed(
@@ -38,10 +59,14 @@ class NoPrefix(commands.Cog):
         ctx: commands.Context,
         user: discord.User,
     ) -> None:
-        if ctx.author.id not in OWNER_IDS:
+        if not self._is_owner(ctx.author.id):
+            embed = request_embed(
+                ctx=ctx,
+                title="Access Denied",
+                description="You are not authorized to use this command.",
+            )
+            await send_msg(ctx, embed=embed)
             return
-
-        collection = self.bot.mongo.collection("noprefix")
 
         if user.id in self.bot.global_noprefix_users:
             embed = request_embed(
@@ -52,7 +77,14 @@ class NoPrefix(commands.Cog):
             await send_msg(ctx, embed=embed)
             return
 
-        await collection.insert_one({"user_id": user.id})
+        collection = self.bot.mongo.collection("users")
+
+        await collection.update_one(
+            {"_id": user.id},
+            {"$set": {"no_prefix": True}},
+            upsert=True,
+        )
+
         self.bot.global_noprefix_users.add(user.id)
 
         embed = request_embed(
@@ -68,10 +100,14 @@ class NoPrefix(commands.Cog):
         ctx: commands.Context,
         user: discord.User,
     ) -> None:
-        if ctx.author.id not in OWNER_IDS:
+        if not self._is_owner(ctx.author.id):
+            embed = request_embed(
+                ctx=ctx,
+                title="Access Denied",
+                description="You are not authorized to use this command.",
+            )
+            await send_msg(ctx, embed=embed)
             return
-
-        collection = self.bot.mongo.collection("noprefix")
 
         if user.id not in self.bot.global_noprefix_users:
             embed = request_embed(
@@ -82,8 +118,14 @@ class NoPrefix(commands.Cog):
             await send_msg(ctx, embed=embed)
             return
 
-        await collection.delete_one({"user_id": user.id})
-        self.bot.global_noprefix_users.remove(user.id)
+        collection = self.bot.mongo.collection("users")
+
+        await collection.update_one(
+            {"_id": user.id},
+            {"$set": {"no_prefix": False}},
+        )
+
+        self.bot.global_noprefix_users.discard(user.id)
 
         embed = request_embed(
             ctx=ctx,
