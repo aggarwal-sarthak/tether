@@ -44,20 +44,16 @@ class RengarClient:
         if not response:
             return None
 
-        data = response.get("data")
-        if not isinstance(data, dict):
-            return None
-
         try:
-            matches = int(data.get("matches", 0))
-            kills = int(data.get("kills", 0))
-            deaths = int(data.get("deaths", 0))
-            assists = int(data.get("assists", 0))
+            matches = int(response.get("matches", 0))
+            kills = int(response.get("kills", 0))
+            deaths = int(response.get("deaths", 0))
+            assists = int(response.get("assists", 0))
 
-            kd = float(data.get("kd", 0.0))
-            acs = int(data.get("acs", 0))
-            adr = int(data.get("adr", 0))
-            hs = float(data.get("hs", 0.0))
+            kd = float(response.get("kd", 0.0))
+            acs = int(response.get("acs", 0))
+            adr = int(response.get("adr", 0))
+            hs = float(response.get("hs", 0.0))
         except (TypeError, ValueError):
             return None
 
