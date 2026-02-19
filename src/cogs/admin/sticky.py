@@ -143,6 +143,7 @@ class Sticky(commands.Cog):
         name="sticky",
         invoke_without_command=True,
         description="Manage sticky messages",
+        ignore_extra=False,
     )
     @require_permissions(author=["manage_messages"])
     async def sticky(self, ctx: commands.Context) -> None:

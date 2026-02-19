@@ -17,6 +17,7 @@ class RoleIcon(commands.Cog):
     @commands.hybrid_command(
         name="roleicon",
         description="Set the icon of a role",
+        ignore_extra=False,
     )
     @require_permissions(author=["manage_roles"], bot=["manage_roles"])
     @hybrid_cooldown(2, 10)

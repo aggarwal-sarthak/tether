@@ -16,6 +16,7 @@ class List(commands.Cog):
         name="list",
         invoke_without_command=True,
         description="List guild specific information",
+        ignore_extra=False,
     )
     @require_permissions(author=["administrator"])
     @hybrid_cooldown(1, 15)

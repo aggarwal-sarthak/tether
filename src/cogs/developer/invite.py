@@ -14,6 +14,7 @@ class Invite(commands.Cog):
     @commands.hybrid_command(
         name="invite",
         description="Get or create a permanent invite for a guild (developer only)",
+        ignore_extra=False,
     )
     @require_permissions()
     async def invite(

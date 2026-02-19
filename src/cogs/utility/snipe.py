@@ -32,6 +32,7 @@ class Snipe(commands.Cog):
     @commands.hybrid_command(
         name="snipe",
         description="Show the last deleted message in this channel",
+        ignore_extra=False,
     )
     @require_permissions()
     @hybrid_cooldown(1, 10)

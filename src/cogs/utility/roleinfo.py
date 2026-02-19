@@ -15,6 +15,7 @@ class RoleInfo(commands.Cog):
         name="roleinfo",
         aliases=["rinfo"],
         description="Show information about a role",
+        ignore_extra=False,
     )
     @require_permissions()
     @hybrid_cooldown(1, 5)

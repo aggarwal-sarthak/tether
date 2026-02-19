@@ -15,6 +15,7 @@ class Servers(commands.Cog):
     @commands.hybrid_command(
         name="servers",
         description="View all servers the bot is in",
+        ignore_extra=False,
     )
     @require_permissions()
     async def servers(self, ctx: commands.Context) -> None:

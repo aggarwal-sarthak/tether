@@ -14,6 +14,7 @@ class ChannelLock(commands.Cog):
     @commands.hybrid_command(
         name="lock",
         description="Lock one or more channels",
+        ignore_extra=False,
     )
     @require_permissions(author=["manage_channels"], bot=["manage_channels"])
     @hybrid_cooldown(2, 10)

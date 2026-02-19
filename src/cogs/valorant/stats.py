@@ -24,6 +24,7 @@ class VStats(commands.Cog):
     @commands.hybrid_command(
         name="vstats",
         description="View current act competitive performance statistics",
+        ignore_extra=False,
     )
     @require_permissions()
     @hybrid_cooldown(1, 60)

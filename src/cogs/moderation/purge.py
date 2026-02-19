@@ -15,6 +15,7 @@ class Purge(commands.Cog):
         name="purge",
         invoke_without_command=True,
         description="Delete messages from the current channel",
+        ignore_extra=False,
     )
     @require_permissions(author=["manage_messages"], bot=["manage_messages"])
     @hybrid_cooldown(1, 10)

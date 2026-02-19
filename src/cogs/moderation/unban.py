@@ -13,6 +13,7 @@ class Unban(commands.Cog):
     @commands.hybrid_command(
         name="unban",
         description="Unban a user from the server",
+        ignore_extra=False,
     )
     @require_permissions(author=["ban_members"], bot=["ban_members"])
     @hybrid_cooldown(1, 10)

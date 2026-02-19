@@ -13,6 +13,7 @@ class Alias(commands.Cog):
     @commands.hybrid_group(
         invoke_without_command=True,
         cooldown_after_parsing=True,
+        ignore_extra=False,
     )
     @require_permissions(author=["manage_guild"])
     async def alias(self, ctx: commands.Context) -> None:

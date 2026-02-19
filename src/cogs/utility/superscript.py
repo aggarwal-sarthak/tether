@@ -85,6 +85,7 @@ class Superscript(commands.Cog):
         name="superscript",
         aliases=["sup", "superscripts"],
         description="Convert text to superscript",
+        ignore_extra=False,
     )
     @require_permissions()
     @hybrid_cooldown(1, 5)

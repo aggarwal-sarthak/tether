@@ -15,6 +15,7 @@ class Prefix(commands.Cog):
         name="prefix",
         invoke_without_command=True,
         description="Manage the server command prefix",
+        ignore_extra=False,
     )
     @require_permissions(author=["administrator"])
     async def prefix(self, ctx: commands.Context) -> None:

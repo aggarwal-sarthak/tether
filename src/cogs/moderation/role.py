@@ -16,6 +16,7 @@ class Role(commands.Cog):
     @commands.hybrid_group(
         name="role",
         invoke_without_command=True,
+        ignore_extra=False,
     )
     async def role(self, ctx: commands.Context) -> None:
         embed = request_embed(

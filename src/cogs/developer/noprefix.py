@@ -35,6 +35,7 @@ class NoPrefix(commands.Cog):
         aliases=["np"],
         description="Manage global noprefix users (developer only)",
         invoke_without_command=True,
+        ignore_extra=False,
     )
     async def noprefix(self, ctx: commands.Context) -> None:
         if not self._is_owner(ctx.author.id):

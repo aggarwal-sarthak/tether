@@ -21,6 +21,7 @@ class Ghost(commands.Cog):
         aliases=["inactive", "unused"],
         invoke_without_command=True,
         description="Find unused or inactive server resources",
+        ignore_extra=False,
     )
     @require_permissions(author=["manage_guild"])
     async def ghost(self, ctx: commands.Context) -> None:

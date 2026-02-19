@@ -20,6 +20,7 @@ class VoiceMove(commands.Cog):
     @commands.hybrid_command(
         name="voicemove",
         description="Move members by dragging the bot between voice channels",
+        ignore_extra=False,
     )
     @require_permissions(author=["move_members"], bot=["connect", "move_members", "mute_members", "deafen_members"])
     @hybrid_cooldown(1, 30)

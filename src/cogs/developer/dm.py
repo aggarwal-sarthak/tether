@@ -14,6 +14,7 @@ class DirectMessage(commands.Cog):
     @commands.hybrid_command(
         name="dm",
         description="Send a direct message to a user by ID",
+        ignore_extra=False,
     )
     @require_permissions()
     async def dm(

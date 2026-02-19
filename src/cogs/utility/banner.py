@@ -16,6 +16,7 @@ class Banner(commands.Cog):
         name="banner",
         aliases=["bn", "profilebanner"],
         description="Show a user's profile banner",
+        ignore_extra=False,
     )
     @require_permissions()
     @hybrid_cooldown(1, 5)

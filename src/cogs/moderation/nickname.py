@@ -15,6 +15,7 @@ class Nickname(commands.Cog):
     @commands.hybrid_command(
         name="setnick",
         description="Set or reset a member's nickname",
+        ignore_extra=False,
     )
     @require_permissions(author=["manage_nicknames"], bot=["manage_nicknames"])
     @hybrid_cooldown(2, 10)

@@ -15,6 +15,7 @@ class VoiceKick(commands.Cog):
         name="voicekick",
         aliases=["vk", "vkick"],
         description="Disconnect a member from their voice channel",
+        ignore_extra=False,
     )
     @require_permissions(author=["move_members"], bot=["move_members"])
     @hybrid_cooldown(1, 10)

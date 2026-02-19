@@ -112,6 +112,7 @@ class Remind(commands.Cog):
     @commands.hybrid_command(
         name="remind",
         description="Set a reminder",
+        ignore_extra=False,
     )
     @hybrid_cooldown(1, 10)
     async def remind(

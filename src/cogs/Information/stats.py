@@ -87,6 +87,7 @@ class Stats(commands.Cog):
     @commands.hybrid_command(
         name="stats",
         description="Show bot statistics",
+        ignore_extra=False,
     )
     @require_permissions(guild_only=False)
     @hybrid_cooldown(1, 5)

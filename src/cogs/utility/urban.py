@@ -25,6 +25,7 @@ class Urban(commands.Cog):
     @commands.hybrid_command(
         name="urban",
         description="Look up a term on Urban Dictionary",
+        ignore_extra=False,
     )
     @require_permissions()
     @hybrid_cooldown(1, 10)

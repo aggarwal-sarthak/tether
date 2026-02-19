@@ -17,6 +17,7 @@ class About(commands.Cog):
     @commands.hybrid_command(
         name="about",
         description="Information about the bot",
+        ignore_extra=False,
     )
     @require_permissions(guild_only=False)
     @hybrid_cooldown(1, 5)

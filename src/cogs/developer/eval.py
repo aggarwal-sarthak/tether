@@ -23,6 +23,7 @@ class Eval(commands.Cog):
     @commands.hybrid_command(
         name="eval",
         description="Evaluate Python code (developer only)",
+        ignore_extra=False,
     )
     @require_permissions()
     async def eval(

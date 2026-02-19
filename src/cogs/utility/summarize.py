@@ -23,6 +23,7 @@ class Summarize(commands.Cog):
     @commands.hybrid_command(
         name="summarize",
         description="Summarize the last N messages in the channel",
+        ignore_extra=False,
     )
     @require_permissions(author=["read_message_history"], bot=["read_message_history"])
     @hybrid_cooldown(1, 60)

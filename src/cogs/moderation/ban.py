@@ -14,6 +14,7 @@ class Ban(commands.Cog):
     @commands.hybrid_command(
         name="ban",
         description="Ban a member from the server",
+        ignore_extra=False,
     )
     @require_permissions(author=["ban_members"], bot=["ban_members"])
     @hybrid_cooldown(1, 10)

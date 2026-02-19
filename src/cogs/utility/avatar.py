@@ -16,6 +16,7 @@ class Avatar(commands.Cog):
         name="avatar",
         aliases=["av", "pfp", "icon"],
         description="Show a user's avatar",
+        ignore_extra=False,
     )
     @require_permissions()
     @hybrid_cooldown(1, 5)

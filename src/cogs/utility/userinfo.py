@@ -20,6 +20,7 @@ class Userinfo(commands.Cog):
         name="userinfo",
         aliases=["user", "ui", "whois"],
         description="Show detailed information about a user",
+        ignore_extra=False,
     )
     @require_permissions()
     @hybrid_cooldown(1, 5)

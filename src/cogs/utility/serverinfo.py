@@ -16,6 +16,7 @@ class Serverinfo(commands.Cog):
         name="serverinfo",
         aliases=["server", "si"],
         description="Show information about the server",
+        ignore_extra=False,
     )
     @require_permissions()
     @hybrid_cooldown(1, 5)

@@ -14,6 +14,7 @@ class MemberCount(commands.Cog):
         name="membercount",
         aliases=["mc", "membercounts"],
         description="Show server member statistics",
+        ignore_extra=False,
     )
     @require_permissions()
     @hybrid_cooldown(1, 5)

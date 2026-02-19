@@ -202,6 +202,7 @@ class Help(commands.Cog):
         name="help",
         aliases=["commands", "cmds"],
         description="Show available commands or detailed help for a command",
+        ignore_extra=False,
     )
     @require_permissions(guild_only=False)
     @hybrid_cooldown(1, 5)

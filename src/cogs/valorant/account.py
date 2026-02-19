@@ -100,6 +100,7 @@ class VAccount(commands.Cog):
         name="vaccount",
         description="View a Valorant account profile and rank",
         aliases=["valacc", "vacc", "valorantaccount"],
+        ignore_extra=False,
     )
     @require_permissions()
     @hybrid_cooldown(1, 60)

@@ -49,6 +49,12 @@ class ErrorHandler(commands.Cog):
             await ctx.reply(f"{MESSAGE_EMOJIS.failed} | Missing required argument: `{error.param.name}`.")
             return
 
+        if isinstance(error, commands.TooManyArguments):
+            return
+
+        if isinstance(error, commands.BadArgument):
+            return
+
         if isinstance(error, commands.CommandOnCooldown):
             available_at = int(time.time() + error.retry_after)
 

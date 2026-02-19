@@ -13,6 +13,7 @@ class Vanity(commands.Cog):
     @commands.hybrid_command(
         name="vanity",
         description="Returns the server vanity URL.",
+        ignore_extra=False,
     )
     @require_permissions()
     async def vanity(self, ctx: commands.Context) -> None:

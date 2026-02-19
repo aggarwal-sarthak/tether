@@ -42,6 +42,7 @@ class Steal(commands.Cog):
         name="steal",
         aliases=["import", "copy", "grab", "add"],
         description="Steal an emoji or sticker",
+        ignore_extra=False,
     )
     @require_permissions(
         author=["manage_emojis_and_stickers"],

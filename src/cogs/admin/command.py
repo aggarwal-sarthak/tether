@@ -18,6 +18,7 @@ class Commands(commands.Cog):
     @commands.hybrid_command(
         name="disable",
         description="Disable a command in this server",
+        ignore_extra=False,
     )
     @require_permissions(author=["administrator"])
     @hybrid_cooldown(1, 10)

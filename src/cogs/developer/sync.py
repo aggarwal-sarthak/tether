@@ -13,6 +13,7 @@ class Sync(commands.Cog):
     @commands.hybrid_command(
         name="sync",
         description="Sync application commands",
+        ignore_extra=False,
     )
     @require_permissions()
     async def sync(

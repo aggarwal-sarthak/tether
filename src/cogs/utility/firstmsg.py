@@ -15,6 +15,7 @@ class FirstMessage(commands.Cog):
         name="firstmsg",
         aliases=["firstmessage", "first"],
         description="Show the first message sent by a user in this server",
+        ignore_extra=False,
     )
     @require_permissions()
     @hybrid_cooldown(1, 30)

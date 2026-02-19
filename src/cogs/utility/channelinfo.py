@@ -15,6 +15,7 @@ class ChannelInfo(commands.Cog):
         name="channelinfo",
         aliases=["cinfo", "channel"],
         description="Show information about a channel",
+        ignore_extra=False,
     )
     @require_permissions()
     @hybrid_cooldown(1, 5)

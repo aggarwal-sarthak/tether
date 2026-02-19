@@ -14,6 +14,7 @@ class Kick(commands.Cog):
     @commands.hybrid_command(
         name="kick",
         description="Kick a member from the server",
+        ignore_extra=False,
     )
     @require_permissions(author=["kick_members"], bot=["kick_members"])
     @hybrid_cooldown(1, 10)

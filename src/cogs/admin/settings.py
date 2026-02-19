@@ -15,6 +15,7 @@ class Settings(commands.Cog):
         name="settings",
         aliases=["config"],
         description="View this server's bot configuration",
+        ignore_extra=False,
     )
     @require_permissions()
     @hybrid_cooldown(1, 10)
