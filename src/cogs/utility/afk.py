@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import discord
 from discord.ext import commands
 
 from src.core.checks.cooldown import hybrid_cooldown
@@ -12,6 +11,7 @@ from src.core.utils.send import send_msg
 from src.core.views.afk import AfkView
 
 if TYPE_CHECKING:
+    import discord
     from motor.motor_asyncio import AsyncIOMotorCollection
 
 

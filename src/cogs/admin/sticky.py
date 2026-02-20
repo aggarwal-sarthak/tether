@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import contextlib
 import time
-from typing import Any, Dict
+from typing import Any
 
 import discord
 from discord.ext import commands
@@ -58,7 +58,7 @@ class Sticky(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
         self.guilds = bot.mongo.collection("guilds")
-        self.cache: Dict[int, Dict[int, Dict[str, Any]]] = {}
+        self.cache: dict[int, dict[int, dict[str, Any]]] = {}
 
     async def cog_load(self) -> None:
         await self._load_stickies()

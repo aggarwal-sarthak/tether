@@ -1,4 +1,5 @@
-import discord
+from typing import TYPE_CHECKING
+
 from discord.ext import commands
 
 from src.config.env import OWNER_IDS
@@ -6,6 +7,9 @@ from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.utils.send import send_msg
 from src.core.views.pagination import SimplePagination
+
+if TYPE_CHECKING:
+    import discord
 
 
 class Servers(commands.Cog):

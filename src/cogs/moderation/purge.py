@@ -1,4 +1,3 @@
-import discord
 from discord.ext import commands
 
 from src.core.checks.cooldown import hybrid_cooldown
