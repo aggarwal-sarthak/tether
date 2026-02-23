@@ -34,6 +34,9 @@ class VStats(commands.Cog):
         riot_name: str,
         riot_tag: str,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         account = await self.henrik.get_account(riot_name, riot_tag)
 
         if account is None or account.get("data") is None:
