@@ -20,6 +20,7 @@ MONGO_URI: str = os.getenv("MONGO_URI")
 RAPID_TOKEN: str = os.getenv("RAPID_TOKEN")
 GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY")
 HENRIK_API_KEY: str = os.getenv("HENRIK_API_KEY")
+TOPGG_TOKEN: str = os.getenv("TOPGG_TOKEN")
 GUILD_COLLECTION: str = "guilds"
 DB_NAME: str = "tether"
 

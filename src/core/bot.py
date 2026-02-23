@@ -4,10 +4,11 @@ import contextlib
 import logging
 from pathlib import Path
 
+import aiohttp
 import discord
 from discord.ext import commands
 
-from src.config.env import DB_NAME, GUILD_COLLECTION, MONGO_URI, OWNER_IDS, PREFIX
+from src.config.env import DB_NAME, GUILD_COLLECTION, MONGO_URI, OWNER_IDS, PREFIX, TOPGG_TOKEN
 from src.constants.channels import LOG_CHANNELS
 from src.constants.emojis import SYSTEM_EMOJIS
 from src.core.checks.command import guild_command_gate
@@ -80,6 +81,37 @@ class Tether(commands.AutoShardedBot):
         await self._load_global_noprefix()
         await self._load_cogs()
 
+    async def post_topgg_stats(self) -> None:
+        if not self.user:
+            return
+
+        url = f"https://top.gg/api/bots/{self.user.id}/stats"
+
+        payload = {
+            "server_count": len(self.guilds),
+            "shard_count": self.shard_count,
+        }
+
+        headers = {
+            "Authorization": TOPGG_TOKEN,
+            "Content-Type": "application/json",
+        }
+
+        try:
+            async with aiohttp.ClientSession() as session, session.post(url, json=payload, headers=headers) as resp:
+                if resp.status != 200:
+                    log.error("[%s]: Top.gg post failed: %s", SYSTEM_EMOJIS.error, await resp.text())
+                else:
+                    log.info("[%s]: Top.gg stats posted successfully", SYSTEM_EMOJIS.success)
+        except aiohttp.ClientError as exc:
+            log.exception("Top.gg request error: %s", exc)
+
+    async def on_guild_join(self, guild: discord.Guild) -> None:
+        await self.post_topgg_stats()
+
+    async def on_guild_remove(self, guild: discord.Guild) -> None:
+        await self.post_topgg_stats()
+
     async def _load_global_noprefix(self) -> None:
         collection = self.mongo.collection("users")
 
@@ -138,6 +170,8 @@ class Tether(commands.AutoShardedBot):
 
     async def on_ready(self) -> None:
         await self.set_activity()
+        await self.post_topgg_stats()
+
         log.info(
             "[%s]: Bot ready as %s%s (ID: %s)",
             SYSTEM_EMOJIS.success,
