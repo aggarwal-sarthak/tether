@@ -12,6 +12,34 @@ class List(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
 
+    async def _list_members(
+        self,
+        ctx: commands.Context,
+        predicate,
+        title: str,
+        role: discord.Role | None = None,
+    ) -> None:
+        source = role.members if role else ctx.guild.members
+        data = [m for m in source if predicate(m)]
+
+        if not data:
+            await ctx.reply(
+                "No members found",
+                ephemeral=ctx.interaction is not None,
+            )
+            return
+
+        pages = self.build_pages(
+            ctx,
+            [f"{m.mention} `{m.id}`" for m in data],
+            f"{title} . {len(data)}",
+        )
+
+        await SimplePagination(pages=pages).start(
+            ctx,
+            ephemeral=ctx.interaction is not None,
+        )
+
     @commands.hybrid_group(
         name="list",
         invoke_without_command=True,
@@ -50,55 +78,63 @@ class List(commands.Cog):
         )
 
     @list_.command(name="members")
-    async def list_members(self, ctx: commands.Context) -> None:
-        data = ctx.guild.members
-        pages = self.build_pages(
+    async def list_members(
+        self,
+        ctx: commands.Context,
+        role: discord.Role | None = None,
+    ) -> None:
+        title = f"Members in {role.name}" if role else "Members"
+
+        await self._list_members(
             ctx,
-            [f"{m.mention} `{m.id}`" for m in data],
-            f"Members . {len(data)}",
-        )
-        await SimplePagination(pages=pages).start(
-            ctx,
-            ephemeral=ctx.interaction is not None,
+            predicate=lambda m: True,
+            title=title,
+            role=role,
         )
 
     @list_.command(name="bots")
-    async def list_bots(self, ctx: commands.Context) -> None:
-        data = [m for m in ctx.guild.members if m.bot]
-        pages = self.build_pages(
+    async def list_bots(
+        self,
+        ctx: commands.Context,
+        role: discord.Role | None = None,
+    ) -> None:
+        title = f"Bots in {role.name}" if role else "Bots"
+
+        await self._list_members(
             ctx,
-            [f"{m.mention} `{m.id}`" for m in data],
-            f"Bots . {len(data)}",
-        )
-        await SimplePagination(pages=pages).start(
-            ctx,
-            ephemeral=ctx.interaction is not None,
+            predicate=lambda m: m.bot,
+            title=title,
+            role=role,
         )
 
     @list_.command(name="admins")
-    async def list_admins(self, ctx: commands.Context) -> None:
-        data = [m for m in ctx.guild.members if m.guild_permissions.administrator and not m.bot]
-        pages = self.build_pages(
+    async def list_admins(
+        self,
+        ctx: commands.Context,
+        role: discord.Role | None = None,
+    ) -> None:
+        title = f"Admins in {role.name}" if role else "Admins"
+
+        await self._list_members(
             ctx,
-            [f"{m.mention} `{m.id}`" for m in data],
-            f"Admins . {len(data)}",
-        )
-        await SimplePagination(pages=pages).start(
-            ctx,
-            ephemeral=ctx.interaction is not None,
+            predicate=lambda m: m.guild_permissions.administrator and not m.bot,
+            title=title,
+            role=role,
         )
 
     @list_.command(name="boosters")
-    async def list_boosters(self, ctx: commands.Context) -> None:
-        data = ctx.guild.premium_subscribers
-        pages = self.build_pages(
+    async def list_boosters(
+        self,
+        ctx: commands.Context,
+        role: discord.Role | None = None,
+    ) -> None:
+        title = f"Boosters in {role.name}" if role else "Boosters"
+
+        await self._list_members(
             ctx,
-            [f"{m.mention} `{m.id}`" for m in data],
-            f"Boosters . {len(data)}",
-        )
-        await SimplePagination(pages=pages).start(
-            ctx,
-            ephemeral=ctx.interaction is not None,
+            predicate=lambda m: m.premium_since is not None,
+            title=title,
+            role=role,
         )
 
     @list_.command(name="emojis")
