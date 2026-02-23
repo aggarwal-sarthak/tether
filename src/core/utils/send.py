@@ -22,10 +22,12 @@ async def send_msg(
             kwargs["view"] = view
 
         if ctx.interaction.response.is_done():
-            return await ctx.interaction.followup.send(**kwargs)
+            message = await ctx.interaction.followup.send(**kwargs)
+        else:
+            await ctx.interaction.response.send_message(**kwargs)
+            message = await ctx.interaction.original_response()
 
-        await ctx.interaction.response.send_message(**kwargs)
-        return None
+        return message
 
     if reply:
         return await ctx.reply(

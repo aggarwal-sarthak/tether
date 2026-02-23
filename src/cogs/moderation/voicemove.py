@@ -1,5 +1,9 @@
-import asyncio
+from __future__ import annotations
 
+import asyncio
+from typing import Iterable
+
+import discord
 from discord.ext import commands
 
 from src.core.checks.cooldown import hybrid_cooldown
@@ -19,18 +23,77 @@ class VoiceMove(commands.Cog):
 
     @commands.hybrid_command(
         name="voicemove",
-        description="Move members by dragging the bot between voice channels",
+        aliases=["vmove", "vdrag", "vm"],
+        description="Move members by dragging the bot or directly mention members",
         ignore_extra=False,
     )
-    @require_permissions(author=["move_members"], bot=["connect", "move_members", "mute_members", "deafen_members"])
+    @require_permissions(
+        author=["move_members"],
+        bot=["connect", "move_members", "mute_members", "deafen_members"],
+    )
     @hybrid_cooldown(1, 30)
     async def voicemove(
         self,
         ctx: commands.Context,
+        members: commands.Greedy[discord.Member] = (),
     ) -> None:
         if ctx.guild is None:
             return
 
+        if members:
+            await self._direct_move(ctx, members)
+            return
+
+        await self._drag_mode(ctx)
+
+    async def _direct_move(
+        self,
+        ctx: commands.Context,
+        members: Iterable[discord.Member],
+    ) -> None:
+        if ctx.author.voice is None or ctx.author.voice.channel is None:
+            await send_msg(
+                ctx,
+                content="You must be connected to a voice channel.",
+                ephemeral=ctx.interaction is not None,
+            )
+            return
+
+        target_channel = ctx.author.voice.channel
+
+        moved = 0
+
+        for member in members:
+            if member.bot:
+                continue
+            try:
+                await member.move_to(target_channel)
+                moved += 1
+            except (discord.Forbidden, discord.HTTPException):
+                continue
+
+        embed = request_embed(
+            ctx=ctx,
+            title="Voice Move Executed",
+        )
+        embed.add_field(
+            name="Target Channel",
+            value=target_channel.mention,
+            inline=False,
+        )
+        embed.add_field(
+            name="Members Moved",
+            value=str(moved),
+            inline=False,
+        )
+
+        await send_msg(
+            ctx,
+            embed=embed,
+            ephemeral=ctx.interaction is not None,
+        )
+
+    async def _drag_mode(self, ctx: commands.Context) -> None:
         guild_id = ctx.guild.id
 
         if guild_id in self._previous_channel:
@@ -62,8 +125,9 @@ class VoiceMove(commands.Cog):
             await bot_member.edit(mute=True, deafen=True)
 
         self._previous_channel[guild_id] = channel.id
-
-        self._timeouts[guild_id] = asyncio.create_task(self._failsafe_timeout(guild_id))
+        self._timeouts[guild_id] = asyncio.create_task(
+            self._failsafe_timeout(guild_id),
+        )
 
         await send_msg(
             ctx,
@@ -86,8 +150,13 @@ class VoiceMove(commands.Cog):
         self._timeouts.pop(guild_id, None)
 
     @commands.Cog.listener()
-    async def on_voice_state_update(self, member, before, after) -> None:
-        if member.id != self.bot.user.id:
+    async def on_voice_state_update(
+        self,
+        member: discord.Member,
+        before: discord.VoiceState,
+        after: discord.VoiceState,
+    ) -> None:
+        if not self.bot.user or member.id != self.bot.user.id:
             return
 
         guild = member.guild
@@ -123,26 +192,27 @@ class VoiceMove(commands.Cog):
             timeout_task.cancel()
 
         moved = 0
+
         for user in source.members:
             if user.bot:
                 continue
             try:
                 await user.move_to(target)
                 moved += 1
-            except Exception:
+            except (discord.Forbidden, discord.HTTPException):
                 continue
 
         ctx = self._ctx.pop(guild_id, None)
 
-        embed = request_embed(
-            ctx=ctx,
-            title="Voice Channel Mass Move",
-        )
-        embed.add_field(name="From", value=source.mention, inline=True)
-        embed.add_field(name="To", value=target.mention, inline=True)
-        embed.add_field(name="Members Moved", value=str(moved), inline=False)
-
         if ctx:
+            embed = request_embed(
+                ctx=ctx,
+                title="Voice Channel Mass Move",
+            )
+            embed.add_field(name="From", value=source.mention, inline=True)
+            embed.add_field(name="To", value=target.mention, inline=True)
+            embed.add_field(name="Members Moved", value=str(moved), inline=False)
+
             await send_msg(ctx, embed=embed)
 
         if guild.voice_client:
