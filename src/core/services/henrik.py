@@ -37,6 +37,8 @@ class HenrikClient:
 
     async def get_card(self, card, art_style) -> dict[str, dict[str, Any]]:
         response = await self._get_localname(f"/v1/playercards/{card}")
+        if not response:
+            return {}
         return response.get("data", {}).get(art_style)
 
     async def get_title(self, title) -> dict[str, dict[str, Any]]:
