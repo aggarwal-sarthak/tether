@@ -8,13 +8,14 @@ import aiohttp
 import discord
 from discord.ext import commands
 
-from src.config.env import DB_NAME, GUILD_COLLECTION, MONGO_URI, OWNER_IDS, PREFIX, TOPGG_TOKEN
+from src.config.env import BOT_USER_ID, DB_NAME, GUILD_COLLECTION, MONGO_URI, OWNER_IDS, PREFIX, TOPGG_TOKEN
 from src.constants.channels import LOG_CHANNELS
 from src.constants.emojis import SYSTEM_EMOJIS
 from src.core.checks.command import guild_command_gate
 from src.core.mongo import Mongo
 from src.core.services.henrik import HenrikClient
 from src.core.services.rengar import RengarClient
+from src.core.services.valorant import ValorantAPIClient
 from src.core.storage.commands import GuildCommandSettings
 from src.core.storage.prefix import get_guild_prefix
 
@@ -81,6 +82,7 @@ class Tether(commands.AutoShardedBot):
     async def setup_hook(self) -> None:
         self.henrik = HenrikClient()
         self.rengar = RengarClient()
+        self.valorant_api = ValorantAPIClient()
 
         self.add_check(guild_command_gate)
         await self._load_global_noprefix()
@@ -88,6 +90,9 @@ class Tether(commands.AutoShardedBot):
 
     async def post_topgg_stats(self) -> None:
         if not self.user:
+            return
+
+        if self.user.id != BOT_USER_ID:
             return
 
         url = f"https://top.gg/api/bots/{self.user.id}/stats"
@@ -188,6 +193,7 @@ class Tether(commands.AutoShardedBot):
     async def close(self) -> None:
         await self.henrik.close()
         await self.rengar.close()
+        await self.valorant_api.close()
         await self.mongo.close()
         await super().close()
 

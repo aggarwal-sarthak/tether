@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from typing import TypedDict
+import asyncio
+from typing import Any, TypedDict
 
 import aiohttp
 
@@ -35,17 +36,16 @@ class RengarClient:
         self,
         endpoint: str,
         params: dict[str, str] | None = None,
-    ) -> dict | None:
+    ) -> Any | None:
         try:
             async with self._session.get(
                 f"{self.BASE_URL}{endpoint}",
                 params=params,
-                timeout=aiohttp.ClientTimeout(total=10),
             ) as resp:
                 if resp.status != 200:
                     return None
                 return await resp.json()
-        except aiohttp.ClientError:
+        except (aiohttp.ClientError, asyncio.TimeoutError):
             return None
 
     async def get_stats(
