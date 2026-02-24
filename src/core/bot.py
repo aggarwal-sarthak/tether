@@ -13,6 +13,8 @@ from src.constants.channels import LOG_CHANNELS
 from src.constants.emojis import SYSTEM_EMOJIS
 from src.core.checks.command import guild_command_gate
 from src.core.mongo import Mongo
+from src.core.services.henrik import HenrikClient
+from src.core.services.rengar import RengarClient
 from src.core.storage.commands import GuildCommandSettings
 from src.core.storage.prefix import get_guild_prefix
 
@@ -77,6 +79,9 @@ class Tether(commands.AutoShardedBot):
         )
 
     async def setup_hook(self) -> None:
+        self.henrik = HenrikClient()
+        self.rengar = RengarClient()
+
         self.add_check(guild_command_gate)
         await self._load_global_noprefix()
         await self._load_cogs()
@@ -181,6 +186,8 @@ class Tether(commands.AutoShardedBot):
         )
 
     async def close(self) -> None:
+        await self.henrik.close()
+        await self.rengar.close()
         await self.mongo.close()
         await super().close()
 

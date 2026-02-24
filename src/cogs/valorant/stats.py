@@ -1,25 +1,34 @@
 from __future__ import annotations
 
+import asyncio
+from typing import TYPE_CHECKING
+
 from discord.ext import commands
 
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
-from src.core.services.henrik import HenrikClient
-from src.core.services.rengar import RengarClient
 from src.core.utils.send import send_msg
+
+if TYPE_CHECKING:
+    from src.core.services.henrik import HenrikClient
+    from src.core.services.rengar import RengarClient
 
 
 class VStats(commands.Cog):
     def __init__(
         self,
         bot: commands.Bot,
-        henrik: HenrikClient,
-        rengar: RengarClient,
     ) -> None:
         self.bot = bot
-        self.henrik = henrik
-        self.rengar = rengar
+
+    @property
+    def henrik(self) -> HenrikClient:
+        return self.bot.henrik
+
+    @property
+    def rengar(self) -> RengarClient:
+        return self.bot.rengar
 
     @commands.hybrid_command(
         name="vstats",
@@ -48,20 +57,22 @@ class VStats(commands.Cog):
             return
 
         account_data = account["data"]
-        name = account_data.get("name")
-        tag = account_data.get("tag")
-        card = await self.henrik.get_card(account_data.get("card"), "smallArt")
-        title = await self.henrik.get_title(account_data.get("title"))
+        name = account_data["name"]
+        tag = account_data["tag"]
 
-        if not account_data:
-            await send_msg(
-                ctx,
-                content="Account not found or profile is private.",
-                ephemeral=ctx.interaction is not None,
-            )
-            return
+        card_task = self.henrik.get_card(
+            account_data.get("card"),
+            "smallArt",
+        )
+        title_task = self.henrik.get_title(account_data.get("title"))
+        stats_task = self.rengar.get_stats(riot_name, riot_tag)
 
-        metrics = await self.rengar.get_stats(riot_name, riot_tag)
+        card, title, metrics = await asyncio.gather(
+            card_task,
+            title_task,
+            stats_task,
+        )
+
         if not metrics:
             await send_msg(
                 ctx,
@@ -96,6 +107,4 @@ class VStats(commands.Cog):
 
 
 async def setup(bot: commands.Bot) -> None:
-    henrik = HenrikClient()
-    rengar = RengarClient()
-    await bot.add_cog(VStats(bot, henrik, rengar))
+    await bot.add_cog(VStats(bot))

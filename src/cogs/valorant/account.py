@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import asyncio
 from collections import defaultdict
+from typing import TYPE_CHECKING
 
 import discord
 from discord.ext import commands
@@ -9,8 +11,10 @@ from src.constants.valorant_ranks import RANK
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
-from src.core.services.henrik import HenrikClient
 from src.core.utils.send import send_msg
+
+if TYPE_CHECKING:
+    from src.core.services.henrik import HenrikClient
 
 TIER_ID_TO_EMOJI: dict[int, str] = {
     0: RANK.unranked,
@@ -43,9 +47,7 @@ TIER_ID_TO_EMOJI: dict[int, str] = {
 
 
 def max_acts_for_episode(episode_num: int) -> int:
-    if episode_num <= 9:
-        return 3
-    return 6
+    return 3 if episode_num <= 9 else 6
 
 
 def rank_emoji_from_tier(tier_id: int | None) -> str:
@@ -74,11 +76,9 @@ DIVISION_COLORS: dict[str, tuple[int, int, int]] = {
 
 def rank_color(rank: str) -> discord.Colour:
     r = rank.lower()
-
     for division, rgb in DIVISION_COLORS.items():
         if division in r:
             return discord.Colour.from_rgb(*rgb)
-
     return discord.Colour.from_rgb(255, 255, 255)
 
 
@@ -91,10 +91,12 @@ class VAccount(commands.Cog):
     def __init__(
         self,
         bot: commands.Bot,
-        henrik: HenrikClient,
     ) -> None:
         self.bot = bot
-        self.henrik = henrik
+
+    @property
+    def henrik(self) -> HenrikClient:
+        return self.bot.henrik
 
     @commands.hybrid_command(
         name="vaccount",
@@ -114,7 +116,6 @@ class VAccount(commands.Cog):
             await ctx.interaction.response.defer(thinking=True, ephemeral=True)
 
         account = await self.henrik.get_account(riot_name, riot_tag)
-        rank_map = await self.henrik.get_rank_map()
 
         if account is None or account.get("data") is None:
             await send_msg(
@@ -125,15 +126,24 @@ class VAccount(commands.Cog):
             return
 
         account_data = account["data"]
-        region = account_data.get("region")
-        account_level = account_data.get("account_level")
-        name = account_data.get("name")
-        tag = account_data.get("tag")
-        card = await self.henrik.get_card(account_data.get("card"), "wideArt")
-        title = await self.henrik.get_title(account_data.get("title"))
+        region = account_data["region"]
+        account_level = account_data["account_level"]
+        name = account_data["name"]
+        tag = account_data["tag"]
         platform = account_data["platforms"][0]
 
-        mmr = await self.henrik.get_mmr(region, platform, riot_name, riot_tag)
+        rank_map_task = self.henrik.get_rank_map()
+        card_task = self.henrik.get_card(account_data.get("card"), "wideArt")
+        title_task = self.henrik.get_title(account_data.get("title"))
+        mmr_task = self.henrik.get_mmr(region, platform, riot_name, riot_tag)
+
+        rank_map, card, title, mmr = await asyncio.gather(
+            rank_map_task,
+            card_task,
+            title_task,
+            mmr_task,
+        )
+
         mmr_data = mmr["data"]
 
         peak_data = mmr_data["peak"]
@@ -142,9 +152,8 @@ class VAccount(commands.Cog):
         peak_season = peak_data["season"]["short"]
 
         current_data = mmr_data["current"]
-        rank_url = rank_map.get(current_data["tier"]["id"])
-
         games_needed = current_data["games_needed_for_rating"]
+
         tier_name = f"Unrated ({games_needed} games needed)" if games_needed > 0 else current_data["tier"]["name"]
 
         rr = current_data["rr"]
@@ -177,7 +186,7 @@ class VAccount(commands.Cog):
             inline=False,
         )
 
-        current_episode = int(mmr_data["peak"]["season"]["short"][1])
+        current_episode = int(peak_season[1])
 
         for episode in sorted(episodes, key=lambda e: int(e[1:])):
             episode_num = int(episode[1:])
@@ -203,6 +212,7 @@ class VAccount(commands.Cog):
                 inline=True,
             )
 
+        rank_url = rank_map.get(current_data["tier"]["id"])
         if rank_url:
             embed.set_thumbnail(url=rank_url)
 
@@ -217,5 +227,4 @@ class VAccount(commands.Cog):
 
 
 async def setup(bot: commands.Bot) -> None:
-    henrik = HenrikClient()
-    await bot.add_cog(VAccount(bot, henrik))
+    await bot.add_cog(VAccount(bot))
