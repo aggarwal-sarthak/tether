@@ -43,7 +43,7 @@ def _format_autonick(configs: list) -> str:
         return ""
     lines = []
     for rule in configs:
-        rule_id = rule.get("id", "?")[:6]
+        rule_id = rule.get("id", "?")
         target = rule.get("target", "user")
         trigger = rule.get("trigger", "join")
         parts = []

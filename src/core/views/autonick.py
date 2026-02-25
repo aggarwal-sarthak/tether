@@ -84,8 +84,6 @@ class AutoNickBuilder(discord.ui.View):
             "suffix": None,
         }
 
-    # ---------- Formatting Logic ----------
-
     def _format_parts(
         self,
         prefix: str | None,
@@ -109,8 +107,6 @@ class AutoNickBuilder(discord.ui.View):
         )
         return f"{prefix}Username{suffix}"
 
-    # ---------- View Lifecycle ----------
-
     async def on_timeout(self) -> None:
         for item in self.children:
             item.disabled = True
@@ -133,8 +129,6 @@ class AutoNickBuilder(discord.ui.View):
             )
             return False
         return True
-
-    # ---------- Embed ----------
 
     def build_embed(self) -> discord.Embed:
         embed = request_embed(
@@ -184,8 +178,6 @@ class AutoNickBuilder(discord.ui.View):
         )
 
         return embed
-
-    # ---------- Components ----------
 
     @discord.ui.select(
         placeholder="Select target",
