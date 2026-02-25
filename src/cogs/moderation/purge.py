@@ -23,6 +23,8 @@ class Purge(commands.Cog):
         ctx: commands.Context,
         amount: commands.Range[int, 1, 100] | None = None,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
         if amount is None:
             embed = request_embed(
                 ctx=ctx,

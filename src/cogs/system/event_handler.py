@@ -20,6 +20,32 @@ def clamp(text: str, limit: int) -> str:
     return text[: limit - 3] + "..."
 
 
+async def _get_permanent_invite(guild: discord.Guild) -> discord.Invite | None:
+    try:
+        for invite in await guild.invites():
+            if invite.max_age == 0 and invite.max_uses == 0:
+                return invite
+    except discord.Forbidden:
+        pass
+
+    channel = guild.system_channel or next(
+        (c for c in guild.text_channels if c.permissions_for(guild.me).create_instant_invite),
+        None,
+    )
+    if channel is None:
+        return None
+
+    try:
+        return await channel.create_invite(
+            max_age=0,
+            max_uses=0,
+            unique=False,
+            reason="Auto-generated on guild join",
+        )
+    except discord.Forbidden:
+        return None
+
+
 class ErrorHandler(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
@@ -132,15 +158,30 @@ class ErrorHandler(commands.Cog):
 
     @commands.Cog.listener()
     async def on_guild_join(self, guild: discord.Guild) -> None:
+        owner = guild.owner
+        if owner is None:
+            try:
+                owner = await self.bot.fetch_user(guild.owner_id)
+            except (discord.NotFound, discord.HTTPException):
+                owner = None
+
+        owner_value = f"{owner} . `{guild.owner_id}`" if owner is not None else f"`{guild.owner_id}`"
+        created_at = int(guild.created_at.timestamp())
+
+        invite = await _get_permanent_invite(guild)
+        invite_value = invite.url if invite else "No invite available"
+
         embed = discord.Embed(
             title="Joined Server",
+            description=invite_value,
             color=discord.Color.green(),
         )
 
         embed.add_field(name="Server", value=guild.name, inline=False)
         embed.add_field(name="Guild ID", value=f"`{guild.id}`", inline=True)
-        embed.add_field(name="Owner ID", value=f"`{guild.owner_id}`", inline=True)
+        embed.add_field(name="Owner", value=owner_value, inline=True)
         embed.add_field(name="Members", value=f"`{guild.member_count}`", inline=True)
+        embed.add_field(name="Created", value=f"<t:{created_at}:F>", inline=True)
 
         if guild.icon:
             embed.set_thumbnail(url=guild.icon.url)
@@ -153,6 +194,15 @@ class ErrorHandler(commands.Cog):
 
     @commands.Cog.listener()
     async def on_guild_remove(self, guild: discord.Guild) -> None:
+        owner = guild.owner
+        if owner is None:
+            try:
+                owner = await self.bot.fetch_user(guild.owner_id)
+            except (discord.NotFound, discord.HTTPException):
+                owner = None
+
+        owner_value = f"{owner} . `{guild.owner_id}`" if owner is not None else f"`{guild.owner_id}`"
+
         embed = discord.Embed(
             title="Left Server",
             color=discord.Color.red(),
@@ -160,7 +210,7 @@ class ErrorHandler(commands.Cog):
 
         embed.add_field(name="Server", value=guild.name, inline=False)
         embed.add_field(name="Guild ID", value=f"`{guild.id}`", inline=True)
-        embed.add_field(name="Owner ID", value=f"`{guild.owner_id}`", inline=True)
+        embed.add_field(name="Owner", value=owner_value, inline=True)
         embed.add_field(name="Members", value=f"`{guild.member_count}`", inline=True)
 
         if guild.icon:
