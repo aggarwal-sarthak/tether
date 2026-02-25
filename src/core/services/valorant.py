@@ -34,33 +34,27 @@ class ValorantAPIClient:
         except aiohttp.ClientError:
             return None
 
+    async def get_competitive_tiers(self) -> list[dict[str, Any]]:
+        response = await self._get("/v1/competitivetiers")
+        if not response:
+            return []
+        data = response.get("data", [])
+        return data[-1].get("tiers", []) if data else []
+
     async def get_rank_map(self) -> dict[int, str]:
         if self._rank_map is not None:
             return self._rank_map
 
-        response = await self._get("/v1/competitivetiers")
-        if not response:
+        tiers = await self.get_competitive_tiers()
+        if not tiers:
             return {}
 
-        data = response.get("data", [])
-        if not isinstance(data, list) or not data:
-            return {}
-
-        latest = data[-1].get("tiers", [])
-        if not isinstance(latest, list):
-            return {}
-
-        rank_map: dict[int, str] = {}
-
-        for tier in latest:
-            if isinstance(tier, dict):
-                rank = tier.get("tier")
-                icon = tier.get("largeIcon")
-                if isinstance(rank, int) and isinstance(icon, str):
-                    rank_map[rank] = icon
-
-        self._rank_map = rank_map
-        return rank_map
+        self._rank_map = {
+            t["tier"]: t["largeIcon"]
+            for t in tiers
+            if isinstance(t, dict) and isinstance(t.get("tier"), int) and isinstance(t.get("largeIcon"), str)
+        }
+        return self._rank_map
 
     async def get_rank_url(self, rank: int) -> str | None:
         rank_map = await self.get_rank_map()
@@ -102,3 +96,15 @@ class ValorantAPIClient:
             return text
 
         return None
+
+    async def get_agents(self) -> list[dict[str, Any]]:
+        response = await self._get("/v1/agents")
+        if not response:
+            return []
+        return response.get("data", [])
+
+    async def get_maps(self) -> list[dict[str, Any]]:
+        response = await self._get("/v1/maps")
+        if not response:
+            return []
+        return response.get("data", [])

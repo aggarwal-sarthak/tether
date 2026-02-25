@@ -65,55 +65,71 @@ class HenrikClient:
         name: str,
         tag: str,
     ) -> dict[str, Any] | None:
-        return await self._get(
-            f"/v3/mmr/{region}/{platform}/{name}/{tag}",
-        )
+        return await self._get(f"/v3/mmr/{region}/{platform}/{name}/{tag}")
+
+    # async def get_stored_matches(
+    #     self,
+    #     region: str,
+    #     name: str,
+    #     tag: str,
+    #     mode: str = "competitive",
+    #     # size: int = 100,
+    # ) -> list[dict[str, Any]]:
+    #     params: dict[str, str] = {
+    #         "mode": mode,
+    #         # "size": str(size),
+    #     }
+
+    #     all_matches: list[dict[str, Any]] = []
+    #     after: str | None = None
+
+    #     while True:
+    #         if after:
+    #             params["after"] = after
+
+    #         response = await self._get(
+    #             f"/v1/stored-matches/{region}/{name}/{tag}",
+    #             params=params,
+    #         )
+
+    #         if not response or "data" not in response:
+    #             break
+
+    #         data: list[dict[str, Any]] = response["data"]
+    #         if not data:
+    #             break
+
+    #         current_act = data[0]["meta"]["season"]["id"]
+
+    #         current_act_matches = [match for match in data if match["meta"]["season"]["id"] == current_act]
+
+    #         all_matches.extend(current_act_matches)
+
+    #         if len(current_act_matches) != len(data):
+    #             break
+
+    #         page = response.get("page")
+    #         after = page.get("after") if page else None
+
+    #         if not after:
+    #             break
+
+    #     return all_matches
 
     async def get_stored_matches(
         self,
         region: str,
         name: str,
         tag: str,
-        mode: str = "competitive",
-        size: int = 100,
+        # mode: str = "competitive",
+        # size: int = 100,
     ) -> list[dict[str, Any]]:
-        params: dict[str, str] = {
-            "mode": mode,
-            "size": str(size),
-        }
 
-        all_matches: list[dict[str, Any]] = []
-        after: str | None = None
+        return await self._get(f"/v1/stored-matches/{region}/{name}/{tag}")
 
-        while True:
-            if after:
-                params["after"] = after
-
-            response = await self._get(
-                f"/v1/stored-matches/{region}/{name}/{tag}",
-                params=params,
-            )
-
-            if not response or "data" not in response:
-                break
-
-            data: list[dict[str, Any]] = response["data"]
-            if not data:
-                break
-
-            current_act = data[0]["meta"]["season"]["id"]
-
-            current_act_matches = [match for match in data if match["meta"]["season"]["id"] == current_act]
-
-            all_matches.extend(current_act_matches)
-
-            if len(current_act_matches) != len(data):
-                break
-
-            page = response.get("page")
-            after = page.get("after") if page else None
-
-            if not after:
-                break
-
-        return all_matches
+    async def get_match_details(
+        self,
+        region: str,
+        match_id: str,
+    ) -> dict[str, Any] | None:
+        return await self._get(f"/v4/match/{region}/{match_id}")

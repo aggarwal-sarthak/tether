@@ -7,6 +7,7 @@ async def send_msg(
     *,
     content: str | None = None,
     embed: discord.Embed | None = None,
+    file: discord.File | None = None,
     view: discord.ui.View | None = None,
     ephemeral: bool = True,
     reply: bool = True,
@@ -21,6 +22,9 @@ async def send_msg(
         if view is not None:
             kwargs["view"] = view
 
+        if file is not None:
+            kwargs["file"] = file
+
         if ctx.interaction.response.is_done():
             message = await ctx.interaction.followup.send(**kwargs)
         else:
@@ -29,15 +33,16 @@ async def send_msg(
 
         return message
 
-    if reply:
-        return await ctx.reply(
-            content=content,
-            embed=embed,
-            view=view,
-        )
+    kwargs = {
+        "content": content,
+        "embed": embed,
+        "view": view,
+    }
 
-    return await ctx.send(
-        content=content,
-        embed=embed,
-        view=view,
-    )
+    if file is not None:
+        kwargs["file"] = file
+
+    if reply:
+        return await ctx.reply(**kwargs)
+
+    return await ctx.send(**kwargs)
