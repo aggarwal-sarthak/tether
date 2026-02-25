@@ -22,6 +22,9 @@ class About(commands.Cog):
     @require_permissions(guild_only=False)
     @hybrid_cooldown(1, 5)
     async def about(self, ctx: commands.Context) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         owners: list[str] = []
 
         for owner_id in OWNER_IDS:

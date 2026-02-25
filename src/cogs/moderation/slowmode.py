@@ -211,6 +211,9 @@ class Slowmode(commands.Cog):
         duration: str,
         channels: commands.Greedy[discord.TextChannel],
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         if ctx.guild is None:
             return
 
@@ -323,6 +326,9 @@ class Slowmode(commands.Cog):
         ctx: commands.Context,
         channels: commands.Greedy[discord.TextChannel],
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         if ctx.guild is None:
             return
 
@@ -375,6 +381,9 @@ class Slowmode(commands.Cog):
         self,
         ctx: commands.Context,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         if ctx.guild is None:
             return
 

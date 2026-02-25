@@ -25,6 +25,9 @@ class Banner(commands.Cog):
         ctx: commands.Context,
         user: discord.User | discord.Member | None = None,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         target = user or ctx.author
 
         member = target if isinstance(target, discord.Member) else None

@@ -60,6 +60,9 @@ class NoPrefix(commands.Cog):
         ctx: commands.Context,
         user: discord.User,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         if not self._is_owner(ctx.author.id):
             embed = request_embed(
                 ctx=ctx,
@@ -101,6 +104,9 @@ class NoPrefix(commands.Cog):
         ctx: commands.Context,
         user: discord.User,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         if not self._is_owner(ctx.author.id):
             embed = request_embed(
                 ctx=ctx,

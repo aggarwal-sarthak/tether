@@ -172,6 +172,9 @@ class Sticky(commands.Cog):
             await ctx.interaction.response.send_modal(StickyCreateModal(self))
             return
 
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         if content is None:
             embed = request_embed(
                 ctx=ctx,
@@ -203,6 +206,9 @@ class Sticky(commands.Cog):
     @require_permissions(author=["manage_messages"])
     @hybrid_cooldown(1, 5)
     async def pause(self, ctx: commands.Context) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         if ctx.guild is None:
             return
 
@@ -224,6 +230,9 @@ class Sticky(commands.Cog):
     @require_permissions(author=["manage_messages"])
     @hybrid_cooldown(1, 5)
     async def resume(self, ctx: commands.Context) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         if ctx.guild is None:
             return
 
@@ -245,6 +254,9 @@ class Sticky(commands.Cog):
     @require_permissions(author=["manage_messages"])
     @hybrid_cooldown(1, 5)
     async def remove(self, ctx: commands.Context) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         if ctx.guild is None:
             return
 
@@ -272,6 +284,9 @@ class Sticky(commands.Cog):
     @require_permissions(author=["manage_messages"])
     @hybrid_cooldown(1, 5)
     async def list(self, ctx: commands.Context) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         if ctx.guild is None:
             return
 

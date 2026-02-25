@@ -39,6 +39,9 @@ class Maintenance(commands.Cog):
         self,
         ctx: commands.Context,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         if ctx.guild is None:
             await send_msg(
                 ctx,

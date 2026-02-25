@@ -95,6 +95,9 @@ class Superscript(commands.Cog):
         *,
         text: str,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         result = "".join(_SUPERSCRIPT_MAP.get(char, char) for char in text)
 
         await send_msg(ctx, content=result)

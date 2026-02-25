@@ -27,6 +27,9 @@ class RoleIcon(commands.Cog):
         role: discord.Role,
         emoji: str,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         if ctx.guild is None:
             return
 

@@ -49,6 +49,9 @@ class Purge(commands.Cog):
         ctx: commands.Context,
         amount: commands.Range[int, 1, 100],
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         await self._purge(ctx, amount, lambda m: not m.pinned and m.author.bot)
 
     @purge.command(name="humans", description="Delete human messages")
@@ -59,6 +62,9 @@ class Purge(commands.Cog):
         ctx: commands.Context,
         amount: commands.Range[int, 1, 100],
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         await self._purge(ctx, amount, lambda m: not m.pinned and not m.author.bot)
 
     @purge.command(name="embeds", description="Delete embed messages")
@@ -69,6 +75,9 @@ class Purge(commands.Cog):
         ctx: commands.Context,
         amount: commands.Range[int, 1, 100],
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         await self._purge(ctx, amount, lambda m: not m.pinned and bool(m.embeds))
 
     @purge.command(name="images", description="Delete image messages")
@@ -79,6 +88,9 @@ class Purge(commands.Cog):
         ctx: commands.Context,
         amount: commands.Range[int, 1, 100],
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         extensions = (".jpg", ".jpeg", ".png", ".webp", ".gif")
         await self._purge(
             ctx,

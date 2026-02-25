@@ -38,6 +38,9 @@ class Urban(commands.Cog):
         *,
         term: str,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         async with aiohttp.ClientSession() as session:
             async with session.get(_URBAN_API, params={"term": term}) as resp:
                 if resp.status != 200:

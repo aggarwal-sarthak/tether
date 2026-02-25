@@ -40,6 +40,9 @@ class Snipe(commands.Cog):
     @require_permissions()
     @hybrid_cooldown(1, 10)
     async def snipe(self, ctx: commands.Context) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         if ctx.channel is None:
             return
 

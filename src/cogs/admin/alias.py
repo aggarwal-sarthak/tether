@@ -34,6 +34,9 @@ class Alias(commands.Cog):
         *,
         target: str,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         name = name.lower()
         guilds = self.bot.mongo.collection("guilds")
 
@@ -77,6 +80,9 @@ class Alias(commands.Cog):
         ctx: commands.Context,
         name: str,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         name = name.lower()
         guilds = self.bot.mongo.collection("guilds")
 
@@ -105,6 +111,9 @@ class Alias(commands.Cog):
     @require_permissions(author=["manage_guild"])
     @hybrid_cooldown(1, 10)
     async def list(self, ctx: commands.Context) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         guilds = self.bot.mongo.collection("guilds")
 
         doc = await guilds.find_one(

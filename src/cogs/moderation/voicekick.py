@@ -24,6 +24,9 @@ class VoiceKick(commands.Cog):
         ctx: commands.Context,
         member: Member,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         if member.voice is None or member.voice.channel is None:
             await send_msg(
                 ctx,

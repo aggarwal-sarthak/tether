@@ -29,6 +29,9 @@ class Userinfo(commands.Cog):
         ctx: commands.Context,
         member: discord.Member | None = None,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         if ctx.guild is None:
             await send_msg(
                 ctx,

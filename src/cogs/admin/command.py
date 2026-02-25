@@ -27,6 +27,9 @@ class Commands(commands.Cog):
         ctx: commands.Context,
         command_name: str,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         if ctx.guild is None:
             return
 
@@ -85,6 +88,9 @@ class Commands(commands.Cog):
         ctx: commands.Context,
         command_name: str,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         if ctx.guild is None:
             return
 

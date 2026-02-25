@@ -24,6 +24,9 @@ class ChannelInfo(commands.Cog):
         ctx: commands.Context,
         channel: discord.abc.GuildChannel | None = None,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         channel = channel or ctx.channel
 
         created_at = channel.created_at

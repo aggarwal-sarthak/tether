@@ -51,6 +51,9 @@ class Prefix(commands.Cog):
         ctx: commands.Context,
         prefix: str,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         if ctx.guild is None:
             return
 
@@ -75,6 +78,9 @@ class Prefix(commands.Cog):
     @require_permissions(author=["administrator"])
     @hybrid_cooldown(1, 10)
     async def remove(self, ctx: commands.Context) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         if ctx.guild is None:
             return
 

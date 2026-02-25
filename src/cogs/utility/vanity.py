@@ -17,6 +17,9 @@ class Vanity(commands.Cog):
     )
     @require_permissions()
     async def vanity(self, ctx: commands.Context) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         if ctx.guild is None:
             await ctx.send("This command can only be used in a server.")
             return

@@ -24,6 +24,9 @@ class DirectMessage(commands.Cog):
         *,
         text: str,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         if ctx.author.id not in OWNER_IDS:
             return
 

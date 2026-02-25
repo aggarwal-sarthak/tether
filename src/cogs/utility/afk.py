@@ -37,6 +37,9 @@ class Afk(commands.Cog):
         *,
         reason: str | None = None,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         existing = await self.afks.find_one({"user_id": ctx.author.id})
 
         if existing:

@@ -122,6 +122,9 @@ class Remind(commands.Cog):
         *,
         message: str,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         try:
             delay = parse_duration(duration)
         except ValueError as exc:

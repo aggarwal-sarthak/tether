@@ -21,6 +21,9 @@ class Serverinfo(commands.Cog):
     @require_permissions()
     @hybrid_cooldown(1, 5)
     async def serverinfo(self, ctx: commands.Context) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         guild = ctx.guild
         if guild is None:
             await send_msg(

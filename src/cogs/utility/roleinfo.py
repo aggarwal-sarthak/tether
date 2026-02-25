@@ -24,6 +24,9 @@ class RoleInfo(commands.Cog):
         ctx: commands.Context,
         role: discord.Role | None = None,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         role = role or ctx.author.top_role
 
         perms = [name.replace("_", " ").title() for name, value in role.permissions if value]

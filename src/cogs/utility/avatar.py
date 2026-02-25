@@ -25,6 +25,9 @@ class Avatar(commands.Cog):
         ctx: commands.Context,
         user: discord.User | discord.Member | None = None,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         target = user or ctx.author
 
         embed = request_embed(

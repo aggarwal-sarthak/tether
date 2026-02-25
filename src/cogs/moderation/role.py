@@ -35,6 +35,9 @@ class Role(commands.Cog):
         *,
         args: str,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         await self._handle(ctx, args, mode="add")
 
     @role.command(name="remove")
@@ -46,6 +49,9 @@ class Role(commands.Cog):
         *,
         args: str,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         await self._handle(ctx, args, mode="remove")
 
     async def _handle(

@@ -154,6 +154,9 @@ class AutoNick(commands.Cog):
 
     @autonick.command(name="list", aliases=["show", "rules"])
     async def list(self, ctx: commands.Context) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         if ctx.guild is None:
             return
 
@@ -208,6 +211,9 @@ class AutoNick(commands.Cog):
 
     @autonick.command(name="remove", aliases=["delete", "del"])
     async def remove(self, ctx: commands.Context, rule_id: str) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         if ctx.guild is None:
             return
 
@@ -229,6 +235,9 @@ class AutoNick(commands.Cog):
     @autonick.command(name="toggle")
     @require_permissions(author=["administrator"])
     async def toggle(self, ctx: commands.Context, rule_id: str) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         if ctx.guild is None:
             return
 
@@ -250,6 +259,9 @@ class AutoNick(commands.Cog):
     @autonick.command(name="apply", aliases=["execute", "run"])
     @require_permissions(author=["administrator"])
     async def apply(self, ctx: commands.Context, rule_id: str) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         if ctx.guild is None:
             return
 

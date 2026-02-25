@@ -32,6 +32,9 @@ class Summarize(commands.Cog):
         ctx: commands.Context,
         count: int,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         if ctx.guild is None:
             return
 

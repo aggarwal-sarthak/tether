@@ -56,6 +56,9 @@ class Steal(commands.Cog):
         *,
         name: str | None = None,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         guild = ctx.guild
         if guild is None:
             return

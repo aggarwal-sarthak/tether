@@ -212,6 +212,9 @@ class Help(commands.Cog):
         *,
         command_name: str | None = None,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         if not command_name:
             embed = self._build_help_embed(
                 ctx=ctx,

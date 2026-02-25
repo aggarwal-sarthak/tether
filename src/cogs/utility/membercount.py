@@ -19,6 +19,9 @@ class MemberCount(commands.Cog):
     @require_permissions()
     @hybrid_cooldown(1, 5)
     async def membercount(self, ctx: commands.Context) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         if ctx.guild is None:
             return
 

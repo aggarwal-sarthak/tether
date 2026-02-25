@@ -56,10 +56,7 @@ class VAccount(commands.Cog):
         riot: str,
     ) -> None:
         if ctx.interaction:
-            await ctx.interaction.response.defer(
-                thinking=True,
-                ephemeral=True,
-            )
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
 
         parsed = parse_riot_id(riot)
 
@@ -127,6 +124,9 @@ class VAccount(commands.Cog):
     @require_permissions()
     @hybrid_cooldown(1, 30)
     async def view_account(self, ctx: commands.Context) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         user = await self.users.find_one(
             {"_id": ctx.author.id},
             {"valorant": 1},
@@ -173,6 +173,9 @@ class VAccount(commands.Cog):
     @require_permissions()
     @hybrid_cooldown(1, 300)
     async def remove_account(self, ctx: commands.Context) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         result = await self.users.update_one(
             {"_id": ctx.author.id},
             {"$unset": {"valorant": ""}},

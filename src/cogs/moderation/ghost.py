@@ -54,6 +54,9 @@ class Ghost(commands.Cog):
         ctx: commands.Context,
         days: int = 30,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         if ctx.guild is None:
             return
 
@@ -110,6 +113,9 @@ class Ghost(commands.Cog):
     @require_permissions(author=["manage_roles"])
     @hybrid_cooldown(1, 15)
     async def ghost_roles(self, ctx: commands.Context) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         if ctx.guild is None:
             return
 

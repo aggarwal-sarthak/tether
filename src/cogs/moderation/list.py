@@ -66,6 +66,9 @@ class List(commands.Cog):
 
     @list_.command(name="roles")
     async def list_roles(self, ctx: commands.Context) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         data = ctx.guild.roles[::-1]
         pages = self.build_pages(
             ctx,
@@ -83,6 +86,9 @@ class List(commands.Cog):
         ctx: commands.Context,
         role: discord.Role | None = None,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         title = f"Members in {role.name}" if role else "Members"
 
         await self._list_members(
@@ -98,6 +104,9 @@ class List(commands.Cog):
         ctx: commands.Context,
         role: discord.Role | None = None,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         title = f"Bots in {role.name}" if role else "Bots"
 
         await self._list_members(
@@ -113,6 +122,9 @@ class List(commands.Cog):
         ctx: commands.Context,
         role: discord.Role | None = None,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         title = f"Admins in {role.name}" if role else "Admins"
 
         await self._list_members(
@@ -128,6 +140,9 @@ class List(commands.Cog):
         ctx: commands.Context,
         role: discord.Role | None = None,
     ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         title = f"Boosters in {role.name}" if role else "Boosters"
 
         await self._list_members(
@@ -139,6 +154,9 @@ class List(commands.Cog):
 
     @list_.command(name="emojis")
     async def list_emojis(self, ctx: commands.Context) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         data = ctx.guild.emojis
 
         if not data:
@@ -161,6 +179,9 @@ class List(commands.Cog):
 
     @list_.command(name="text")
     async def list_text_channels(self, ctx: commands.Context) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         data = ctx.guild.text_channels
         pages = self.build_pages(
             ctx,
@@ -174,6 +195,9 @@ class List(commands.Cog):
 
     @list_.command(name="vc")
     async def list_voice_channels(self, ctx: commands.Context) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
         data = ctx.guild.voice_channels
         pages = self.build_pages(
             ctx,
