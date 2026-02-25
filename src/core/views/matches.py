@@ -14,17 +14,10 @@ class ModeSelect(discord.ui.Select):
             custom_id="mode_select",
             row=0,
         )
-        self.message: discord.Message | None = None
 
     async def callback(self, interaction: discord.Interaction) -> None:
         view: MatchSelectorView = self.view
         await view.on_mode_change(interaction, self.values[0])
-
-    async def on_timeout(self) -> None:
-        for item in self.children:
-            item.disabled = True
-        if self.message:
-            await self.message.edit(view=self)
 
 
 class MatchSelect(discord.ui.Select):
@@ -75,7 +68,7 @@ class MatchSelectorView(discord.ui.View):
         current_match_id: str,
         on_match_select: Callable[[discord.Interaction, str], Coroutine],
     ) -> None:
-        super().__init__(timeout=300)
+        super().__init__(timeout=30)
         self._all_matches = all_matches
         self._current_id = current_match_id
         self._on_match_select = on_match_select
@@ -87,6 +80,8 @@ class MatchSelectorView(discord.ui.View):
 
         self._mode_select = ModeSelect(self._modes, self._current_mode)
         self._match_select = MatchSelect(filtered, current_match_id)
+
+        self.message: discord.Message | None = None
 
         self.add_item(self._mode_select)
         self.add_item(self._match_select)
@@ -124,6 +119,8 @@ class MatchSelectorView(discord.ui.View):
     async def on_timeout(self) -> None:
         for item in self.children:
             item.disabled = True
+        if self.message:
+            await self.message.edit(view=self)
 
 
 def _extract_modes(matches: list[dict[str, Any]]) -> list[str]:
