@@ -11,10 +11,6 @@ from src.core.utils.send import send_msg
 _STICKY_PREVIEW_LEN = 40
 
 
-def _status_emoji(collection: dict | list) -> str:
-    return MESSAGE_EMOJIS.success if collection else MESSAGE_EMOJIS.failed
-
-
 def _format_aliases(aliases: dict) -> str:
     if not aliases:
         return ""
