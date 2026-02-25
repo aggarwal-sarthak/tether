@@ -564,7 +564,7 @@ async def _fetch_map_splash(map_id: str) -> Image.Image | None:
         return await _fetch_image(session, url)
 
 
-class Match(commands.Cog):
+class VMatch(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
         self._font_cache: dict[int, ImageFont.FreeTypeFont] = {}
@@ -647,14 +647,14 @@ class Match(commands.Cog):
         return discord.File(io.BytesIO(image_bytes), filename="scoreboard.png")
 
     @commands.hybrid_command(
-        name="match",
-        description="Show match scoreboard",
-        aliases=["scoreboard"],
+        name="vmatch",
+        description="Show valorant match scoreboard",
+        aliases=["vscoreboard", "vscore", "vlastmatch", "valorantmatch"],
         ignore_extra=False,
     )
     @require_permissions()
     @hybrid_cooldown(1, 600)
-    async def match(self, ctx: commands.Context, riot: str | None = None) -> None:
+    async def vmatch(self, ctx: commands.Context, riot: str | None = None) -> None:
         if ctx.interaction:
             await ctx.interaction.response.defer(thinking=True, ephemeral=True)
 
@@ -708,4 +708,4 @@ class Match(commands.Cog):
 
 
 async def setup(bot: commands.Bot) -> None:
-    await bot.add_cog(Match(bot))
+    await bot.add_cog(VMatch(bot))
