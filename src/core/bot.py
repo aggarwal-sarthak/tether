@@ -267,6 +267,8 @@ class Tether(commands.AutoShardedBot):
                 await self.load_extension(module)
                 cog_name = list(self.cogs.keys())[-1]
                 log.info("[%s]: %s", SYSTEM_EMOJIS.success, cog_name)
+            except commands.NoEntryPointError:
+                log.info("[%s]: %s", SYSTEM_EMOJIS.failed, module)
             except Exception:
                 log.exception("[%s]: %s", SYSTEM_EMOJIS.failed, module)
 

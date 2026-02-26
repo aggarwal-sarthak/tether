@@ -82,3 +82,8 @@ class HenrikClient:
         match_id: str,
     ) -> dict[str, Any] | None:
         return await self._get(f"/v4/match/{region}/{match_id}")
+
+    async def get_store(
+        self,
+    ) -> dict[str, Any] | None:
+        return await self._get("/v1/store-featured")

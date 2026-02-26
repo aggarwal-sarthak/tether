@@ -108,3 +108,9 @@ class ValorantAPIClient:
         if not response:
             return []
         return response.get("data", [])
+
+    async def get_bundle(self, bundle_id: str) -> dict[str, Any] | None:
+        response = await self._get(f"/v1/bundles/{bundle_id}")
+        if not response:
+            return []
+        return response.get("data", [])
