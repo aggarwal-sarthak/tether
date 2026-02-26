@@ -97,7 +97,10 @@ class Afk(commands.Cog):
         await self._handle_mentions(message)
 
     async def _handle_auto_disable(self, message: discord.Message) -> None:
-        sessions = await self.afks.find({"user_id": message.author.id}).to_list(length=None)
+        try:
+            sessions = await self.afks.find({"user_id": message.author.id}).to_list(length=None)
+        except Exception:
+            return
 
         if not sessions:
             return
@@ -109,7 +112,10 @@ class Afk(commands.Cog):
 
         if global_session:
             logs = global_session.get("logs", [])
-            await self.afks.delete_many({"user_id": message.author.id})
+            try:
+                await self.afks.delete_many({"user_id": message.author.id})
+            except Exception:
+                return
         else:
             local_session = next(
                 (s for s in sessions if s["guild_id"] == message.guild.id),
@@ -120,12 +126,15 @@ class Afk(commands.Cog):
                 return
 
             logs = local_session.get("logs", [])
-            await self.afks.delete_one(
-                {
-                    "user_id": message.author.id,
-                    "guild_id": message.guild.id,
-                }
-            )
+            try:
+                await self.afks.delete_one(
+                    {
+                        "user_id": message.author.id,
+                        "guild_id": message.guild.id,
+                    }
+                )
+            except Exception:
+                return
 
         ctx = await self.bot.get_context(message)
 
@@ -156,7 +165,10 @@ class Afk(commands.Cog):
 
         mentioned_ids = [u.id for u in message.mentions]
 
-        sessions = await self.afks.find({"user_id": {"$in": mentioned_ids}}).to_list(length=None)
+        try:
+            sessions = await self.afks.find({"user_id": {"$in": mentioned_ids}}).to_list(length=None)
+        except Exception:
+            return
 
         if not sessions:
             return
@@ -186,17 +198,20 @@ class Afk(commands.Cog):
                 "preview": message.content[:150],
             }
 
-            await self.afks.update_one(
-                {"_id": session["_id"]},
-                {
-                    "$push": {
-                        "logs": {
-                            "$each": [log_entry],
-                            "$slice": -50,
+            try:
+                await self.afks.update_one(
+                    {"_id": session["_id"]},
+                    {
+                        "$push": {
+                            "logs": {
+                                "$each": [log_entry],
+                                "$slice": -50,
+                            }
                         }
-                    }
-                },
-            )
+                    },
+                )
+            except Exception:
+                continue
 
             embed = request_embed(
                 ctx=ctx,

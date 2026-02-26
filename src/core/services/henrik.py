@@ -86,4 +86,4 @@ class HenrikClient:
     async def get_store(
         self,
     ) -> dict[str, Any] | None:
-        return await self._get("/v1/store-featured")
+        return await self._get("/v2/store-featured")
