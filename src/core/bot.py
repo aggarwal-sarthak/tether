@@ -16,8 +16,10 @@ from src.core.mongo import Mongo
 from src.core.services.henrik import HenrikClient
 from src.core.services.rengar import RengarClient
 from src.core.services.valorant import ValorantAPIClient
+from src.core.services.votetracker import VoteTrackerClient
 from src.core.storage.commands import GuildCommandSettings
 from src.core.storage.prefix import get_guild_prefix
+from src.core.web.server import start_web_server
 
 log = logging.getLogger(__name__)
 
@@ -88,11 +90,14 @@ class Tether(commands.AutoShardedBot):
         self.henrik = HenrikClient()
         self.rengar = RengarClient()
         self.valorant_api = ValorantAPIClient()
+        self.votetracker = VoteTrackerClient(integration_id="39e57168a7844deab57997a1f4ada460")
 
         self.add_check(guild_command_gate)
         await self._load_global_noprefix()
         await self._warm_cache()
         await self._load_cogs()
+
+        await start_web_server(self)
 
     async def _warm_cache(self) -> None:
         try:
@@ -162,8 +167,8 @@ class Tether(commands.AutoShardedBot):
     async def _load_global_noprefix(self) -> None:
         collection = self.mongo.collection("users")
 
-        async for doc in collection.find({}, {"user_id": 1}):
-            user_id = doc.get("user_id")
+        async for doc in collection.find({}, {"_id": 1}):
+            user_id = doc.get("_id")
             if isinstance(user_id, int):
                 self.global_noprefix_users.add(user_id)
 

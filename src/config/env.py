@@ -22,6 +22,7 @@ GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY")
 HENRIK_API_KEY: str = os.getenv("HENRIK_API_KEY")
 TOPGG_TOKEN: str = os.getenv("TOPGG_TOKEN")
 BOT_USER_ID: int = int(os.getenv("BOT_USER_ID"))
+VOTE_TRACKER_API: str = os.getenv("VOTE_TRACKER_API")
 GUILD_COLLECTION: str = "guilds"
 DB_NAME: str = "tether"
 
