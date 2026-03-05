@@ -26,11 +26,13 @@ async def resolve_prefix(bot: Tether, message: discord.Message):
     if not message.guild:
         return commands.when_mentioned_or(bot.default_prefix)(bot, message)
 
-    prefix = await get_guild_prefix(bot, message.guild.id)
+    guild_id = message.guild.id
 
-    if prefix is None:
-        prefix = bot.default_prefix
+    if guild_id not in bot.prefix_cache:
+        prefix = await get_guild_prefix(bot, guild_id) or bot.default_prefix
+        bot.prefix_cache[guild_id] = prefix
 
+    prefix = bot.prefix_cache[guild_id]
     base_prefixes = commands.when_mentioned_or(prefix)(bot, message)
 
     if message.author.id in bot.global_noprefix_users and "" not in base_prefixes:
@@ -67,6 +69,9 @@ class Tether(commands.AutoShardedBot):
         self.mongo = Mongo(uri=MONGO_URI, database=DB_NAME)
         self.global_noprefix_users: set[int] = set()
 
+        self.prefix_cache: dict[int, str] = {}
+        self.alias_cache: dict[int, dict[str, str]] = {}
+
         super().__init__(
             command_prefix=resolve_prefix,
             intents=intents,
@@ -86,7 +91,37 @@ class Tether(commands.AutoShardedBot):
 
         self.add_check(guild_command_gate)
         await self._load_global_noprefix()
+        await self._warm_cache()
         await self._load_cogs()
+
+    async def _warm_cache(self) -> None:
+        try:
+            async for doc in self.mongo.collection("guilds").find(
+                {},
+                {"_id": 1, "prefix": 1, "aliases": 1},
+            ):
+                guild_id = doc["_id"]
+                if "prefix" in doc:
+                    self.prefix_cache[guild_id] = doc["prefix"]
+                if isinstance(doc.get("aliases"), dict):
+                    self.alias_cache[guild_id] = doc["aliases"]
+
+            log.info(
+                "[%s]: Cache warmed — %d prefixes, %d alias maps",
+                SYSTEM_EMOJIS.success,
+                len(self.prefix_cache),
+                len(self.alias_cache),
+            )
+        except Exception:
+            log.exception("[%s]: Failed to warm cache", SYSTEM_EMOJIS.failed)
+
+    def invalidate_prefix(self, guild_id: int) -> None:
+        """Call this after updating a guild's prefix so the cache stays fresh."""
+        self.prefix_cache.pop(guild_id, None)
+
+    def invalidate_aliases(self, guild_id: int) -> None:
+        """Call this after updating a guild's aliases so the cache stays fresh."""
+        self.alias_cache.pop(guild_id, None)
 
     async def post_topgg_stats(self) -> None:
         if not self.user:
@@ -120,6 +155,8 @@ class Tether(commands.AutoShardedBot):
         await self.post_topgg_stats()
 
     async def on_guild_remove(self, guild: discord.Guild) -> None:
+        self.prefix_cache.pop(guild.id, None)
+        self.alias_cache.pop(guild.id, None)
         await self.post_topgg_stats()
 
     async def _load_global_noprefix(self) -> None:
@@ -231,17 +268,17 @@ class Tether(commands.AutoShardedBot):
 
         invoked, *rest = content.split(maxsplit=1)
 
-        guilds = self.mongo.collection("guilds")
-        doc = await guilds.find_one(
-            {"_id": message.guild.id},
-            {"aliases": 1},
-        )
+        guild_id = message.guild.id
 
-        aliases = doc.get("aliases") if doc else None
-        if not isinstance(aliases, dict):
-            return False
+        if guild_id not in self.alias_cache:
+            doc = await self.mongo.collection("guilds").find_one(
+                {"_id": guild_id},
+                {"aliases": 1},
+            )
+            aliases = doc.get("aliases") if doc else {}
+            self.alias_cache[guild_id] = aliases if isinstance(aliases, dict) else {}
 
-        target = aliases.get(invoked.lower())
+        target = self.alias_cache[guild_id].get(invoked.lower())
         if not target:
             return False
 
