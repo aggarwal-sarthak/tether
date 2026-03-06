@@ -27,6 +27,7 @@ class VoteTrackerSync:
             voted_at = vote.get("voted_at")
             expires_at = vote.get("expires_at")
             weight = vote.get("weight", 1)
+            idempotency_key = vote.get("id")
 
             try:
                 user_id = int(user_id_raw)
@@ -36,9 +37,7 @@ class VoteTrackerSync:
                 )
                 continue
 
-            idempotency_key = f"{user_id}:{voted_at}"
-
-            existing = await webhooks.find_one({"delivery_id": idempotency_key})
+            existing = await webhooks.find_one({"_id": idempotency_key})
             if existing:
                 skipped += 1
                 continue
@@ -60,7 +59,7 @@ class VoteTrackerSync:
 
             await webhooks.insert_one(
                 {
-                    "delivery_id": idempotency_key,
+                    "_id": idempotency_key,
                     "event_type": "VOTE_CREATED",
                     "processed_at": datetime.now(tz=timezone.utc),
                 }

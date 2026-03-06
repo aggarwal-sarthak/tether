@@ -68,12 +68,7 @@ async def votetracker_webhook(request: web.Request) -> web.Response:
     occurred_at = payload.get("occurred_at")
     data = payload.get("data", {})
     attempt = request.headers.get("X-VT-Attempt", "1")
-
-    user_id_raw = data.get("user_platform_id")
-    if event_type == "VOTE_CREATED" and user_id_raw and occurred_at:
-        delivery_id = f"{user_id_raw}:{occurred_at}"
-    else:
-        delivery_id = request.headers.get("X-VT-Delivery-Id", "")
+    delivery_id = data.get("id")
 
     log.info(f"[{SYSTEM_EMOJIS.loading}]: Webhook | {event_type} | {delivery_id} | {attempt}")
 
@@ -89,7 +84,7 @@ async def votetracker_webhook(request: web.Request) -> web.Response:
 
             await webhooks.insert_one(
                 {
-                    "delivery_id": delivery_id,
+                    "_id": delivery_id,
                     "event_type": event_type,
                     "processed_at": datetime.now(tz=timezone.utc),
                 }

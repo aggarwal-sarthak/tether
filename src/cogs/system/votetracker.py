@@ -11,7 +11,7 @@ class VoteSyncCog(commands.Cog):
     def cog_unload(self) -> None:
         self.sync_task.cancel()
 
-    @tasks.loop(minutes=2)
+    @tasks.loop(hours=12)
     async def sync_task(self) -> None:
         await VoteTrackerSync(self.bot).sync()
 
