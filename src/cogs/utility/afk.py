@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from typing import TYPE_CHECKING
 
 from discord.ext import commands
@@ -13,6 +14,8 @@ from src.core.views.afk import AfkView
 if TYPE_CHECKING:
     import discord
     from motor.motor_asyncio import AsyncIOMotorCollection
+
+log = logging.getLogger(__name__)
 
 
 class Afk(commands.Cog):
@@ -100,6 +103,7 @@ class Afk(commands.Cog):
         try:
             sessions = await self.afks.find({"user_id": message.author.id}).to_list(length=None)
         except Exception:
+            log.exception("Failed to query AFK sessions for user %s", message.author.id)
             return
 
         if not sessions:
@@ -115,6 +119,7 @@ class Afk(commands.Cog):
             try:
                 await self.afks.delete_many({"user_id": message.author.id})
             except Exception:
+                log.exception("Failed to delete global AFK session for user %s", message.author.id)
                 return
         else:
             local_session = next(
@@ -134,6 +139,7 @@ class Afk(commands.Cog):
                     }
                 )
             except Exception:
+                log.exception("Failed to delete local AFK session for user %s", message.author.id)
                 return
 
         ctx = await self.bot.get_context(message)
@@ -168,6 +174,7 @@ class Afk(commands.Cog):
         try:
             sessions = await self.afks.find({"user_id": {"$in": mentioned_ids}}).to_list(length=None)
         except Exception:
+            log.exception("Failed to query AFK sessions for mentioned users")
             return
 
         if not sessions:
@@ -211,6 +218,7 @@ class Afk(commands.Cog):
                     },
                 )
             except Exception:
+                log.exception("Failed to log AFK mention for session %s", session.get("_id"))
                 continue
 
             embed = request_embed(

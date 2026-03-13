@@ -4,30 +4,25 @@ import hashlib
 import hmac
 import json
 import logging
-import os
 from datetime import datetime, timezone
 
 from aiohttp import web
 
+from src.config.env import VOTE_AUTH_HEADER, VOTE_AUTH_MODE, VOTE_TRACKER_SIGNATURE, WEB_PORT
 from src.constants.emojis import SYSTEM_EMOJIS
 
 log = logging.getLogger(__name__)
-
-
-AUTH_MODE = os.getenv("VOTE_AUTH_MODE", "AUTH_HEADER").upper()
-SIGNING_SECRET = os.getenv("VOTE_TRACKER_SIGNATURE", "")
-AUTH_TOKEN = os.getenv("VOTE_AUTH_HEADER", "")
 
 
 def _verify_signature(request: web.Request, raw_body: bytes) -> bool:
     timestamp = request.headers.get("X-VT-Timestamp", "")
     signature = request.headers.get("X-VT-Signature", "")
 
-    if not timestamp or not signature or not SIGNING_SECRET:
+    if not timestamp or not signature or not VOTE_TRACKER_SIGNATURE:
         return False
 
     expected = hmac.new(
-        SIGNING_SECRET.encode(),
+        VOTE_TRACKER_SIGNATURE.encode(),
         f"{timestamp}.".encode() + raw_body,
         hashlib.sha256,
     ).hexdigest()
@@ -36,14 +31,14 @@ def _verify_signature(request: web.Request, raw_body: bytes) -> bool:
 
 
 def _verify_auth_header(request: web.Request) -> bool:
-    if not AUTH_TOKEN:
+    if not VOTE_AUTH_HEADER:
         return False
 
-    return request.headers.get("Authorization") == f"Bearer {AUTH_TOKEN}"
+    return request.headers.get("Authorization") == f"Bearer {VOTE_AUTH_HEADER}"
 
 
 def _auth_ok(request: web.Request, raw_body: bytes) -> bool:
-    if AUTH_MODE == "SIGNATURE":
+    if VOTE_AUTH_MODE == "SIGNATURE":
         return _verify_signature(request, raw_body)
     return _verify_auth_header(request)
 
@@ -78,17 +73,16 @@ async def votetracker_webhook(request: web.Request) -> web.Response:
     if delivery_id:
         webhooks = bot.mongo.collection("processed_webhooks")
         try:
-            existing = await webhooks.find_one({"delivery_id": delivery_id})
-            if existing:
-                return web.Response(status=200)
-
-            await webhooks.insert_one(
-                {
-                    "_id": delivery_id,
+            result = await webhooks.update_one(
+                {"_id": delivery_id},
+                {"$setOnInsert": {
                     "event_type": event_type,
                     "processed_at": datetime.now(tz=timezone.utc),
-                }
+                }},
+                upsert=True,
             )
+            if not result.upserted_id:
+                return web.Response(status=200)
         except Exception:
             log.exception(f"[{SYSTEM_EMOJIS.failed}]: Failed: {delivery_id}")
 
@@ -118,7 +112,6 @@ async def _handle_vote_created(users, data: dict, occurred_at: str | None) -> No
 
     user_id_raw = data.get("user_platform_id")
     is_test = data.get("is_test", False)
-    weight = data.get("weight", 1)
     streak = data.get("streak_current")
     expires_at = data.get("vote_expires_at")
     project_id = data.get("project_platform_id")
@@ -141,7 +134,7 @@ async def _handle_vote_created(users, data: dict, occurred_at: str | None) -> No
                 "vote_streak": streak,
             },
             "$inc": {
-                "vote_count": 0 if is_test else weight,
+                "vote_count": 0 if is_test else 1,
             },
             "$setOnInsert": {
                 "first_vote_at": occurred_at or now.isoformat(),
@@ -152,8 +145,6 @@ async def _handle_vote_created(users, data: dict, occurred_at: str | None) -> No
 
 
 async def start_web_server(bot) -> None:
-    port = int(os.getenv("PORT", 8080))
-
     app = web.Application()
     app["bot"] = bot
 
@@ -163,9 +154,9 @@ async def start_web_server(bot) -> None:
     runner = web.AppRunner(app)
     await runner.setup()
 
-    site = web.TCPSite(runner, "0.0.0.0", port)
+    site = web.TCPSite(runner, "0.0.0.0", WEB_PORT)
     await site.start()
 
     bot.web_app = app
 
-    log.info(f"[{SYSTEM_EMOJIS.success}]: Web Server | {AUTH_MODE}")
+    log.info(f"[{SYSTEM_EMOJIS.success}]: Web Server | {VOTE_AUTH_MODE}")

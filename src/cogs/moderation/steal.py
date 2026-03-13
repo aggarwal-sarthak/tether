@@ -14,11 +14,12 @@ async def fetch_emoji_bytes(
     emoji_id: int,
     animated: bool,
 ) -> bytes:
+    import aiohttp
+
     ext = "gif" if animated else "png"
     url = f"https://cdn.discordapp.com/emojis/{emoji_id}.{ext}"
 
-    session = bot.http._HTTPClient__session
-    async with session.get(url) as resp:
+    async with aiohttp.ClientSession() as session, session.get(url) as resp:
         if resp.status != 200:
             raise commands.BadArgument("Failed to fetch emoji from CDN")
         return await resp.read()

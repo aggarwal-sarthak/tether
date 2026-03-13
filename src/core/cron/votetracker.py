@@ -26,7 +26,6 @@ class VoteTrackerSync:
             user_id_raw = vote.get("voter_platform_id")
             voted_at = vote.get("voted_at")
             expires_at = vote.get("expires_at")
-            weight = vote.get("weight", 1)
             idempotency_key = vote.get("id")
 
             try:
@@ -37,15 +36,22 @@ class VoteTrackerSync:
                 )
                 continue
 
-            existing = await webhooks.find_one({"_id": idempotency_key})
-            if existing:
+            result = await webhooks.update_one(
+                {"_id": idempotency_key},
+                {"$setOnInsert": {
+                    "event_type": "VOTE_CREATED",
+                    "processed_at": datetime.now(tz=timezone.utc),
+                }},
+                upsert=True,
+            )
+            if not result.upserted_id:
                 skipped += 1
                 continue
 
             await users.update_one(
                 {"_id": user_id},
                 {
-                    "$inc": {"vote_count": weight},
+                    "$inc": {"vote_count": 1},
                     "$set": {
                         "last_vote_at": voted_at,
                         "last_vote_expires": expires_at,
@@ -55,14 +61,6 @@ class VoteTrackerSync:
                     },
                 },
                 upsert=True,
-            )
-
-            await webhooks.insert_one(
-                {
-                    "_id": idempotency_key,
-                    "event_type": "VOTE_CREATED",
-                    "processed_at": datetime.now(tz=timezone.utc),
-                }
             )
 
             synced += 1

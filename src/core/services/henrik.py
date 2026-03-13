@@ -72,8 +72,7 @@ class HenrikClient:
         region: str,
         name: str,
         tag: str,
-    ) -> list[dict[str, Any]]:
-
+    ) -> dict[str, Any] | None:
         return await self._get(f"/v1/stored-matches/{region}/{name}/{tag}")
 
     async def get_match_details(

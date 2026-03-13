@@ -544,24 +544,21 @@ async def _fetch_image(
         return None
 
 
-async def _build_agent_icon_map(agents: list[dict[str, Any]]) -> dict[str, Image.Image]:
+async def _build_agent_icon_map(agents: list[dict[str, Any]], session: aiohttp.ClientSession) -> dict[str, Image.Image]:
     valid = [a for a in agents if a.get("uuid") and a.get("displayIconSmall")]
-    async with aiohttp.ClientSession() as session:
-        results = await asyncio.gather(*[_fetch_image(session, a["displayIconSmall"], (ICON_SIZE, ICON_SIZE)) for a in valid])
+    results = await asyncio.gather(*[_fetch_image(session, a["displayIconSmall"], (ICON_SIZE, ICON_SIZE)) for a in valid])
     return {a["uuid"]: img for a, img in zip(valid, results) if img is not None}
 
 
-async def _build_rank_icon_map(rank_map: dict[int, str]) -> dict[int, Image.Image]:
+async def _build_rank_icon_map(rank_map: dict[int, str], session: aiohttp.ClientSession) -> dict[int, Image.Image]:
     items = list(rank_map.items())
-    async with aiohttp.ClientSession() as session:
-        results = await asyncio.gather(*[_fetch_image(session, url, (RANK_ICON_SIZE, RANK_ICON_SIZE)) for _, url in items])
+    results = await asyncio.gather(*[_fetch_image(session, url, (RANK_ICON_SIZE, RANK_ICON_SIZE)) for _, url in items])
     return {tier: img for (tier, _), img in zip(items, results) if img is not None}
 
 
-async def _fetch_map_splash(map_id: str) -> Image.Image | None:
+async def _fetch_map_splash(map_id: str, session: aiohttp.ClientSession) -> Image.Image | None:
     url = f"https://media.valorant-api.com/maps/{map_id}/splash.png"
-    async with aiohttp.ClientSession() as session:
-        return await _fetch_image(session, url)
+    return await _fetch_image(session, url)
 
 
 class VMatch(commands.Cog):
@@ -584,13 +581,13 @@ class VMatch(commands.Cog):
     async def _get_icon_map(self) -> dict[str, Image.Image]:
         if not hasattr(self.bot, "_agent_icon_cache"):
             agents = await self.valorant_api.get_agents()
-            self.bot._agent_icon_cache = await _build_agent_icon_map(agents)
+            self.bot._agent_icon_cache = await _build_agent_icon_map(agents, self.valorant_api._session)
         return self.bot._agent_icon_cache
 
     async def _get_rank_icon_map(self) -> dict[int, Image.Image]:
         if not hasattr(self.bot, "_rank_icon_cache"):
             rank_map = await self.valorant_api.get_rank_map()
-            self.bot._rank_icon_cache = await _build_rank_icon_map(rank_map)
+            self.bot._rank_icon_cache = await _build_rank_icon_map(rank_map, self.valorant_api._session)
         return self.bot._rank_icon_cache
 
     async def _resolve_account(self, ctx: commands.Context, riot: str | None) -> dict[str, Any] | None:
@@ -626,7 +623,7 @@ class VMatch(commands.Cog):
         icon_map, rank_icon_map, map_splash = await asyncio.gather(
             self._get_icon_map(),
             self._get_rank_icon_map(),
-            _fetch_map_splash(map_id),
+            _fetch_map_splash(map_id, self.valorant_api._session),
         )
 
         team_a, team_b, team_a_info, team_b_info = _extract_scoreboard(match_data, rank_icon_map)

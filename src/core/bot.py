@@ -8,7 +8,7 @@ import aiohttp
 import discord
 from discord.ext import commands
 
-from src.config.env import BOT_USER_ID, DB_NAME, GUILD_COLLECTION, MONGO_URI, OWNER_IDS, PREFIX, TOPGG_TOKEN
+from src.config.env import BOT_USER_ID, DB_NAME, GUILD_COLLECTION, MONGO_URI, OWNER_IDS, PREFIX, TOPGG_TOKEN, VOTE_TRACKER_INTEGRATION_ID
 from src.constants.channels import LOG_CHANNELS
 from src.constants.emojis import SYSTEM_EMOJIS
 from src.core.checks.command import guild_command_gate
@@ -90,7 +90,7 @@ class Tether(commands.AutoShardedBot):
         self.henrik = HenrikClient()
         self.rengar = RengarClient()
         self.valorant_api = ValorantAPIClient()
-        self.votetracker = VoteTrackerClient(integration_id="39e57168a7844deab57997a1f4ada460")
+        self.votetracker = VoteTrackerClient(integration_id=VOTE_TRACKER_INTEGRATION_ID)
 
         self.add_check(guild_command_gate)
         await self._load_global_noprefix()
