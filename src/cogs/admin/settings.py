@@ -38,13 +38,18 @@ class Settings(commands.Cog):
         stickies = doc.get("stickies", {})
         autonick_configs = doc.get("autonick", {}).get("configs", [])
         auto_slowmode = doc.get("slowmode", {}).get("auto_channels", [])
+        statusrole = doc.get("statusrole", {})
+        statusrole_enabled = bool(statusrole) and statusrole.get("enabled", False)
+        autonick_enabled = any(c.get("enabled") for c in autonick_configs)
+        stickies_enabled = any(s.get("is_active") for s in stickies.values())
 
         modules = [
             ("Aliases", bool(aliases)),
             ("Disabled Cmds", bool(disabled_commands)),
-            ("Sticky Messages", bool(stickies)),
-            ("Autonick", bool(autonick_configs)),
+            ("Sticky Messages", stickies_enabled),
+            ("Autonick", autonick_enabled),
             ("Auto-Slowmode", bool(auto_slowmode)),
+            ("Status Role", statusrole_enabled),
         ]
 
         embed = request_embed(

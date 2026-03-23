@@ -54,7 +54,7 @@ class Tether(commands.AutoShardedBot):
             webhooks=False,
             invites=True,
             voice_states=True,
-            presences=False,
+            # presences=True,
             guild_messages=True,
             dm_messages=True,
             guild_reactions=True,
