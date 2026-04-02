@@ -23,18 +23,20 @@ COMMAND_WINDOW_SECONDS = 60
 
 
 def shard_label(bot: commands.Bot) -> str:
-    if not bot.shards:
+    if not bot.shard_count:
         return "Not sharded"
-    return f"{len(bot.shards)}/{bot.shard_count}"
+    return f"{bot.shard_count}/{bot.shard_count}"
 
 
 def shard_latency_label(bot: commands.Bot) -> str:
-    if not bot.shards:
+    if not bot.shard_count:
         return "N/A"
     parts: list[str] = []
-    for shard_id, info in bot.shards.items():
-        latency_ms = round(info.latency * 1000)
-        parts.append(f"{shard_id}: {latency_ms} ms")
+    for shard_id in bot.shard_ids or []:
+        shard = bot.get_shard(shard_id)
+        if shard is not None:
+            latency_ms = round(shard.latency * 1000)
+            parts.append(f"{shard_id}: {latency_ms} ms")
     return " | ".join(parts)
 
 

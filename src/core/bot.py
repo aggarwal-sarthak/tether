@@ -43,7 +43,7 @@ async def resolve_prefix(bot: Tether, message: discord.Message):
     return base_prefixes
 
 
-class Tether(commands.AutoShardedBot):
+class Tether(commands.Bot):
     def __init__(self) -> None:
         intents = discord.Intents(
             guilds=True,
@@ -150,7 +150,7 @@ class Tether(commands.AutoShardedBot):
         try:
             async with aiohttp.ClientSession() as session, session.post(url, json=payload, headers=headers) as resp:
                 if resp.status != 200:
-                    log.error("[%s]: Top.gg post failed: %s", SYSTEM_EMOJIS.error, await resp.text())
+                    log.error("[%s]: Top.gg post failed: %s", SYSTEM_EMOJIS.failed, await resp.text())
                 else:
                     log.info("[%s]: Top.gg stats posted successfully", SYSTEM_EMOJIS.success)
         except aiohttp.ClientError as exc:

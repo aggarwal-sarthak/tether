@@ -45,10 +45,7 @@ class Servers(commands.Cog):
         for i in range(0, len(guilds), 20):
             chunk = guilds[i : i + 20]
 
-            description = "\n".join(
-                f"**{i + j + 1}.** {g.name} . `{g.id}` . `{g.member_count}` (`{sum(m.status != discord.Status.offline for m in g.members)}`)"
-                for j, g in enumerate(chunk)
-            )
+            description = "\n".join(f"**{i + j + 1}.** {g.name} . `{g.id}` . `{g.member_count}`" for j, g in enumerate(chunk))
 
             embed = request_embed(
                 ctx=ctx,
