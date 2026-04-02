@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from contextlib import suppress
 from datetime import datetime, timezone
-from typing import TYPE_CHECKING, Any, Optional
+from typing import Any, Optional
 
 from discord import (
     ButtonStyle,
@@ -29,9 +30,6 @@ from discord.ui import (
     button,
     select,
 )
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
 
 from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown

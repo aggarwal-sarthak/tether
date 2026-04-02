@@ -1,16 +1,12 @@
 from __future__ import annotations
 
 import contextlib
-from typing import TYPE_CHECKING
+from collections.abc import Sequence
 
 import discord
+from discord.ext import commands
 
 from src.core.utils.send import send_msg
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
-
-    from discord.ext import commands
 
 
 class SimplePagination(discord.ui.View):

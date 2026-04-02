@@ -3,11 +3,12 @@ from __future__ import annotations
 import re
 import time
 from collections import defaultdict, deque
-from typing import TYPE_CHECKING, Deque
+from typing import Deque
 
 import discord
 from discord.ext import commands, tasks
 
+from src.core.bot import Tether
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
@@ -17,10 +18,6 @@ from src.core.storage.slowmode import (
     get_auto_slowmode_channels,
 )
 from src.core.utils.send import send_msg
-
-if TYPE_CHECKING:
-    from src.core.bot import Tether
-
 
 DURATION_PATTERN = re.compile(r"(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$")
 

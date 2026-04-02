@@ -1,19 +1,16 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING
 
+import discord
 from discord.ext import commands
+from motor.motor_asyncio import AsyncIOMotorCollection
 
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.utils.send import send_msg
 from src.core.views.afk import AfkView
-
-if TYPE_CHECKING:
-    import discord
-    from motor.motor_asyncio import AsyncIOMotorCollection
 
 log = logging.getLogger(__name__)
 

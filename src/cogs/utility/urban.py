@@ -1,7 +1,7 @@
 import re
-from typing import TYPE_CHECKING
 
 import aiohttp
+import discord
 from discord.ext import commands
 
 from src.core.checks.cooldown import hybrid_cooldown
@@ -9,9 +9,6 @@ from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.utils.send import send_msg
 from src.core.views.pagination import SimplePagination
-
-if TYPE_CHECKING:
-    import discord
 
 _URBAN_API = "https://api.urbandictionary.com/v0/define"
 _BRACKET_RE = re.compile(r"\[(.+?)\]")

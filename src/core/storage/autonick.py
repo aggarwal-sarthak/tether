@@ -1,13 +1,10 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+import secrets
+from typing import Any
 
 from src.config.env import GUILD_COLLECTION
-
-if TYPE_CHECKING:
-    from src.core.bot import Tether
-
-import secrets
+from src.core.bot import Tether
 
 MAX_AUTONICK_RULES = 5
 

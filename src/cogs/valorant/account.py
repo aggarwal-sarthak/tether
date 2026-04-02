@@ -1,19 +1,14 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from discord.ext import commands
+from motor.motor_asyncio import AsyncIOMotorCollection
 
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
+from src.core.services.henrik import HenrikClient
 from src.core.utils.riot import parse_riot_id
 from src.core.utils.send import send_msg
-
-if TYPE_CHECKING:
-    from motor.motor_asyncio import AsyncIOMotorCollection
-
-    from src.core.services.henrik import HenrikClient
 
 
 class VAccount(commands.Cog):

@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING
+import datetime
 
 import discord
 from discord.ext import commands
@@ -7,9 +7,6 @@ from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.utils.send import send_msg
-
-if TYPE_CHECKING:
-    import datetime
 
 
 class Snipe(commands.Cog):

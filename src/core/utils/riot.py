@@ -1,12 +1,9 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from discord.ext import commands
 
 from src.core.embed.factory import request_embed
 from src.core.utils.send import send_msg
-
-if TYPE_CHECKING:
-    from discord.ext import commands
 
 
 def parse_riot_id(riot: str) -> tuple[str, str] | None:

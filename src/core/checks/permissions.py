@@ -1,13 +1,11 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from collections.abc import Iterable
+from typing import Any
 
 import discord
 from discord import app_commands
 from discord.ext import commands
-
-if TYPE_CHECKING:
-    from collections.abc import Iterable
 
 _DEFAULT_AUTHOR_PERMS = {
     "send_messages": True,

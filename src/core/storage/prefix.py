@@ -1,9 +1,5 @@
-from typing import TYPE_CHECKING
-
 from src.config.env import GUILD_COLLECTION
-
-if TYPE_CHECKING:
-    from src.core.bot import Tether
+from src.core.bot import Tether
 
 
 async def get_guild_prefix(bot: "Tether", guild_id: int) -> str | None:

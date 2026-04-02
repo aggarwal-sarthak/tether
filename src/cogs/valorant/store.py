@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import contextlib
 from datetime import datetime
-from typing import TYPE_CHECKING
 
 import discord
 from discord.ext import commands
@@ -12,11 +11,9 @@ from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
+from src.core.services.henrik import HenrikClient
+from src.core.services.valorant import ValorantAPIClient
 from src.core.utils.send import send_msg
-
-if TYPE_CHECKING:
-    from src.core.services.henrik import HenrikClient
-    from src.core.services.valorant import ValorantAPIClient
 
 _ITEM_TYPE_LABELS: dict[str, str] = {
     "skin_level": "Weapon Skin",

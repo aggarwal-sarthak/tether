@@ -1,12 +1,7 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from src.config.env import GUILD_COLLECTION
-
-if TYPE_CHECKING:
-    from src.core.bot import Tether
-
+from src.core.bot import Tether
 
 MAX_AUTO_CHANNELS = 5
 

@@ -1,18 +1,15 @@
 from __future__ import annotations
 
 import contextlib
-from typing import TYPE_CHECKING
 
 import discord
+from discord.ext import commands
 
 from src.core.embed.factory import request_embed
 from src.core.storage.autonick import (
     add_autonick_config,
     build_autonick_config,
 )
-
-if TYPE_CHECKING:
-    from discord.ext import commands
 
 
 def calculate_priority(trigger: str) -> int:
