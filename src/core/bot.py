@@ -43,7 +43,7 @@ async def resolve_prefix(bot: Tether, message: discord.Message):
     return base_prefixes
 
 
-class Tether(commands.Bot):
+class Tether(commands.AutoShardedBot):
     def __init__(self) -> None:
         intents = discord.Intents(
             guilds=True,
