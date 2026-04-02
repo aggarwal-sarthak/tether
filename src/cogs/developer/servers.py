@@ -1,3 +1,5 @@
+from typing import Literal
+
 import discord
 from discord.ext import commands
 
@@ -18,18 +20,24 @@ class Servers(commands.Cog):
         ignore_extra=False,
     )
     @require_permissions()
-    async def servers(self, ctx: commands.Context) -> None:
+    async def servers(self, ctx: commands.Context, sort: Literal["join"] | None = None) -> None:
         if ctx.interaction:
             await ctx.interaction.response.defer(thinking=True, ephemeral=True)
 
         if ctx.author.id not in OWNER_IDS:
             return
 
-        guilds = sorted(
-            self.bot.guilds,
-            key=lambda g: g.member_count or 0,
-            reverse=True,
-        )
+        match sort:
+            case "join":
+
+                def key(g):
+                    return g.me.joined_at or discord.utils.utcnow()
+            case _:
+
+                def key(g):
+                    return g.member_count or 0
+
+        guilds = sorted(self.bot.guilds, key=key, reverse=True)
 
         if not guilds:
             embed = request_embed(
