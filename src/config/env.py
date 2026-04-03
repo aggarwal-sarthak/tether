@@ -31,7 +31,7 @@ INVITE_URL: str = "https://discord.com/oauth2/authorize?client_id=75605231941792
 SUPPORT_SERVER_URL: str = "https://discord.gg/5UqVvZj"
 VOTE_URL: str = "https://top.gg/bot/756052319417925633/vote"
 
-# Log channel IDs — set these in .env
+# Log channel IDs - set these in .env
 JOIN_LOG_CHANNEL: int = int(os.getenv("JOIN_LOG_CHANNEL", "0"))
 LEAVE_LOG_CHANNEL: int = int(os.getenv("LEAVE_LOG_CHANNEL", "0"))
 ERROR_LOG_CHANNEL: int = int(os.getenv("ERROR_LOG_CHANNEL", "0"))
@@ -44,3 +44,5 @@ WEB_PORT: int = int(os.getenv("PORT", "8080"))
 VOTE_AUTH_MODE: str = os.getenv("VOTE_AUTH_MODE", "AUTH_HEADER").upper()
 VOTE_TRACKER_SIGNATURE: str = os.getenv("VOTE_TRACKER_SIGNATURE", "")
 VOTE_AUTH_HEADER: str = os.getenv("VOTE_AUTH_HEADER", "")
+CORS_ORIGIN: str = os.getenv("CORS_ORIGIN", "*")
+NGROK_AUTH_TOKEN: str = os.getenv("NGROK_AUTH_TOKEN", "")

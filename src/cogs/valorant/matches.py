@@ -257,7 +257,7 @@ def _draw_score_header(
 
     cx = WIDTH // 2
 
-    score_text = f"{a_won}  —  {b_won}"
+    score_text = f"{a_won}  -  {b_won}"
     sb = draw.textbbox((0, 0), score_text, font=font_score)
     sw = sb[2] - sb[0]
     draw.text((cx - sw // 2, h // 2 - (sb[3] - sb[1]) // 2 - sb[1]), score_text, font=font_score, fill="white")

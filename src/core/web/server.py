@@ -4,8 +4,10 @@ import hashlib
 import hmac
 import json
 import logging
+import time
 from datetime import datetime, timezone
 
+import aiohttp
 from aiohttp import web
 
 from src.config.env import VOTE_AUTH_HEADER, VOTE_AUTH_MODE, VOTE_TRACKER_SIGNATURE, WEB_PORT
@@ -47,6 +49,46 @@ async def health(_: web.Request) -> web.Response:
     return web.Response(text="Tether OK!")
 
 
+async def stats(request: web.Request) -> web.Response:
+    bot = request.app["bot"]
+
+    guild_count = len(bot.guilds)
+    member_count = sum(g.member_count or 0 for g in bot.guilds)
+    latency_ms = round(bot.latency * 1000)
+
+    stats_cog = bot.cogs.get("Stats")
+    if stats_cog and hasattr(stats_cog, "start_time"):
+        uptime_seconds = int(time.time() - stats_cog.start_time)
+        h, rem = divmod(uptime_seconds, 3600)
+        m, s = divmod(rem, 60)
+        uptime = f"{h}h {m}m" if h else f"{m}m {s}s"
+    else:
+        uptime = "N/A"
+
+    avatar_url = str(bot.user.display_avatar.url) if bot.user else ""
+
+    return web.json_response(
+        {
+            "guilds": guild_count,
+            "members": member_count,
+            "latency_ms": latency_ms,
+            "uptime": uptime,
+            "avatar_url": avatar_url,
+        }
+    )
+
+
+async def favicon(request: web.Request) -> web.Response:
+    bot = request.app["bot"]
+    if not bot.user:
+        return web.Response(status=404)
+    url = str(bot.user.display_avatar.url)
+    async with aiohttp.ClientSession() as session, session.get(url) as resp:
+        data = await resp.read()
+        content_type = resp.headers.get("Content-Type", "image/png")
+        return web.Response(body=data, content_type=content_type)
+
+
 async def votetracker_webhook(request: web.Request) -> web.Response:
     raw_body = await request.read()
 
@@ -75,10 +117,12 @@ async def votetracker_webhook(request: web.Request) -> web.Response:
         try:
             result = await webhooks.update_one(
                 {"_id": delivery_id},
-                {"$setOnInsert": {
-                    "event_type": event_type,
-                    "processed_at": datetime.now(tz=timezone.utc),
-                }},
+                {
+                    "$setOnInsert": {
+                        "event_type": event_type,
+                        "processed_at": datetime.now(tz=timezone.utc),
+                    }
+                },
                 upsert=True,
             )
             if not result.upserted_id:
@@ -144,11 +188,26 @@ async def _handle_vote_created(users, data: dict, occurred_at: str | None) -> No
     )
 
 
+@web.middleware
+async def cors_middleware(request: web.Request, handler) -> web.Response:
+    log.info("[%s]: %s %s", SYSTEM_EMOJIS.loading, request.method, request.path)
+    if request.method == "OPTIONS":
+        response = web.Response(status=200)
+    else:
+        response = await handler(request)
+    response.headers["Access-Control-Allow-Origin"] = "*"
+    response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+    response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization, ngrok-skip-browser-warning"
+    return response
+
+
 async def start_web_server(bot) -> None:
-    app = web.Application()
+    app = web.Application(middlewares=[cors_middleware])
     app["bot"] = bot
 
     app.router.add_get("/", health)
+    app.router.add_get("/stats", stats)
+    app.router.add_get("/favicon.ico", favicon)
     app.router.add_post("/vote", votetracker_webhook)
 
     runner = web.AppRunner(app)

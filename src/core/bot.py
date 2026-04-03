@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import logging
 from pathlib import Path
@@ -8,7 +9,18 @@ import aiohttp
 import discord
 from discord.ext import commands
 
-from src.config.env import BOT_USER_ID, DB_NAME, GUILD_COLLECTION, MONGO_URI, OWNER_IDS, PREFIX, TOPGG_TOKEN, VOTE_TRACKER_INTEGRATION_ID
+from src.config.env import (
+    BOT_USER_ID,
+    DB_NAME,
+    GUILD_COLLECTION,
+    MONGO_URI,
+    NGROK_AUTH_TOKEN,
+    OWNER_IDS,
+    PREFIX,
+    TOPGG_TOKEN,
+    VOTE_TRACKER_INTEGRATION_ID,
+    WEB_PORT,
+)
 from src.constants.channels import LOG_CHANNELS
 from src.constants.emojis import SYSTEM_EMOJIS
 from src.core.checks.command import guild_command_gate
@@ -97,7 +109,29 @@ class Tether(commands.AutoShardedBot):
         await self._warm_cache()
         await self._load_cogs()
 
-        await start_web_server(self)
+        try:
+            await start_web_server(self)
+        except Exception:
+            log.exception("[%s]: Web server failed to start", SYSTEM_EMOJIS.failed)
+
+        await self._start_tunnel()
+
+    async def _start_tunnel(self) -> None:
+        try:
+            from pyngrok import ngrok  # type: ignore[import]
+
+            if NGROK_AUTH_TOKEN:
+                ngrok.set_auth_token(NGROK_AUTH_TOKEN)
+
+            tunnel = await asyncio.get_event_loop().run_in_executor(
+                None,
+                lambda: ngrok.connect(WEB_PORT, "http"),
+            )
+            log.info("[%s]: Tunnel URL: %s", SYSTEM_EMOJIS.success, tunnel.public_url)
+        except ImportError:
+            log.warning("[%s]: pyngrok not installed, tunnel not started", SYSTEM_EMOJIS.warning)
+        except Exception:
+            log.exception("[%s]: Tunnel failed to start", SYSTEM_EMOJIS.failed)
 
     async def _warm_cache(self) -> None:
         try:
@@ -112,7 +146,7 @@ class Tether(commands.AutoShardedBot):
                     self.alias_cache[guild_id] = doc["aliases"]
 
             log.info(
-                "[%s]: Cache warmed — %d prefixes, %d alias maps",
+                "[%s]: Cache warmed - %d prefixes, %d alias maps",
                 SYSTEM_EMOJIS.success,
                 len(self.prefix_cache),
                 len(self.alias_cache),

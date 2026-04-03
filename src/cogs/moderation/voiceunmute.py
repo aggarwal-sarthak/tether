@@ -69,7 +69,7 @@ class VoiceUnmute(commands.Cog):
             )
         if skipped:
             embed.add_field(
-                name=f"Skipped — Not in Voice ({len(skipped)})",
+                name=f"Skipped: Not in Voice ({len(skipped)})",
                 value="\n".join(skipped),
                 inline=False,
             )
