@@ -1,3 +1,5 @@
+import datetime
+
 import discord
 from discord.ext import commands
 
@@ -6,6 +8,8 @@ from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.utils.send import send_msg
 from src.core.views.pagination import SimplePagination
+
+IST = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
 
 
 class List(commands.Cog):
@@ -61,6 +65,7 @@ class List(commands.Cog):
         embed.add_field(name="Emojis", value="`list emojis`", inline=False)
         embed.add_field(name="Text Channels", value="`list text`", inline=False)
         embed.add_field(name="Voice Channels", value="`list vc`", inline=False)
+        embed.add_field(name="Oldest Accounts", value="`list oldest [count]`", inline=False)
 
         await send_msg(ctx, embed=embed)
 
@@ -209,19 +214,59 @@ class List(commands.Cog):
             ephemeral=ctx.interaction is not None,
         )
 
+    @list_.command(name="oldest")
+    async def list_oldest(
+        self,
+        ctx: commands.Context,
+        count: int = 10,
+    ) -> None:
+        if ctx.interaction:
+            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+
+        count = max(1, min(count, 25))
+
+        members = sorted(
+            (m for m in ctx.guild.members if not m.bot),
+            key=lambda m: m.created_at,
+        )[:count]
+
+        if not members:
+            await send_msg(ctx, content="No members found.")
+            return
+
+        lines: list[str] = []
+        for i, member in enumerate(members, start=1):
+            created = member.created_at.astimezone(IST)
+            lines.append(f"**{i}.** {member.mention} - {discord.utils.format_dt(created, 'D')} ({discord.utils.format_dt(created, 'R')})")
+
+        pages = self.build_pages(
+            ctx,
+            lines,
+            f"Oldest Accounts · Top {len(members)}",
+            numbered=False,
+        )
+
+        await SimplePagination(pages=pages).start(
+            ctx,
+            ephemeral=ctx.interaction is not None,
+        )
+
     def build_pages(
         self,
         ctx: commands.Context,
         lines: list[str],
         title: str,
+        numbered: bool = True,
     ) -> list[discord.Embed]:
         pages: list[discord.Embed] = []
 
         for i in range(0, len(lines), 20):
+            chunk = lines[i : i + 20]
+            description = "\n".join(f"**{j + 1}.** {line}" for j, line in enumerate(chunk, start=i)) if numbered else "\n".join(chunk)
             embed = request_embed(
                 ctx=ctx,
                 title=title,
-                description="\n".join(f"**{j + 1}.** {line}" for j, line in enumerate(lines[i : i + 20], start=i)),
+                description=description,
             )
             pages.append(embed)
 
