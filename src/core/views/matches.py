@@ -4,6 +4,8 @@ from typing import Any, Callable, Coroutine
 
 import discord
 
+from src.core.views.base import TetherView
+
 
 class ModeSelect(discord.ui.Select):
     def __init__(self, modes: list[str], current: str) -> None:
@@ -61,7 +63,7 @@ def _build_match_options(
     return options
 
 
-class MatchSelectorView(discord.ui.View):
+class MatchSelectorView(TetherView):
     def __init__(
         self,
         all_matches: list[dict[str, Any]],
@@ -80,8 +82,6 @@ class MatchSelectorView(discord.ui.View):
 
         self._mode_select = ModeSelect(self._modes, self._current_mode)
         self._match_select = MatchSelect(filtered, current_match_id)
-
-        self.message: discord.Message | None = None
 
         self.add_item(self._mode_select)
         self.add_item(self._match_select)
@@ -115,13 +115,6 @@ class MatchSelectorView(discord.ui.View):
 
         await interaction.response.defer()
         await self._on_match_select(interaction, match_id)
-
-    async def on_timeout(self) -> None:
-        for item in self.children:
-            item.disabled = True
-        if self.message:
-            await self.message.edit(view=self)
-
 
 def _extract_modes(matches: list[dict[str, Any]]) -> list[str]:
     seen: list[str] = ["All"]

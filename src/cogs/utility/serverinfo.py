@@ -5,7 +5,7 @@ from src.constants.emojis import MESSAGE_EMOJIS, SERVER_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
-from src.core.utils.send import send_msg
+from src.core.utils.send import defer_interaction, send_msg
 
 
 class Serverinfo(commands.Cog):
@@ -21,8 +21,7 @@ class Serverinfo(commands.Cog):
     @require_permissions()
     @hybrid_cooldown(1, 5)
     async def serverinfo(self, ctx: commands.Context) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         guild = ctx.guild
         if guild is None:

@@ -10,7 +10,7 @@ from discord.ext import commands
 
 from src.config.env import OWNER_IDS
 from src.core.checks.permissions import require_permissions
-from src.core.utils.send import send_msg
+from src.core.utils.send import defer_interaction, send_msg
 
 MAX_OUTPUT = 1900
 
@@ -32,8 +32,7 @@ class Eval(commands.Cog):
         *,
         code: str,
     ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         if ctx.author.id not in OWNER_IDS:
             return

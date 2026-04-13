@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 import secrets
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from src.core.bot import Tether
 
 from src.config.env import GUILD_COLLECTION
-from src.core.bot import Tether
+from src.core.storage.base import get_guild_field, pull_guild_field, push_guild_field
 
 MAX_AUTONICK_RULES = 5
 
@@ -17,17 +20,10 @@ async def get_autonick_configs(
     bot: "Tether",
     guild_id: int,
 ) -> list[dict[str, Any]]:
-    collection = bot.mongo.collection(GUILD_COLLECTION)
-
-    doc = await collection.find_one(
-        {"_id": guild_id},
-        {"_id": 0, "autonick.configs": 1},
-    )
-
-    if not doc:
+    value = await get_guild_field(bot, guild_id, "autonick.configs")
+    if not isinstance(value, list):
         return []
-
-    return doc.get("autonick", {}).get("configs", [])
+    return [cfg for cfg in value if isinstance(cfg, dict)]
 
 
 async def add_autonick_config(
@@ -35,36 +31,21 @@ async def add_autonick_config(
     guild_id: int,
     config: dict[str, Any],
 ) -> bool:
-    collection = bot.mongo.collection(GUILD_COLLECTION)
+    configs = await get_autonick_configs(bot, guild_id)
+    if len(configs) >= MAX_AUTONICK_RULES:
+        return False
 
-    doc = await collection.find_one(
-        {"_id": guild_id},
-        {"_id": 0, "autonick.configs": 1},
-    )
-
-    configs: list[dict[str, Any]] = []
-
-    if doc:
-        configs = doc.get("autonick", {}).get("configs", [])
-
-        if len(configs) >= MAX_AUTONICK_RULES:
+    for existing in configs:
+        if (
+            existing.get("target") == config.get("target")
+            and existing.get("trigger") == config.get("trigger")
+            and existing.get("role_id") == config.get("role_id")
+            and existing.get("prefix") == config.get("prefix")
+            and existing.get("suffix") == config.get("suffix")
+        ):
             return False
 
-        for existing in configs:
-            if (
-                existing["target"] == config["target"]
-                and existing["trigger"] == config["trigger"]
-                and existing.get("role_id") == config.get("role_id")
-                and existing.get("prefix") == config.get("prefix")
-                and existing.get("suffix") == config.get("suffix")
-            ):
-                return False
-
-    await collection.update_one(
-        {"_id": guild_id},
-        {"$push": {"autonick.configs": config}},
-        upsert=True,
-    )
+    await push_guild_field(bot, guild_id, "autonick.configs", config)
 
     return True
 
@@ -74,14 +55,13 @@ async def remove_autonick_config(
     guild_id: int,
     rule_id: str,
 ) -> bool:
-    collection = bot.mongo.collection(GUILD_COLLECTION)
-
-    result = await collection.update_one(
-        {"_id": guild_id},
-        {"$pull": {"autonick.configs": {"id": rule_id}}},
+    modified = await pull_guild_field(
+        bot,
+        guild_id,
+        "autonick.configs",
+        {"id": rule_id},
     )
-
-    return result.modified_count > 0
+    return modified > 0
 
 
 def build_autonick_config(
@@ -105,25 +85,17 @@ def build_autonick_config(
 
 
 async def toggle_autonick_config(
-    bot,
+    bot: "Tether",
     guild_id: int,
     rule_id: str,
 ) -> bool:
     collection = bot.mongo.collection(GUILD_COLLECTION)
 
-    doc = await collection.find_one(
-        {"_id": guild_id},
-        {"_id": 0, "autonick.configs": 1},
-    )
-
-    if not doc:
-        return False
-
-    configs = doc.get("autonick", {}).get("configs", [])
+    configs = await get_autonick_configs(bot, guild_id)
 
     for config in configs:
-        if config["id"] == rule_id:
-            new_state = not config["enabled"]
+        if config.get("id") == rule_id:
+            new_state = not bool(config.get("enabled"))
 
             await collection.update_one(
                 {"_id": guild_id},

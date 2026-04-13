@@ -29,8 +29,11 @@ from src.core.services.henrik import HenrikClient
 from src.core.services.rengar import RengarClient
 from src.core.services.valorant import ValorantAPIClient
 from src.core.services.votetracker import VoteTrackerClient
+from src.core.storage.alias import get_guild_aliases
 from src.core.storage.commands import GuildCommandSettings
+from src.core.storage.guilds import iter_prefix_alias_documents
 from src.core.storage.prefix import get_guild_prefix
+from src.core.storage.users import load_noprefix_users
 from src.core.web.server import start_web_server
 
 log = logging.getLogger(__name__)
@@ -105,7 +108,7 @@ class Tether(commands.AutoShardedBot):
         self.votetracker = VoteTrackerClient(integration_id=VOTE_TRACKER_INTEGRATION_ID)
 
         self.add_check(guild_command_gate)
-        await self._load_global_noprefix()
+        await self.refresh_global_noprefix_users()
         await self._warm_cache()
         await self._load_cogs()
 
@@ -135,10 +138,7 @@ class Tether(commands.AutoShardedBot):
 
     async def _warm_cache(self) -> None:
         try:
-            async for doc in self.mongo.collection("guilds").find(
-                {},
-                {"_id": 1, "prefix": 1, "aliases": 1},
-            ):
+            async for doc in iter_prefix_alias_documents(self):
                 guild_id = doc["_id"]
                 if "prefix" in doc:
                     self.prefix_cache[guild_id] = doc["prefix"]
@@ -198,13 +198,9 @@ class Tether(commands.AutoShardedBot):
         self.alias_cache.pop(guild.id, None)
         await self.post_topgg_stats()
 
-    async def _load_global_noprefix(self) -> None:
-        collection = self.mongo.collection("users")
-
-        async for doc in collection.find({}, {"_id": 1}):
-            user_id = doc.get("_id")
-            if isinstance(user_id, int):
-                self.global_noprefix_users.add(user_id)
+    async def refresh_global_noprefix_users(self) -> None:
+        self.global_noprefix_users.clear()
+        self.global_noprefix_users.update(await load_noprefix_users(self))
 
     async def set_activity(self) -> None:
         await self.change_presence(
@@ -310,12 +306,8 @@ class Tether(commands.AutoShardedBot):
         guild_id = message.guild.id
 
         if guild_id not in self.alias_cache:
-            doc = await self.mongo.collection("guilds").find_one(
-                {"_id": guild_id},
-                {"aliases": 1},
-            )
-            aliases = doc.get("aliases") if doc else {}
-            self.alias_cache[guild_id] = aliases if isinstance(aliases, dict) else {}
+            aliases = await get_guild_aliases(self, guild_id)
+            self.alias_cache[guild_id] = aliases
 
         target = self.alias_cache[guild_id].get(invoked.lower())
         if not target:

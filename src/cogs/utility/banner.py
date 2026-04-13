@@ -4,7 +4,7 @@ from discord.ext import commands
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
-from src.core.utils.send import send_msg
+from src.core.utils.send import defer_interaction, send_msg
 from src.core.views.banner import BannerView
 
 
@@ -25,8 +25,7 @@ class Banner(commands.Cog):
         ctx: commands.Context,
         user: discord.User | discord.Member | None = None,
     ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         target = user or ctx.author
 

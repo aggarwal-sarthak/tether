@@ -7,6 +7,7 @@ import discord
 from discord.ext import commands
 
 from src.constants.channels import LOG_CHANNELS
+from src.constants.colors import ERROR_COLOR, SUCCESS_COLOR
 from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.embed.factory import request_embed
 
@@ -174,7 +175,7 @@ class ErrorHandler(commands.Cog):
         embed = discord.Embed(
             title="Joined Server",
             description=invite_value,
-            color=discord.Color.green(),
+            color=SUCCESS_COLOR,
         )
 
         embed.add_field(name="Server", value=guild.name, inline=False)
@@ -205,7 +206,7 @@ class ErrorHandler(commands.Cog):
 
         embed = discord.Embed(
             title="Left Server",
-            color=discord.Color.red(),
+            color=ERROR_COLOR,
         )
 
         embed.add_field(name="Server", value=guild.name, inline=False)

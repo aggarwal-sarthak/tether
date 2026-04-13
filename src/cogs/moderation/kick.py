@@ -4,7 +4,7 @@ from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.hierarchy import require_hierarchy
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
-from src.core.utils.send import send_msg
+from src.core.utils.send import defer_interaction, send_msg
 
 
 class Kick(commands.Cog):
@@ -26,8 +26,7 @@ class Kick(commands.Cog):
         *,
         reason: str | None = None,
     ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         if ctx.guild is None:
             return

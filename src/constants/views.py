@@ -1,0 +1,3 @@
+DEFAULT_TIMEOUT: float = 60.0
+QUICK_TIMEOUT: float = 30.0
+MODAL_TIMEOUT: float = 300.0

@@ -1,7 +1,10 @@
 import discord
 
+from src.constants.views import QUICK_TIMEOUT
+from src.core.views.base import TetherView
 
-class ThreeButtonView(discord.ui.View):
+
+class ThreeButtonView(TetherView):
     def __init__(
         self,
         *,
@@ -9,7 +12,7 @@ class ThreeButtonView(discord.ui.View):
         primary: str,
         secondary: str,
         cancel: str,
-        timeout: float = 30.0,
+        timeout: float = QUICK_TIMEOUT,
     ) -> None:
         super().__init__(timeout=timeout)
         self.value: str | None = None
@@ -28,10 +31,6 @@ class ThreeButtonView(discord.ui.View):
             )
             return False
         return True
-
-    async def _disable_all(self) -> None:
-        for item in self.children:
-            item.disabled = True
 
     @discord.ui.button(style=discord.ButtonStyle.success)
     async def primary_button(
@@ -70,9 +69,6 @@ class ThreeButtonView(discord.ui.View):
         self.primary_button.label = self._primary_label
         self.secondary_button.label = self._secondary_label
         self.cancel_button.label = self._cancel_label
-
-    async def on_timeout(self) -> None:
-        await self._disable_all()
 
     def start(self) -> "ThreeButtonView":
         self._init_labels()

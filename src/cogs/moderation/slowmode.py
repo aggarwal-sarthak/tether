@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 import time
 from collections import defaultdict, deque
 from typing import Deque
@@ -17,35 +16,12 @@ from src.core.storage.slowmode import (
     enable_auto_slowmode,
     get_auto_slowmode_channels,
 )
-from src.core.utils.send import send_msg
-
-DURATION_PATTERN = re.compile(r"(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$")
+from src.core.utils.duration import parse_duration_lenient as parse_duration
+from src.core.utils.send import defer_interaction, send_msg
 
 LEVELS = [0, 5, 10, 30, 60]
 ESCALATION_STEP = 1
 CALM_REQUIRED = 5
-
-
-def parse_duration(value: str) -> int | None:
-    if value.isdigit():
-        return int(value)
-
-    match = DURATION_PATTERN.fullmatch(value.lower())
-    if not match:
-        return None
-
-    hours, minutes, seconds = match.groups()
-
-    total = 0
-
-    if hours:
-        total += int(hours) * 3600
-    if minutes:
-        total += int(minutes) * 60
-    if seconds:
-        total += int(seconds)
-
-    return total
 
 
 class Slowmode(commands.Cog):
@@ -208,8 +184,7 @@ class Slowmode(commands.Cog):
         duration: str,
         channels: commands.Greedy[discord.TextChannel],
     ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         if ctx.guild is None:
             return
@@ -323,8 +298,7 @@ class Slowmode(commands.Cog):
         ctx: commands.Context,
         channels: commands.Greedy[discord.TextChannel],
     ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         if ctx.guild is None:
             return
@@ -378,8 +352,7 @@ class Slowmode(commands.Cog):
         self,
         ctx: commands.Context,
     ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         if ctx.guild is None:
             return

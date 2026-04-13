@@ -4,7 +4,7 @@ from discord.ext import commands
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
-from src.core.utils.send import send_msg
+from src.core.utils.send import defer_interaction, send_msg
 
 
 class ChannelInfo(commands.Cog):
@@ -24,8 +24,7 @@ class ChannelInfo(commands.Cog):
         ctx: commands.Context,
         channel: discord.abc.GuildChannel | None = None,
     ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         channel = channel or ctx.channel
 

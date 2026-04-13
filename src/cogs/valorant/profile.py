@@ -13,8 +13,9 @@ from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.services.henrik import HenrikClient
 from src.core.services.valorant import ValorantAPIClient
+from src.core.storage.users import get_user_valorant
 from src.core.utils.riot import resolve_riot_id
-from src.core.utils.send import send_msg
+from src.core.utils.send import defer_interaction, send_msg
 
 TIER_ID_TO_EMOJI: dict[int, str] = {
     0: RANK.unranked,
@@ -95,7 +96,6 @@ def rr_bar(current: int, total: int = 100, length: int = 20) -> str:
 class VProfile(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
-        self.users = self.bot.mongo.db["users"]
 
     @property
     def henrik(self) -> HenrikClient:
@@ -118,19 +118,10 @@ class VProfile(commands.Cog):
         ctx: commands.Context,
         riot: str | None = None,
     ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(
-                thinking=True,
-                ephemeral=True,
-            )
+        await defer_interaction(ctx)
 
         if not riot:
-            user = await self.users.find_one(
-                {"_id": ctx.author.id},
-                {"valorant": 1},
-            )
-
-            valorant = user.get("valorant") if user else None
+            valorant = await get_user_valorant(self.bot, ctx.author.id)
             if not valorant or not valorant.get("puuid"):
                 embed = request_embed(
                     ctx=ctx,

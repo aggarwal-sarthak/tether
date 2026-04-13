@@ -1,17 +1,18 @@
 import discord
 
+from src.constants.cdn import CDN_SIZES
 from src.constants.colors import EMBED_COLOR
+from src.constants.views import DEFAULT_TIMEOUT
+from src.core.views.base import TetherView
 
-CDN_SIZES = [64, 128, 256, 512, 1024, 2048, 4096]
 
-
-class AvatarView(discord.ui.View):
+class AvatarView(TetherView):
     def __init__(
         self,
         target: discord.User | discord.Member,
         owner_id: int,
     ) -> None:
-        super().__init__(timeout=60)
+        super().__init__(timeout=DEFAULT_TIMEOUT)
         self.target = target
         self.owner_id = owner_id
 
@@ -35,13 +36,6 @@ class AvatarView(discord.ui.View):
             return False
 
         return True
-
-    async def on_timeout(self) -> None:
-        for item in self.children:
-            item.disabled = True
-
-        if self.message:
-            await self.message.edit(view=self)
 
     def _avatar_url(self) -> str:
         if self.use_server_avatar and isinstance(self.target, discord.Member):

@@ -11,7 +11,7 @@ from discord.ext import commands
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
-from src.core.utils.send import send_msg
+from src.core.utils.send import defer_interaction, send_msg
 
 try:
     import psutil

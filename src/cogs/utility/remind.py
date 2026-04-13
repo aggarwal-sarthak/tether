@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import contextlib
-import re
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -12,40 +11,17 @@ from discord.ext import commands, tasks
 from src.constants.colors import EMBED_COLOR
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.embed.factory import request_embed
-from src.core.utils.send import send_msg
-
-DURATION_PATTERN = re.compile(r"(\d+)([smhd])")
-
-MULTIPLIERS = {
-    "s": 1,
-    "m": 60,
-    "h": 3600,
-    "d": 86400,
-}
-
-
-def parse_duration(duration: str) -> int:
-    matches = DURATION_PATTERN.findall(duration.lower())
-    if not matches:
-        raise ValueError("Invalid duration format")
-
-    total = 0
-    for value, unit in matches:
-        total += int(value) * MULTIPLIERS[unit]
-
-    if total <= 0:
-        raise ValueError("Duration must be greater than zero")
-
-    return total
+from src.core.storage.reminders import delete_reminders_by_ids, ensure_reminder_indexes, get_due_reminders, insert_reminder
+from src.core.utils.duration import parse_duration_strict as parse_duration
+from src.core.utils.send import defer_interaction, send_msg
 
 
 class Remind(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
-        self.collection = bot.mongo.collection("reminders")
 
     async def cog_load(self) -> None:
-        await self.collection.create_index("run_at")
+        await ensure_reminder_indexes(self.bot)
         self.check_reminders.start()
 
     def cog_unload(self) -> None:
@@ -53,9 +29,7 @@ class Remind(commands.Cog):
 
     @tasks.loop(seconds=15)
     async def check_reminders(self) -> None:
-        now = datetime.now(timezone.utc)
-
-        reminders = await self.collection.find({"run_at": {"$lte": now}}).to_list(length=200)
+        reminders = await get_due_reminders(self.bot, limit=200)
 
         if not reminders:
             return
@@ -102,8 +76,7 @@ class Remind(commands.Cog):
 
             reminder_ids.append(reminder["_id"])
 
-        if reminder_ids:
-            await self.collection.delete_many({"_id": {"$in": reminder_ids}})
+        await delete_reminders_by_ids(self.bot, reminder_ids)
 
     @check_reminders.before_loop
     async def before_check(self) -> None:
@@ -122,8 +95,7 @@ class Remind(commands.Cog):
         *,
         message: str,
     ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         try:
             delay = parse_duration(duration)
@@ -153,7 +125,7 @@ class Remind(commands.Cog):
             "created_at": now,
         }
 
-        await self.collection.insert_one(reminder)
+        await insert_reminder(self.bot, reminder)
 
         embed = request_embed(
             ctx=ctx,

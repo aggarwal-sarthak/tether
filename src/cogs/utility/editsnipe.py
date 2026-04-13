@@ -6,7 +6,7 @@ from discord.ext import commands
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
-from src.core.utils.send import send_msg
+from src.core.utils.send import defer_interaction, send_msg
 
 
 class EditSnipe(commands.Cog):
@@ -41,8 +41,7 @@ class EditSnipe(commands.Cog):
     @require_permissions()
     @hybrid_cooldown(1, 10)
     async def editsnipe(self, ctx: commands.Context) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         data = self._edits.get(ctx.channel.id)
         if data is None:

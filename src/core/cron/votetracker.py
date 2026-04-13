@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
 
 from src.constants.emojis import SYSTEM_EMOJIS
+from src.core.storage.votes import apply_sync_vote, mark_webhook_processed
 
 log = logging.getLogger(__name__)
 
@@ -18,8 +18,6 @@ class VoteTrackerSync:
             log.debug(f"[{SYSTEM_EMOJIS.failed}]: No votes")
             return
 
-        users = self.bot.mongo.collection("users")
-        webhooks = self.bot.mongo.collection("processed_webhooks")
         synced = skipped = 0
 
         for vote in votes:
@@ -36,31 +34,19 @@ class VoteTrackerSync:
                 )
                 continue
 
-            result = await webhooks.update_one(
-                {"_id": idempotency_key},
-                {"$setOnInsert": {
-                    "event_type": "VOTE_CREATED",
-                    "processed_at": datetime.now(tz=timezone.utc),
-                }},
-                upsert=True,
-            )
-            if not result.upserted_id:
+            if not idempotency_key:
+                log.warning(f"[{SYSTEM_EMOJIS.warning}]: Sync skipped missing vote id for user {user_id}")
+                continue
+
+            if not await mark_webhook_processed(self.bot, idempotency_key, "VOTE_CREATED"):
                 skipped += 1
                 continue
 
-            await users.update_one(
-                {"_id": user_id},
-                {
-                    "$inc": {"vote_count": 1},
-                    "$set": {
-                        "last_vote_at": voted_at,
-                        "last_vote_expires": expires_at,
-                    },
-                    "$setOnInsert": {
-                        "first_vote_at": voted_at,
-                    },
-                },
-                upsert=True,
+            await apply_sync_vote(
+                self.bot,
+                user_id=user_id,
+                voted_at=voted_at,
+                expires_at=expires_at,
             )
 
             synced += 1

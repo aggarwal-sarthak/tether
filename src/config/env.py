@@ -14,7 +14,7 @@ def require_env(name: str) -> str:
 
 
 TOKEN: str = require_env("TOKEN")
-PREFIX: str = os.getenv("PREFIX", "!")
+PREFIX: str = os.getenv("PREFIX", ";")
 OWNER_IDS: list[int] = [int(x.strip()) for x in require_env("OWNER_IDS").split(",")]
 MONGO_URI: str = require_env("MONGO_URI")
 RAPID_TOKEN: str = os.getenv("RAPID_TOKEN")
@@ -24,9 +24,16 @@ TOPGG_TOKEN: str = os.getenv("TOPGG_TOKEN")
 BOT_USER_ID: int = int(require_env("BOT_USER_ID"))
 VOTE_TRACKER_API: str = os.getenv("VOTE_TRACKER_API")
 VOTE_TRACKER_INTEGRATION_ID: str = os.getenv("VOTE_TRACKER_INTEGRATION_ID", "")
-GUILD_COLLECTION: str = "guilds"
-DB_NAME: str = "tether"
 
+# Database collection names
+DB_NAME: str = "tether"
+AFK_COLLECTION: str = "afks"
+GUILD_COLLECTION: str = "guilds"
+PROCESSED_WEBHOOK_COLLECTION: str = "processed_webhooks"
+REMINDER_COLLECTION: str = "reminders"
+USER_COLLECTION: str = "users"
+
+# Bot URLs
 INVITE_URL: str = "https://discord.com/oauth2/authorize?client_id=756052319417925633&permissions=8&redirect_uri=https%3A%2F%2Fdiscord.gg%2F5UqVvZj&integration_type=0&scope=bot+applications.commands"
 SUPPORT_SERVER_URL: str = "https://discord.gg/5UqVvZj"
 VOTE_URL: str = "https://top.gg/bot/756052319417925633/vote"

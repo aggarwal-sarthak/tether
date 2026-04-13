@@ -5,11 +5,13 @@ import contextlib
 import discord
 from discord.ext import commands
 
+from src.constants.views import MODAL_TIMEOUT
 from src.core.embed.factory import request_embed
 from src.core.storage.autonick import (
     add_autonick_config,
     build_autonick_config,
 )
+from src.core.views.base import TetherView
 
 
 def calculate_priority(trigger: str) -> int:
@@ -66,12 +68,11 @@ class SuffixModal(discord.ui.Modal, title="Set Suffix"):
         )
 
 
-class AutoNickBuilder(discord.ui.View):
+class AutoNickBuilder(TetherView):
     def __init__(self, ctx: commands.Context) -> None:
-        super().__init__(timeout=300)
+        super().__init__(timeout=MODAL_TIMEOUT)
 
         self.ctx = ctx
-        self.message: discord.Message | None = None
 
         self.state: dict[str, object] = {
             "target": None,
@@ -105,9 +106,7 @@ class AutoNickBuilder(discord.ui.View):
         return f"{prefix}Username{suffix}"
 
     async def on_timeout(self) -> None:
-        for item in self.children:
-            item.disabled = True
-
+        await self._disable_all()
         if self.message:
             with contextlib.suppress(discord.HTTPException):
                 await self.message.edit(

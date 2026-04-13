@@ -3,7 +3,8 @@ from discord.ext import commands
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
-from src.core.utils.send import send_msg
+from src.core.storage.alias import get_guild_aliases, remove_guild_alias, set_guild_alias
+from src.core.utils.send import defer_interaction, send_msg
 
 
 class Alias(commands.Cog):
@@ -34,11 +35,12 @@ class Alias(commands.Cog):
         *,
         target: str,
     ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
+
+        if ctx.guild is None:
+            return
 
         name = name.lower()
-        guilds = self.bot.mongo.collection("guilds")
 
         if ctx.bot.get_command(name):
             embed = request_embed(
@@ -59,11 +61,8 @@ class Alias(commands.Cog):
             await send_msg(ctx, embed=embed)
             return
 
-        await guilds.update_one(
-            {"_id": ctx.guild.id},
-            {"$set": {f"aliases.{name}": target}},
-            upsert=True,
-        )
+        await set_guild_alias(self.bot, ctx.guild.id, name, target)
+        self.bot.invalidate_aliases(ctx.guild.id)
 
         embed = request_embed(
             ctx=ctx,
@@ -80,18 +79,15 @@ class Alias(commands.Cog):
         ctx: commands.Context,
         name: str,
     ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
+
+        if ctx.guild is None:
+            return
 
         name = name.lower()
-        guilds = self.bot.mongo.collection("guilds")
+        removed = await remove_guild_alias(self.bot, ctx.guild.id, name)
 
-        result = await guilds.update_one(
-            {"_id": ctx.guild.id},
-            {"$unset": {f"aliases.{name}": ""}},
-        )
-
-        if result.modified_count == 0:
+        if not removed:
             embed = request_embed(
                 ctx=ctx,
                 title="Alias Not Found",
@@ -99,6 +95,8 @@ class Alias(commands.Cog):
             )
             await send_msg(ctx, embed=embed)
             return
+
+        self.bot.invalidate_aliases(ctx.guild.id)
 
         embed = request_embed(
             ctx=ctx,
@@ -111,17 +109,13 @@ class Alias(commands.Cog):
     @require_permissions(author=["manage_guild"])
     @hybrid_cooldown(1, 10)
     async def list(self, ctx: commands.Context) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
-        guilds = self.bot.mongo.collection("guilds")
+        if ctx.guild is None:
+            return
 
-        doc = await guilds.find_one(
-            {"_id": ctx.guild.id},
-            {"aliases": 1},
-        )
+        aliases = await get_guild_aliases(self.bot, ctx.guild.id)
 
-        aliases = doc.get("aliases") if doc else None
         if not aliases:
             embed = request_embed(
                 ctx=ctx,

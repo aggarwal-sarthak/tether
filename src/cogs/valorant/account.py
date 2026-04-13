@@ -1,20 +1,19 @@
 from __future__ import annotations
 
 from discord.ext import commands
-from motor.motor_asyncio import AsyncIOMotorCollection
 
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.services.henrik import HenrikClient
+from src.core.storage.users import get_user_valorant, set_user_valorant, unset_user_valorant
 from src.core.utils.riot import parse_riot_id
-from src.core.utils.send import send_msg
+from src.core.utils.send import defer_interaction, send_msg
 
 
 class VAccount(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
-        self.users: AsyncIOMotorCollection = self.bot.mongo.db["users"]
 
     @property
     def henrik(self) -> HenrikClient:
@@ -50,8 +49,7 @@ class VAccount(commands.Cog):
         ctx: commands.Context,
         riot: str,
     ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         parsed = parse_riot_id(riot)
 
@@ -91,21 +89,13 @@ class VAccount(commands.Cog):
 
         platform = platforms[0]
 
-        await self.users.update_one(
-            {"_id": ctx.author.id},
-            {
-                "$set": {
-                    "valorant": {
-                        "puuid": puuid,
-                        "region": region,
-                        "platform": platform,
-                        "name": riot_name,
-                        "tag": riot_tag,
-                    }
-                }
-            },
-            upsert=True,
-        )
+        await set_user_valorant(self.bot, ctx.author.id, {
+            "puuid": puuid,
+            "region": region,
+            "platform": platform,
+            "name": riot_name,
+            "tag": riot_tag,
+        })
 
         embed = request_embed(
             ctx=ctx,
@@ -119,15 +109,9 @@ class VAccount(commands.Cog):
     @require_permissions()
     @hybrid_cooldown(1, 30)
     async def view_account(self, ctx: commands.Context) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
-        user = await self.users.find_one(
-            {"_id": ctx.author.id},
-            {"valorant": 1},
-        )
-
-        valorant = user.get("valorant") if user else None
+        valorant = await get_user_valorant(self.bot, ctx.author.id)
 
         if not valorant:
             embed = request_embed(
@@ -168,15 +152,11 @@ class VAccount(commands.Cog):
     @require_permissions()
     @hybrid_cooldown(1, 300)
     async def remove_account(self, ctx: commands.Context) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
-        result = await self.users.update_one(
-            {"_id": ctx.author.id},
-            {"$unset": {"valorant": ""}},
-        )
+        removed = await unset_user_valorant(self.bot, ctx.author.id)
 
-        if result.modified_count == 0:
+        if not removed:
             embed = request_embed(
                 ctx=ctx,
                 title="Nothing to Remove",

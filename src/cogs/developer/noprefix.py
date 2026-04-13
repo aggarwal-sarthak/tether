@@ -7,7 +7,8 @@ from discord.ext import commands
 
 from src.config.env import OWNER_IDS
 from src.core.embed.factory import request_embed
-from src.core.utils.send import send_msg
+from src.core.storage.users import load_noprefix_users, set_user_noprefix
+from src.core.utils.send import defer_interaction, send_msg
 
 
 class NoPrefix(commands.Cog):
@@ -17,15 +18,14 @@ class NoPrefix(commands.Cog):
             self.bot.global_noprefix_users: Set[int] = set()
 
     async def cog_load(self) -> None:
+        if hasattr(self.bot, "refresh_global_noprefix_users"):
+            await self.bot.refresh_global_noprefix_users()
+            return
         await self._load_cache()
 
     async def _load_cache(self) -> None:
-        collection = self.bot.mongo.collection("users")
-
         self.bot.global_noprefix_users.clear()
-
-        async for doc in collection.find({"no_prefix": True}):
-            self.bot.global_noprefix_users.add(doc["_id"])
+        self.bot.global_noprefix_users.update(await load_noprefix_users(self.bot))
 
     def _is_owner(self, user_id: int) -> bool:
         return user_id in OWNER_IDS
@@ -60,8 +60,7 @@ class NoPrefix(commands.Cog):
         ctx: commands.Context,
         user: discord.User,
     ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         if not self._is_owner(ctx.author.id):
             embed = request_embed(
@@ -81,14 +80,7 @@ class NoPrefix(commands.Cog):
             await send_msg(ctx, embed=embed)
             return
 
-        collection = self.bot.mongo.collection("users")
-
-        await collection.update_one(
-            {"_id": user.id},
-            {"$set": {"no_prefix": True}},
-            upsert=True,
-        )
-
+        await set_user_noprefix(self.bot, user.id, enabled=True)
         self.bot.global_noprefix_users.add(user.id)
 
         embed = request_embed(
@@ -104,8 +96,7 @@ class NoPrefix(commands.Cog):
         ctx: commands.Context,
         user: discord.User,
     ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         if not self._is_owner(ctx.author.id):
             embed = request_embed(
@@ -125,13 +116,7 @@ class NoPrefix(commands.Cog):
             await send_msg(ctx, embed=embed)
             return
 
-        collection = self.bot.mongo.collection("users")
-
-        await collection.update_one(
-            {"_id": user.id},
-            {"$set": {"no_prefix": False}},
-        )
-
+        await set_user_noprefix(self.bot, user.id, enabled=False)
         self.bot.global_noprefix_users.discard(user.id)
 
         embed = request_embed(

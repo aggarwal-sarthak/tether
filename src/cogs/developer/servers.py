@@ -6,7 +6,7 @@ from discord.ext import commands
 from src.config.env import OWNER_IDS
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
-from src.core.utils.send import send_msg
+from src.core.utils.send import defer_interaction, send_msg
 from src.core.views.pagination import SimplePagination
 
 
@@ -21,8 +21,7 @@ class Servers(commands.Cog):
     )
     @require_permissions()
     async def servers(self, ctx: commands.Context, sort: Literal["join"] | None = None) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         if ctx.author.id not in OWNER_IDS:
             return

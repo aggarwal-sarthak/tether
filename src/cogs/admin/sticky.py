@@ -10,61 +10,23 @@ from discord.ext import commands
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
-from src.core.utils.send import send_msg
+from src.core.storage.sticky import iter_sticky_documents, remove_sticky, save_sticky, set_sticky_active
+from src.core.utils.send import defer_interaction, send_msg
+from src.core.views.sticky import StickyCreateModal
 
 MAX_STICKIES_PER_GUILD = 5
-
-
-class StickyCreateModal(discord.ui.Modal, title="Create Sticky Message"):
-    content = discord.ui.TextInput(
-        label="Sticky Content",
-        style=discord.TextStyle.paragraph,
-        max_length=2000,
-    )
-
-    def __init__(self, cog: Sticky) -> None:
-        super().__init__()
-        self.cog = cog
-
-    async def on_submit(self, interaction: discord.Interaction) -> None:
-        if interaction.guild is None:
-            return
-
-        success = await self.cog._set_sticky(
-            guild_id=interaction.guild.id,
-            channel_id=interaction.channel.id,
-            content=self.content.value,
-        )
-
-        if not success:
-            embed = request_embed(
-                interaction,
-                title="Sticky Limit Reached",
-                description=f"Maximum of {MAX_STICKIES_PER_GUILD} sticky channels per server.",
-            )
-            await interaction.response.send_message(embed=embed, ephemeral=True)
-            return
-
-        embed = request_embed(
-            interaction,
-            title="Sticky Created",
-            description="Sticky message has been set for this channel.",
-        )
-
-        await interaction.response.send_message(embed=embed, ephemeral=True)
 
 
 class Sticky(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
-        self.guilds = bot.mongo.collection("guilds")
         self.cache: dict[int, dict[int, dict[str, Any]]] = {}
 
     async def cog_load(self) -> None:
         await self._load_stickies()
 
     async def _load_stickies(self) -> None:
-        async for guild_doc in self.guilds.find({"stickies": {"$exists": True}}):
+        async for guild_doc in iter_sticky_documents(self.bot):
             guild_id = guild_doc["_id"]
             stickies = guild_doc.get("stickies", {})
 
@@ -100,11 +62,7 @@ class Sticky(commands.Cog):
             "last_sent": 0.0,
         }
 
-        await self.guilds.update_one(
-            {"_id": guild_id},
-            {"$set": {f"stickies.{channel_id}": sticky_data}},
-            upsert=True,
-        )
+        await save_sticky(self.bot, guild_id, channel_id, sticky_data)
 
         return True
 
@@ -120,10 +78,7 @@ class Sticky(commands.Cog):
 
         data["is_active"] = active
 
-        await self.guilds.update_one(
-            {"_id": guild_id},
-            {"$set": {f"stickies.{channel_id}.is_active": active}},
-        )
+        await set_sticky_active(self.bot, guild_id, channel_id, active)
 
         return True
 
@@ -134,10 +89,7 @@ class Sticky(commands.Cog):
     ) -> None:
         self.cache.get(guild_id, {}).pop(channel_id, None)
 
-        await self.guilds.update_one(
-            {"_id": guild_id},
-            {"$unset": {f"stickies.{channel_id}": ""}},
-        )
+        await remove_sticky(self.bot, guild_id, channel_id)
 
     @commands.hybrid_group(
         name="sticky",
@@ -169,11 +121,12 @@ class Sticky(commands.Cog):
             return
 
         if ctx.interaction and content is None:
-            await ctx.interaction.response.send_modal(StickyCreateModal(self))
+            await ctx.interaction.response.send_modal(
+                StickyCreateModal(self, max_stickies_per_guild=MAX_STICKIES_PER_GUILD),
+            )
             return
 
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         if content is None:
             embed = request_embed(
@@ -206,8 +159,7 @@ class Sticky(commands.Cog):
     @require_permissions(author=["manage_messages"])
     @hybrid_cooldown(1, 5)
     async def pause(self, ctx: commands.Context) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         if ctx.guild is None:
             return
@@ -230,8 +182,7 @@ class Sticky(commands.Cog):
     @require_permissions(author=["manage_messages"])
     @hybrid_cooldown(1, 5)
     async def resume(self, ctx: commands.Context) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         if ctx.guild is None:
             return
@@ -254,8 +205,7 @@ class Sticky(commands.Cog):
     @require_permissions(author=["manage_messages"])
     @hybrid_cooldown(1, 5)
     async def remove(self, ctx: commands.Context) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         if ctx.guild is None:
             return
@@ -284,8 +234,7 @@ class Sticky(commands.Cog):
     @require_permissions(author=["manage_messages"])
     @hybrid_cooldown(1, 5)
     async def list(self, ctx: commands.Context) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         if ctx.guild is None:
             return

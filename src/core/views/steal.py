@@ -4,7 +4,9 @@ import re
 import discord
 from discord.ext import commands
 
+from src.constants.views import DEFAULT_TIMEOUT
 from src.core.embed.factory import request_embed
+from src.core.views.base import TetherView
 
 EMOJI_REGEX = re.compile(r"<(a?):(\w+):(\d+)>")
 
@@ -35,7 +37,7 @@ def _resolve_name(base: str, existing: set[str]) -> str:
     raise RuntimeError("Failed to resolve unique name")
 
 
-class StealView(discord.ui.View):
+class StealView(TetherView):
     def __init__(
         self,
         *,
@@ -48,7 +50,7 @@ class StealView(discord.ui.View):
         sticker_available: bool,
         sticker_description: str | None = None,
     ) -> None:
-        super().__init__(timeout=60)
+        super().__init__(timeout=DEFAULT_TIMEOUT)
         self.ctx = ctx
         self.image = image
         self.name = name

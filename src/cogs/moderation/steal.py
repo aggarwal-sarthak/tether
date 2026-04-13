@@ -4,7 +4,7 @@ from discord.ext import commands
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
-from src.core.utils.send import send_msg
+from src.core.utils.send import defer_interaction, send_msg
 from src.core.views.steal import EMOJI_REGEX, StealView
 
 
@@ -57,8 +57,7 @@ class Steal(commands.Cog):
         *,
         name: str | None = None,
     ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         guild = ctx.guild
         if guild is None:

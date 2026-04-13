@@ -1,5 +1,17 @@
+import contextlib
+
 import discord
 from discord.ext import commands
+
+
+async def defer_interaction(
+    ctx: commands.Context,
+    *,
+    ephemeral: bool = True,
+) -> None:
+    if ctx.interaction and not ctx.interaction.response.is_done():
+        with contextlib.suppress(discord.NotFound, discord.HTTPException):
+            await ctx.interaction.response.defer(thinking=True, ephemeral=ephemeral)
 
 
 async def send_msg(

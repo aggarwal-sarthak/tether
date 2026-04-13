@@ -7,7 +7,7 @@ from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
-from src.core.utils.send import send_msg
+from src.core.utils.send import defer_interaction, send_msg
 from src.core.views.cancel_button import CancelProgressView
 from src.core.views.three_button import ThreeButtonView
 
@@ -39,8 +39,7 @@ class Maintenance(commands.Cog):
         self,
         ctx: commands.Context,
     ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         if ctx.guild is None:
             await send_msg(

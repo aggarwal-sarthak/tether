@@ -10,7 +10,7 @@ from src.config.env import GEMINI_API_KEY
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
-from src.core.utils.send import send_msg
+from src.core.utils.send import defer_interaction, send_msg
 
 MAX_MESSAGES: Final[int] = 100
 
@@ -32,8 +32,7 @@ class Summarize(commands.Cog):
         ctx: commands.Context,
         count: int,
     ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         if ctx.guild is None:
             return

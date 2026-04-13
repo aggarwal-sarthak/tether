@@ -3,7 +3,7 @@ from discord.ext import commands
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
-from src.core.utils.send import send_msg
+from src.core.utils.send import defer_interaction, send_msg
 
 
 class Purge(commands.Cog):
@@ -23,8 +23,7 @@ class Purge(commands.Cog):
         ctx: commands.Context,
         amount: commands.Range[int, 1, 100] | None = None,
     ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
         if amount is None:
             embed = request_embed(
                 ctx=ctx,
@@ -49,8 +48,7 @@ class Purge(commands.Cog):
         ctx: commands.Context,
         amount: commands.Range[int, 1, 100],
     ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         await self._purge(ctx, amount, lambda m: not m.pinned and m.author.bot)
 
@@ -62,8 +60,7 @@ class Purge(commands.Cog):
         ctx: commands.Context,
         amount: commands.Range[int, 1, 100],
     ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         await self._purge(ctx, amount, lambda m: not m.pinned and not m.author.bot)
 
@@ -75,8 +72,7 @@ class Purge(commands.Cog):
         ctx: commands.Context,
         amount: commands.Range[int, 1, 100],
     ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         await self._purge(ctx, amount, lambda m: not m.pinned and bool(m.embeds))
 
@@ -88,8 +84,7 @@ class Purge(commands.Cog):
         ctx: commands.Context,
         amount: commands.Range[int, 1, 100],
     ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         extensions = (".jpg", ".jpeg", ".png", ".webp", ".gif")
         await self._purge(

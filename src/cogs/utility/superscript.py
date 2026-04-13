@@ -2,7 +2,7 @@ from discord.ext import commands
 
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
-from src.core.utils.send import send_msg
+from src.core.utils.send import defer_interaction, send_msg
 
 _SUPERSCRIPT_MAP: dict[str, str] = {
     # digits
@@ -95,8 +95,7 @@ class Superscript(commands.Cog):
         *,
         text: str,
     ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         result = "".join(_SUPERSCRIPT_MAP.get(char, char) for char in text)
 

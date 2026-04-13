@@ -3,8 +3,11 @@ from __future__ import annotations
 import discord
 from motor.motor_asyncio import AsyncIOMotorCollection
 
+from src.constants.views import DEFAULT_TIMEOUT
+from src.core.views.base import TetherView
 
-class AfkView(discord.ui.View):
+
+class AfkView(TetherView):
     def __init__(
         self,
         author_id: int,
@@ -12,7 +15,7 @@ class AfkView(discord.ui.View):
         afk_collection: AsyncIOMotorCollection,
         guild_id: int | None,
     ) -> None:
-        super().__init__(timeout=60)
+        super().__init__(timeout=DEFAULT_TIMEOUT)
         self.author_id = author_id
         self.reason = reason
         self.afks = afk_collection

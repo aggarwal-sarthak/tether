@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import contextlib
 import re
 import time
@@ -9,285 +8,18 @@ from typing import Optional
 import discord
 from discord.ext import commands
 
+from src.constants.colors import ERROR_COLOR, SUCCESS_COLOR
 from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
-from src.core.utils.send import send_msg
+from src.core.storage.statusrole import disable_statusrole, get_statusrole_config, reset_statusrole
+from src.core.utils.send import defer_interaction, send_msg
+from src.core.views.statusrole import SetupView
 
 INVITE_REGEX = re.compile(r"(?:discord\.gg/|discord\.com/invite/)([A-Za-z0-9]+)")
 MEMBER_DEBOUNCE_TTL = 10
 INVITE_CACHE_TTL = 60
-
-
-def _role_from_text(guild: discord.Guild, content: str) -> Optional[discord.Role]:
-    content = content.strip()
-    match = re.fullmatch(r"<@&(\d+)>|(\d+)", content)
-    if not match:
-        return None
-    role_id = int(match.group(1) or match.group(2))
-    return guild.get_role(role_id)
-
-
-def _channel_from_text(guild: discord.Guild, content: str) -> Optional[discord.TextChannel]:
-    content = content.strip()
-    match = re.fullmatch(r"<#(\d+)>|(\d+)", content)
-    if not match:
-        return None
-    ch_id = int(match.group(1) or match.group(2))
-    ch = guild.get_channel(ch_id)
-    return ch if isinstance(ch, discord.TextChannel) else None
-
-
-class RoleSelect(discord.ui.Select):
-    def __init__(self, roles: list[discord.Role]) -> None:
-        options = [discord.SelectOption(label=role.name, value=str(role.id)) for role in roles[:25]]
-        super().__init__(
-            placeholder="Select the role to assign...",
-            min_values=1,
-            max_values=1,
-            options=options,
-        )
-
-    async def callback(self, interaction: discord.Interaction) -> None:
-        self.view.selected_role_id = int(self.values[0])
-        self.view.role_picked.set()
-
-        role = interaction.guild.get_role(self.view.selected_role_id)
-        embed = request_embed(
-            ctx=self.view.ctx,
-            title="Step 2 / 3 - Condition",
-            description=f"Role set to {role.mention}.\n\nHow should the bot validate a member's status?",
-        )
-        await interaction.response.edit_message(embed=embed, view=_ConditionPickerView(self.view))
-
-
-class _ConditionPickerView(discord.ui.View):
-    def __init__(self, setup_view: SetupView) -> None:
-        super().__init__(timeout=120)
-        self._setup_view = setup_view
-
-    async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        if interaction.user.id != self._setup_view.ctx.author.id:
-            await interaction.response.send_message("This setup is not for you.", ephemeral=True)
-            return False
-        return True
-
-    @discord.ui.button(label="Custom Text", style=discord.ButtonStyle.primary, emoji="✏️")
-    async def custom_text(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
-        await interaction.response.send_modal(ConditionModal(self._setup_view))
-
-    @discord.ui.button(label="Invite Link", style=discord.ButtonStyle.secondary, emoji="🔗")
-    async def invite_link(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
-        self._setup_view.condition_text = None
-        await self._setup_view._advance_to_step3(interaction)
-
-
-class ChannelSelect(discord.ui.ChannelSelect):
-    def __init__(self) -> None:
-        super().__init__(
-            placeholder="Select a log channel (optional)...",
-            min_values=0,
-            max_values=1,
-            channel_types=[discord.ChannelType.text],
-        )
-
-    async def callback(self, interaction: discord.Interaction) -> None:
-        self.view.selected_channel_id = self.values[0].id if self.values else None
-        self.view.channel_picked.set()
-        await self.view.finish(interaction)
-
-
-class ConditionModal(discord.ui.Modal, title="Status Condition"):
-    custom_text: discord.ui.TextInput = discord.ui.TextInput(
-        label="Custom text to match (optional)",
-        placeholder="e.g. discord.gg/myguild - leave blank to use server invites",
-        required=False,
-        max_length=200,
-    )
-
-    def __init__(self, view: SetupView) -> None:
-        super().__init__()
-        self.view = view
-
-    async def on_submit(self, interaction: discord.Interaction) -> None:
-        self.view.condition_text = self.custom_text.value.strip() or None
-        self.view.view_message = await interaction.original_response()
-        await self.view._advance_to_step3(interaction)
-
-
-class SetupView(discord.ui.View):
-    def __init__(self, cog: StatusRole, ctx: commands.Context) -> None:
-        super().__init__(timeout=120)
-        self.cog = cog
-        self.ctx = ctx
-
-        self.selected_role_id: Optional[int] = None
-        self.selected_channel_id: Optional[int] = None
-        self.condition_text: Optional[str] = None
-
-        self.role_picked: asyncio.Event = asyncio.Event()
-        self.channel_picked: asyncio.Event = asyncio.Event()
-
-        self.view_message: Optional[discord.Message] = None
-
-        assignable = [r for r in reversed(ctx.guild.roles) if not r.is_default() and r < ctx.guild.me.top_role]
-        self.add_item(RoleSelect(assignable))
-
-    async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        if interaction.user.id != self.ctx.author.id:
-            await interaction.response.send_message("This setup is not for you.", ephemeral=True)
-            return False
-        return True
-
-    async def _wait_for_role_message(self) -> None:
-        def check(m: discord.Message) -> bool:
-            return m.author.id == self.ctx.author.id and m.channel.id == self.ctx.channel.id and not self.role_picked.is_set()
-
-        try:
-            while not self.role_picked.is_set():
-                msg: discord.Message = await self.cog.bot.wait_for("message", check=check, timeout=120)
-
-                if self.role_picked.is_set():
-                    return
-
-                role = _role_from_text(self.ctx.guild, msg.content)
-
-                if role is None or role.is_default() or role >= self.ctx.guild.me.top_role:
-                    await msg.reply(
-                        embed=request_embed(
-                            ctx=self.ctx,
-                            title="Invalid Role",
-                            description="Couldn't find that role, or it's above my highest role.\nSend a valid role ID or mention and try again.",
-                        ),
-                        delete_after=6,
-                    )
-                    with contextlib.suppress(discord.Forbidden):
-                        await msg.delete()
-                    continue
-
-                self.role_picked.set()
-                self.selected_role_id = role.id
-
-                with contextlib.suppress(discord.Forbidden):
-                    await msg.delete()
-
-                picker_embed = request_embed(
-                    ctx=self.ctx,
-                    title="Step 2 / 3 - Condition",
-                    description=f"Role set to {role.mention}.\n\nHow should the bot validate a member's status?",
-                )
-                if self.view_message:
-                    await self.view_message.edit(embed=picker_embed, view=_ConditionPickerView(self))
-                return
-
-        except asyncio.TimeoutError:
-            pass
-
-    async def _advance_to_step3(self, interaction: discord.Interaction) -> None:
-        self.clear_items()
-        self.add_item(ChannelSelect())
-
-        embed = request_embed(
-            ctx=self.ctx,
-            title="Step 3 / 3 - Log Channel",
-            description=(
-                "Pick a log channel from the dropdown below.\n"
-                "Role add/remove events will be posted there.\n\n"
-                "If your channel isn't listed, **type its ID or mention** in this channel instead."
-            ),
-        )
-
-        await interaction.response.defer()
-        self.channel_picked.clear()
-        if self.view_message:
-            await self.view_message.edit(embed=embed, view=self)
-        self.cog.bot.loop.create_task(self._wait_for_channel_message())
-
-    async def _wait_for_channel_message(self) -> None:
-        def check(m: discord.Message) -> bool:
-            return m.author.id == self.ctx.author.id and m.channel.id == self.ctx.channel.id and not self.channel_picked.is_set()
-
-        try:
-            while not self.channel_picked.is_set():
-                msg: discord.Message = await self.cog.bot.wait_for("message", check=check, timeout=120)
-
-                if self.channel_picked.is_set():
-                    return
-
-                channel = _channel_from_text(self.ctx.guild, msg.content)
-
-                if channel is None:
-                    await msg.reply(
-                        embed=request_embed(
-                            ctx=self.ctx,
-                            title="Invalid Channel",
-                            description="Couldn't find that text channel.\nSend a valid channel ID or mention and try again.",
-                        ),
-                        delete_after=6,
-                    )
-                    with contextlib.suppress(discord.Forbidden):
-                        await msg.delete()
-                    continue
-
-                self.channel_picked.set()
-                self.selected_channel_id = channel.id
-
-                with contextlib.suppress(discord.Forbidden):
-                    await msg.delete()
-
-                await self._persist_and_close()
-                return
-
-        except asyncio.TimeoutError:
-            pass
-
-    def _build_config(self) -> dict:
-        return {
-            "enabled": True,
-            "role_id": self.selected_role_id,
-            "log_channel_id": self.selected_channel_id,
-            "condition": {
-                "type": "text" if self.condition_text else "invite",
-                "value": self.condition_text,
-            },
-        }
-
-    async def _save_config(self, config: dict) -> None:
-        guilds = self.cog.bot.mongo.collection("guilds")
-        await guilds.update_one(
-            {"_id": self.ctx.guild.id},
-            {"$set": {"statusrole": config}},
-            upsert=True,
-        )
-        await self.cog.update_cache(self.ctx.guild.id, config)
-
-    def _success_embed(self, config: dict) -> discord.Embed:
-        role = self.ctx.guild.get_role(config["role_id"])
-        log_ch = self.ctx.guild.get_channel(config["log_channel_id"]) if config.get("log_channel_id") else None
-        condition_display = f"`{self.condition_text}`" if self.condition_text else "Valid server invite link"
-        embed = request_embed(ctx=self.ctx, title="Status Role Configured")
-        embed.add_field(name="Role", value=role.mention if role else "Unknown", inline=True)
-        embed.add_field(name="Condition", value=condition_display, inline=True)
-        embed.add_field(
-            name="Log Channel",
-            value=log_ch.mention if log_ch else "None",
-            inline=True,
-        )
-        return embed
-
-    async def _persist_and_close(self) -> None:
-        config = self._build_config()
-        await self._save_config(config)
-        self.stop()
-        if self.view_message:
-            await self.view_message.edit(embed=self._success_embed(config), view=None)
-
-    async def finish(self, interaction: discord.Interaction) -> None:
-        config = self._build_config()
-        await self._save_config(config)
-        self.stop()
-        await interaction.response.edit_message(embed=self._success_embed(config), view=None)
 
 
 class StatusRole(commands.Cog):
@@ -302,9 +34,7 @@ class StatusRole(commands.Cog):
         if guild_id in self.cache:
             return self.cache[guild_id]
 
-        guilds = self.bot.mongo.collection("guilds")
-        doc = await guilds.find_one({"_id": guild_id}, {"statusrole": 1})
-        config = doc.get("statusrole") if doc else None
+        config = await get_statusrole_config(self.bot, guild_id)
 
         if config:
             self.cache[guild_id] = config
@@ -389,7 +119,7 @@ class StatusRole(commands.Cog):
         if not channel or not isinstance(channel, discord.TextChannel):
             return
 
-        color = discord.Color.green() if action == "added" else discord.Color.red()
+        color = SUCCESS_COLOR if action == "added" else ERROR_COLOR
         role = guild.get_role(config["role_id"])
 
         embed = discord.Embed(
@@ -446,27 +176,22 @@ class StatusRole(commands.Cog):
 
         if ctx.interaction:
             await ctx.interaction.response.send_message(embed=embed, view=view, ephemeral=True)
-            view.view_message = await ctx.interaction.original_response()
+            view.message = await ctx.interaction.original_response()
         else:
-            view.view_message = await send_msg(ctx, embed=embed, view=view, reply=True)
+            view.message = await send_msg(ctx, embed=embed, view=view, reply=True)
 
-        self.bot.loop.create_task(view._wait_for_role_message())
+        self.bot.loop.create_task(view.wait_for_role_message())
 
     @statusrole.command(name="disable")
     @require_permissions(author=["administrator"], bot=["manage_roles"])
     @hybrid_cooldown(1, 10)
     async def disable(self, ctx: commands.Context) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         if ctx.guild is None:
             return
 
-        guilds = self.bot.mongo.collection("guilds")
-        await guilds.update_one(
-            {"_id": ctx.guild.id},
-            {"$set": {"statusrole.enabled": False}},
-        )
+        await disable_statusrole(self.bot, ctx.guild.id)
         await self.update_cache(ctx.guild.id, None)
 
         embed = request_embed(ctx=ctx, title="Status Role Disabled")
@@ -477,17 +202,12 @@ class StatusRole(commands.Cog):
     @require_permissions(author=["administrator"], bot=["manage_roles"])
     @hybrid_cooldown(1, 10)
     async def reset(self, ctx: commands.Context) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         if ctx.guild is None:
             return
 
-        guilds = self.bot.mongo.collection("guilds")
-        await guilds.update_one(
-            {"_id": ctx.guild.id},
-            {"$unset": {"statusrole": ""}},
-        )
+        await reset_statusrole(self.bot, ctx.guild.id)
         await self.update_cache(ctx.guild.id, None)
 
         embed = request_embed(ctx=ctx, title="Status Role Reset")
@@ -559,8 +279,8 @@ class StatusRole(commands.Cog):
             value=f"`{status}`" if status else "*No custom status*",
             inline=False,
         )
-        embed.add_field(name="Qualifies", value="✅ Yes" if qualifies else "❌ No", inline=True)
-        embed.add_field(name="Has Role", value="✅ Yes" if has_role else "❌ No", inline=True)
+        embed.add_field(name="Qualifies", value="Yes" if qualifies else "No", inline=True)
+        embed.add_field(name="Has Role", value="Yes" if has_role else "No", inline=True)
 
         await send_msg(ctx, embed=embed, reply=True)
 

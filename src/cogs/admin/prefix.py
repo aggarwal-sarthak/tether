@@ -4,7 +4,7 @@ from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.storage.prefix import clear_guild_prefix, set_guild_prefix
-from src.core.utils.send import send_msg
+from src.core.utils.send import defer_interaction, send_msg
 
 
 class Prefix(commands.Cog):
@@ -51,13 +51,13 @@ class Prefix(commands.Cog):
         ctx: commands.Context,
         prefix: str,
     ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         if ctx.guild is None:
             return
 
         await set_guild_prefix(self.bot, ctx.guild.id, prefix)
+        self.bot.invalidate_prefix(ctx.guild.id)
 
         embed = request_embed(
             ctx=ctx,
@@ -78,13 +78,13 @@ class Prefix(commands.Cog):
     @require_permissions(author=["administrator"])
     @hybrid_cooldown(1, 10)
     async def remove(self, ctx: commands.Context) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         if ctx.guild is None:
             return
 
         await clear_guild_prefix(self.bot, ctx.guild.id)
+        self.bot.invalidate_prefix(ctx.guild.id)
 
         embed = request_embed(
             ctx=ctx,

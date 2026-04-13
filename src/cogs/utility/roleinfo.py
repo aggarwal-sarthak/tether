@@ -4,7 +4,7 @@ from discord.ext import commands
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
-from src.core.utils.send import send_msg
+from src.core.utils.send import defer_interaction, send_msg
 
 
 class RoleInfo(commands.Cog):
@@ -24,8 +24,7 @@ class RoleInfo(commands.Cog):
         ctx: commands.Context,
         role: discord.Role | None = None,
     ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         role = role or ctx.author.top_role
 

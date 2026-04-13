@@ -1,25 +1,25 @@
 from __future__ import annotations
 
-import contextlib
 from collections.abc import Sequence
 
 import discord
 from discord.ext import commands
 
+from src.constants.views import DEFAULT_TIMEOUT
 from src.core.utils.send import send_msg
+from src.core.views.base import TetherView
 
 
-class SimplePagination(discord.ui.View):
+class SimplePagination(TetherView):
     def __init__(
         self,
         *,
         pages: Sequence[discord.Embed],
-        timeout: float = 60,
+        timeout: float = DEFAULT_TIMEOUT,
     ) -> None:
         super().__init__(timeout=timeout)
         self.pages = pages
         self.index = 0
-        self.message: discord.Message | None = None
         self.author_id: int | None = None
 
         self._sync_buttons()
@@ -111,6 +111,7 @@ class SimplePagination(discord.ui.View):
         await self._update(interaction)
 
     async def on_timeout(self) -> None:
+        import contextlib
         if self.message:
             with contextlib.suppress(discord.HTTPException):
                 await self.message.edit(view=None)

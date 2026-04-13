@@ -10,14 +10,15 @@ def require_hierarchy(param: str) -> Any:
         if isinstance(ctx_or_interaction, commands.Context):
             guild = ctx_or_interaction.guild
             author = ctx_or_interaction.author
+            target = ctx_or_interaction.kwargs.get(param)
         else:
             guild = ctx_or_interaction.guild
             author = ctx_or_interaction.user
+            target = ctx_or_interaction.namespace.__dict__.get(param)
 
         if guild is None:
             raise commands.NoPrivateMessage()
 
-        target = ctx_or_interaction.kwargs.get(param)
         if not isinstance(target, discord.Member):
             return True
 

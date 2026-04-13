@@ -3,13 +3,12 @@ import datetime
 import discord
 from discord.ext import commands
 
+from src.constants.timezones import IST
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
-from src.core.utils.send import send_msg
+from src.core.utils.send import defer_interaction, send_msg
 from src.core.views.pagination import SimplePagination
-
-IST = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
 
 
 class List(commands.Cog):
@@ -71,8 +70,7 @@ class List(commands.Cog):
 
     @list_.command(name="roles")
     async def list_roles(self, ctx: commands.Context) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         data = ctx.guild.roles[::-1]
         pages = self.build_pages(
@@ -91,8 +89,7 @@ class List(commands.Cog):
         ctx: commands.Context,
         role: discord.Role | None = None,
     ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         title = f"Members in {role.name}" if role else "Members"
 
@@ -109,8 +106,7 @@ class List(commands.Cog):
         ctx: commands.Context,
         role: discord.Role | None = None,
     ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         title = f"Bots in {role.name}" if role else "Bots"
 
@@ -127,8 +123,7 @@ class List(commands.Cog):
         ctx: commands.Context,
         role: discord.Role | None = None,
     ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         title = f"Admins in {role.name}" if role else "Admins"
 
@@ -145,8 +140,7 @@ class List(commands.Cog):
         ctx: commands.Context,
         role: discord.Role | None = None,
     ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         title = f"Boosters in {role.name}" if role else "Boosters"
 
@@ -159,8 +153,7 @@ class List(commands.Cog):
 
     @list_.command(name="emojis")
     async def list_emojis(self, ctx: commands.Context) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         data = ctx.guild.emojis
 
@@ -184,8 +177,7 @@ class List(commands.Cog):
 
     @list_.command(name="text")
     async def list_text_channels(self, ctx: commands.Context) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         data = ctx.guild.text_channels
         pages = self.build_pages(
@@ -200,8 +192,7 @@ class List(commands.Cog):
 
     @list_.command(name="vc")
     async def list_voice_channels(self, ctx: commands.Context) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         data = ctx.guild.voice_channels
         pages = self.build_pages(
@@ -220,8 +211,7 @@ class List(commands.Cog):
         ctx: commands.Context,
         count: int = 10,
     ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         count = max(1, min(count, 25))
 

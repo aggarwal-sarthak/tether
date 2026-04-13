@@ -9,7 +9,8 @@ from motor.motor_asyncio import AsyncIOMotorCollection
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
-from src.core.utils.send import send_msg
+from src.core.storage.afk import get_afk_collection
+from src.core.utils.send import defer_interaction, send_msg
 from src.core.views.afk import AfkView
 
 log = logging.getLogger(__name__)
@@ -37,8 +38,7 @@ class Afk(commands.Cog):
         *,
         reason: str | None = None,
     ) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         existing = await self.afks.find_one({"user_id": ctx.author.id})
 
@@ -232,4 +232,4 @@ class Afk(commands.Cog):
 
 
 async def setup(bot: commands.Bot) -> None:
-    await bot.add_cog(Afk(bot, bot.mongo.collection("afks")))
+    await bot.add_cog(Afk(bot, get_afk_collection(bot)))

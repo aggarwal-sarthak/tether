@@ -5,13 +5,13 @@ import hmac
 import json
 import logging
 import time
-from datetime import datetime, timezone
 
 import aiohttp
 from aiohttp import web
 
 from src.config.env import VOTE_AUTH_HEADER, VOTE_AUTH_MODE, VOTE_TRACKER_SIGNATURE, WEB_PORT
 from src.constants.emojis import SYSTEM_EMOJIS
+from src.core.storage.votes import apply_webhook_vote, mark_webhook_processed
 
 log = logging.getLogger(__name__)
 
@@ -110,22 +110,10 @@ async def votetracker_webhook(request: web.Request) -> web.Response:
     log.info(f"[{SYSTEM_EMOJIS.loading}]: Webhook | {event_type} | {delivery_id} | {attempt}")
 
     bot = request.app["bot"]
-    users = bot.mongo.collection("users")
 
     if delivery_id:
-        webhooks = bot.mongo.collection("processed_webhooks")
         try:
-            result = await webhooks.update_one(
-                {"_id": delivery_id},
-                {
-                    "$setOnInsert": {
-                        "event_type": event_type,
-                        "processed_at": datetime.now(tz=timezone.utc),
-                    }
-                },
-                upsert=True,
-            )
-            if not result.upserted_id:
+            if not await mark_webhook_processed(bot, delivery_id, event_type):
                 return web.Response(status=200)
         except Exception:
             log.exception(f"[{SYSTEM_EMOJIS.failed}]: Failed: {delivery_id}")
@@ -133,7 +121,7 @@ async def votetracker_webhook(request: web.Request) -> web.Response:
     try:
         match event_type:
             case "VOTE_CREATED":
-                await _handle_vote_created(users, data, occurred_at)
+                await _handle_vote_created(bot, data, occurred_at)
 
             case "WEBHOOK_TEST":
                 log.info(f"[{SYSTEM_EMOJIS.failed}]: Test: {data.get('delivery_id')}")
@@ -150,7 +138,7 @@ async def votetracker_webhook(request: web.Request) -> web.Response:
     return web.Response(status=200)
 
 
-async def _handle_vote_created(users, data: dict, occurred_at: str | None) -> None:
+async def _handle_vote_created(bot, data: dict, occurred_at: str | None) -> None:
     if data.get("vote_type") == "WEBHOOK_TEST":
         return
 
@@ -166,25 +154,14 @@ async def _handle_vote_created(users, data: dict, occurred_at: str | None) -> No
         log.warning(f"[{SYSTEM_EMOJIS.warning}]: User: {user_id_raw}")
         return
 
-    now = datetime.now(tz=timezone.utc)
-
-    await users.update_one(
-        {"_id": user_id},
-        {
-            "$set": {
-                "last_vote_at": occurred_at or now.isoformat(),
-                "last_vote_project": project_id,
-                "last_vote_expires": expires_at,
-                "vote_streak": streak,
-            },
-            "$inc": {
-                "vote_count": 0 if is_test else 1,
-            },
-            "$setOnInsert": {
-                "first_vote_at": occurred_at or now.isoformat(),
-            },
-        },
-        upsert=True,
+    await apply_webhook_vote(
+        bot,
+        user_id=user_id,
+        occurred_at=occurred_at,
+        project_id=project_id,
+        expires_at=expires_at,
+        streak=streak,
+        is_test=is_test,
     )
 
 

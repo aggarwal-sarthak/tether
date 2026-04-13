@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw, ImageFont
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
-from src.core.utils.send import send_msg
+from src.core.utils.send import defer_interaction, send_msg
 
 CARD_WIDTH = 900
 CARD_HEIGHT = 300
@@ -120,12 +120,12 @@ class Quote(commands.Cog):
     @require_permissions()
     @hybrid_cooldown(1, 10)
     async def quote(self, ctx: commands.Context) -> None:
-        if ctx.interaction:
-            await ctx.interaction.response.defer(thinking=True, ephemeral=True)
+        await defer_interaction(ctx)
 
         ref = ctx.message.reference
         if ref is None:
-            await send_msg(ctx, content="Reply to a message to quote it.")
+            embed = request_embed(ctx=ctx, title="No Message Selected", description="Reply to a message to quote it.")
+            await send_msg(ctx, embed=embed)
             return
 
         resolved = ref.resolved
@@ -133,16 +133,19 @@ class Quote(commands.Cog):
             try:
                 resolved = await ctx.channel.fetch_message(ref.message_id)
             except discord.NotFound:
-                await send_msg(ctx, content="Could not fetch that message.")
+                embed = request_embed(ctx=ctx, title="Message Not Found", description="Could not fetch that message.")
+                await send_msg(ctx, embed=embed)
                 return
 
         if not isinstance(resolved, discord.Message):
-            await send_msg(ctx, content="Could not fetch that message.")
+            embed = request_embed(ctx=ctx, title="Message Not Found", description="Could not fetch that message.")
+            await send_msg(ctx, embed=embed)
             return
 
         text = resolved.content.strip()
         if not text:
-            await send_msg(ctx, content="That message has no text content to quote.")
+            embed = request_embed(ctx=ctx, title="No Text Content", description="That message has no text content to quote.")
+            await send_msg(ctx, embed=embed)
             return
 
         if len(text) > 300:
