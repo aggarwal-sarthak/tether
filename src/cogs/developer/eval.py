@@ -8,7 +8,7 @@ from typing import Any
 import discord
 from discord.ext import commands
 
-from src.config.env import OWNER_IDS
+from src.core.checks.owner import require_owner
 from src.core.checks.permissions import require_permissions
 from src.core.utils.send import defer_interaction, send_msg
 
@@ -26,6 +26,7 @@ class Eval(commands.Cog):
         ignore_extra=False,
     )
     @require_permissions()
+    @require_owner()
     async def eval(
         self,
         ctx: commands.Context,
@@ -33,9 +34,6 @@ class Eval(commands.Cog):
         code: str,
     ) -> None:
         await defer_interaction(ctx)
-
-        if ctx.author.id not in OWNER_IDS:
-            return
 
         env: dict[str, Any] = {
             "bot": self.bot,

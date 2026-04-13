@@ -4,6 +4,7 @@ from typing import Any, Callable, Coroutine
 
 import discord
 
+from src.constants.views import QUICK_TIMEOUT
 from src.core.views.base import TetherView
 
 
@@ -70,7 +71,7 @@ class MatchSelectorView(TetherView):
         current_match_id: str,
         on_match_select: Callable[[discord.Interaction, str], Coroutine],
     ) -> None:
-        super().__init__(timeout=30)
+        super().__init__(timeout=QUICK_TIMEOUT)
         self._all_matches = all_matches
         self._current_id = current_match_id
         self._on_match_select = on_match_select

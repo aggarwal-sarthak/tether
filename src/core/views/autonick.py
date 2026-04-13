@@ -304,8 +304,7 @@ class AutoNickBuilder(TetherView):
             )
             return
 
-        for item in self.children:
-            item.disabled = True
+        await self._disable_all()
 
         await interaction.response.edit_message(
             content=f"Autonick rule created.\nPreview: `{self.preview()}`",
@@ -323,8 +322,7 @@ class AutoNickBuilder(TetherView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
-        for item in self.children:
-            item.disabled = True
+        await self._disable_all()
 
         await interaction.response.edit_message(
             content="Autonick setup cancelled.",

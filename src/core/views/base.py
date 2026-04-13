@@ -18,6 +18,19 @@ class TetherView(discord.ui.View):
         for item in self.children:
             item.disabled = True
 
+    async def owner_check(
+        self,
+        interaction: discord.Interaction,
+        owner_id: int,
+        *,
+        message: str = "This interaction is not for you.",
+    ) -> bool:
+        """Return True if interaction.user matches owner_id, otherwise deny and return False."""
+        if interaction.user.id != owner_id:
+            await interaction.response.send_message(message, ephemeral=True)
+            return False
+        return True
+
     async def on_timeout(self) -> None:
         await self._disable_all()
         if self.message:

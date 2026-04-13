@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import asyncio
+
 import aiohttp
 
 from src.config.env import VOTE_TRACKER_API
@@ -33,7 +35,7 @@ class VoteTrackerClient:
                 if resp.status != 200:
                     return None
                 return await resp.json()
-        except aiohttp.ClientError:
+        except (aiohttp.ClientError, asyncio.TimeoutError):
             return None
 
     async def get_votes(

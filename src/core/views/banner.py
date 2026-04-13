@@ -25,18 +25,8 @@ class BannerView(TetherView):
         if not member or not member.banner:
             self.server_banner_button.disabled = True
 
-    async def interaction_check(
-        self,
-        interaction: discord.Interaction,
-    ) -> bool:
-        if interaction.user.id != self.owner_id:
-            await interaction.response.send_message(
-                "This interaction is not for you.",
-                ephemeral=True,
-            )
-            return False
-
-        return True
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        return await self.owner_check(interaction, self.owner_id)
 
     def _banner_url(self) -> str:
         if self.use_server_banner and self.member and self.member.banner:

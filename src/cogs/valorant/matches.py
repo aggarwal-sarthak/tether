@@ -10,9 +10,7 @@ from PIL import ImageFont
 
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
-from src.core.embed.factory import request_embed
-from src.core.storage.users import get_user_valorant
-from src.core.utils.riot import resolve_riot_id
+from src.core.utils.riot import resolve_valorant_account
 from src.core.utils.send import defer_interaction, send_msg
 from src.core.utils.valorant_image import (
     build_agent_icon_map,
@@ -48,24 +46,6 @@ class VMatch(commands.Cog):
             rank_map = await self.valorant_api.get_rank_map()
             self.bot._rank_icon_cache = await build_rank_icon_map(rank_map, self.valorant_api._session)
         return self.bot._rank_icon_cache
-
-    async def _resolve_account(self, ctx: commands.Context, riot: str | None) -> dict[str, Any] | None:
-        if not riot:
-            valorant = await get_user_valorant(self.bot, ctx.author.id)
-
-            if not valorant or not valorant.get("puuid"):
-                embed = request_embed(ctx=ctx, title="No Account Linked", description="Link an account using `vaccount set`.")
-                await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
-                return None
-
-            return await self.henrik.get_account_by_puuid(valorant["puuid"])
-
-        parsed = await resolve_riot_id(ctx, riot)
-        if parsed is None:
-            return None
-
-        riot_name, riot_tag = parsed
-        return await self.henrik.get_account(riot_name, riot_tag)
 
     async def _render_match(self, region: str, match_id: str) -> discord.File:
         match_details = await self.henrik.get_match_details(region, match_id)
@@ -108,11 +88,8 @@ class VMatch(commands.Cog):
     async def vmatch(self, ctx: commands.Context, riot: str | None = None) -> None:
         await defer_interaction(ctx)
 
-        account = await self._resolve_account(ctx, riot)
-
-        if not account or not account.get("data"):
-            embed = request_embed(ctx=ctx, title="Account Not Found", description="Account does not exist or profile is private.")
-            await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
+        account = await resolve_valorant_account(ctx, self.bot, riot)
+        if account is None:
             return
 
         data = account["data"]

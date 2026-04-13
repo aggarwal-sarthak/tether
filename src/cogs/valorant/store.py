@@ -78,9 +78,9 @@ class VStore(commands.Cog):
         )
 
         if ctx.interaction:
-            view._message = await ctx.interaction.original_response()
+            view.message = await ctx.interaction.original_response()
         else:
-            view._message = message
+            view.message = message
 
 
 async def setup(bot: commands.Bot) -> None:

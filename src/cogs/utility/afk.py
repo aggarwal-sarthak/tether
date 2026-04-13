@@ -4,12 +4,18 @@ import logging
 
 import discord
 from discord.ext import commands
-from motor.motor_asyncio import AsyncIOMotorCollection
 
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
-from src.core.storage.afk import get_afk_collection
+from src.core.storage.afk import (
+    append_afk_log,
+    delete_all_afk_sessions,
+    delete_local_afk_session,
+    get_afk_session,
+    get_afk_sessions_for_user,
+    get_afk_sessions_for_users,
+)
 from src.core.utils.send import defer_interaction, send_msg
 from src.core.views.afk import AfkView
 
@@ -17,13 +23,8 @@ log = logging.getLogger(__name__)
 
 
 class Afk(commands.Cog):
-    def __init__(
-        self,
-        bot: commands.Bot,
-        afk_collection: AsyncIOMotorCollection,
-    ) -> None:
+    def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
-        self.afks = afk_collection
 
     @commands.hybrid_command(
         name="afk",
@@ -40,7 +41,7 @@ class Afk(commands.Cog):
     ) -> None:
         await defer_interaction(ctx)
 
-        existing = await self.afks.find_one({"user_id": ctx.author.id})
+        existing = await get_afk_session(self.bot, ctx.author.id)
 
         if existing:
             embed = request_embed(
@@ -52,19 +53,10 @@ class Afk(commands.Cog):
                 value="You already have an active AFK session.",
                 inline=False,
             )
-
-            await send_msg(
-                ctx,
-                embed=embed,
-                ephemeral=ctx.interaction is not None,
-            )
+            await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
             return
 
-        embed = request_embed(
-            ctx=ctx,
-            title="AFK Setup",
-        )
-
+        embed = request_embed(ctx=ctx, title="AFK Setup")
         embed.add_field(
             name="Reason",
             value=reason or "No reason provided.",
@@ -72,18 +64,13 @@ class Afk(commands.Cog):
         )
 
         view = AfkView(
+            bot=self.bot,
             author_id=ctx.author.id,
             reason=reason or "AFK",
-            afk_collection=self.afks,
             guild_id=ctx.guild.id if ctx.guild else None,
         )
 
-        await send_msg(
-            ctx,
-            embed=embed,
-            view=view,
-            ephemeral=ctx.interaction is not None,
-        )
+        await send_msg(ctx, embed=embed, view=view, ephemeral=ctx.interaction is not None)
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message) -> None:
@@ -98,7 +85,7 @@ class Afk(commands.Cog):
 
     async def _handle_auto_disable(self, message: discord.Message) -> None:
         try:
-            sessions = await self.afks.find({"user_id": message.author.id}).to_list(length=None)
+            sessions = await get_afk_sessions_for_user(self.bot, message.author.id)
         except Exception:
             log.exception("Failed to query AFK sessions for user %s", message.author.id)
             return
@@ -106,15 +93,12 @@ class Afk(commands.Cog):
         if not sessions:
             return
 
-        global_session = next(
-            (s for s in sessions if s["guild_id"] is None),
-            None,
-        )
+        global_session = next((s for s in sessions if s["guild_id"] is None), None)
 
         if global_session:
             logs = global_session.get("logs", [])
             try:
-                await self.afks.delete_many({"user_id": message.author.id})
+                await delete_all_afk_sessions(self.bot, message.author.id)
             except Exception:
                 log.exception("Failed to delete global AFK session for user %s", message.author.id)
                 return
@@ -129,38 +113,25 @@ class Afk(commands.Cog):
 
             logs = local_session.get("logs", [])
             try:
-                await self.afks.delete_one(
-                    {
-                        "user_id": message.author.id,
-                        "guild_id": message.guild.id,
-                    }
-                )
+                await delete_local_afk_session(self.bot, message.author.id, message.guild.id)
             except Exception:
                 log.exception("Failed to delete local AFK session for user %s", message.author.id)
                 return
 
         ctx = await self.bot.get_context(message)
 
-        embed = request_embed(
-            ctx=ctx,
-            title="AFK Disabled",
-        )
+        embed = request_embed(ctx=ctx, title="AFK Disabled")
 
         if logs:
             lines = []
-            for log in logs[:10]:
-                link = f"https://discord.com/channels/{log['guild_id']}/{log['channel_id']}/{log['message_id']}"
-                lines.append(f"<@{log['author_id']}> in <#{log['channel_id']}>\n[Jump to message]({link})")
-
+            for entry in logs[:10]:
+                link = f"https://discord.com/channels/{entry['guild_id']}/{entry['channel_id']}/{entry['message_id']}"
+                lines.append(f"<@{entry['author_id']}> in <#{entry['channel_id']}>\n[Jump to message]({link})")
             embed.description = "\n\n".join(lines)
         else:
             embed.description = "No mentions while you were AFK."
 
-        await send_msg(
-            ctx,
-            embed=embed,
-            ephemeral=ctx.interaction is not None,
-        )
+        await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
 
     async def _handle_mentions(self, message: discord.Message) -> None:
         if not message.mentions:
@@ -169,7 +140,7 @@ class Afk(commands.Cog):
         mentioned_ids = [u.id for u in message.mentions]
 
         try:
-            sessions = await self.afks.find({"user_id": {"$in": mentioned_ids}}).to_list(length=None)
+            sessions = await get_afk_sessions_for_users(self.bot, mentioned_ids)
         except Exception:
             log.exception("Failed to query AFK sessions for mentioned users")
             return
@@ -203,17 +174,7 @@ class Afk(commands.Cog):
             }
 
             try:
-                await self.afks.update_one(
-                    {"_id": session["_id"]},
-                    {
-                        "$push": {
-                            "logs": {
-                                "$each": [log_entry],
-                                "$slice": -50,
-                            }
-                        }
-                    },
-                )
+                await append_afk_log(self.bot, session["_id"], log_entry)
             except Exception:
                 log.exception("Failed to log AFK mention for session %s", session.get("_id"))
                 continue
@@ -224,12 +185,8 @@ class Afk(commands.Cog):
                 description=f"<@{user_id}> is currently AFK: {session['reason']}",
             )
 
-            await send_msg(
-                ctx,
-                embed=embed,
-                ephemeral=ctx.interaction is not None,
-            )
+            await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
 
 
 async def setup(bot: commands.Bot) -> None:
-    await bot.add_cog(Afk(bot, get_afk_collection(bot)))
+    await bot.add_cog(Afk(bot))

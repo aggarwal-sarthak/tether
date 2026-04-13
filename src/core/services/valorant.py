@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import asyncio
+
 import aiohttp
 
 
@@ -31,7 +33,7 @@ class ValorantAPIClient:
                 if resp.status != 200:
                     return None
                 return await resp.json()
-        except aiohttp.ClientError:
+        except (aiohttp.ClientError, asyncio.TimeoutError):
             return None
 
     async def get_competitive_tiers(self) -> list[dict[str, Any]]:

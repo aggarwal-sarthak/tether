@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from contextlib import suppress
 from datetime import datetime, timezone
-from typing import Any, Optional
+from typing import Any
 
 from discord import (
     ButtonStyle,
@@ -26,16 +26,16 @@ from discord.ui import (
     Modal,
     Select,
     TextInput,
-    View,
     button,
     select,
 )
 
 from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.embed.factory import request_embed
+from src.core.views.base import TetherView
 
 
-class ChannelSelectPrompt(View):
+class ChannelSelectPrompt(TetherView):
     def __init__(self, placeholder: str, ephemeral: bool = False, max_values: int = 1) -> None:
         super().__init__()
         self.values = None
@@ -63,7 +63,7 @@ class ChannelSelectPrompt(View):
         self.stop()
 
 
-class SelectPrompt(View):
+class SelectPrompt(TetherView):
     def __init__(
         self,
         placeholder: str,
@@ -95,7 +95,7 @@ class ModalInput(Modal):
         self,
         *,
         title: str,
-        timeout: Optional[float] = None,
+        timeout: float | None = None,
         custom_id: str = "modal_input",
         ephemeral: bool = False,
     ) -> None:
@@ -347,7 +347,7 @@ class CreatorMethods:
         return None
 
 
-class EmbedCreator(View):
+class EmbedCreator(TetherView):
     def __init__(self, *, author_id: int, ctx: commands.Context, timeout: float = 300) -> None:
         super().__init__(timeout=timeout)
         self.author_id = author_id
@@ -374,10 +374,7 @@ class EmbedCreator(View):
         return embed
 
     async def interaction_check(self, interaction: Interaction) -> bool:
-        if interaction.user.id != self.author_id:
-            await interaction.response.send_message(f"{MESSAGE_EMOJIS.failed} | This builder isn't yours.", ephemeral=True)
-            return False
-        return True
+        return await self.owner_check(interaction, self.author_id, message=f"{MESSAGE_EMOJIS.failed} | This builder isn't yours.")
 
     async def update_embed(self, interaction: Interaction) -> None:
         with suppress(Exception):

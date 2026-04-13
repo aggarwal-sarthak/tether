@@ -5,6 +5,7 @@ from src.constants.emojis import MESSAGE_EMOJIS, SERVER_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
+from src.core.utils.guild import fetch_guild_owner
 from src.core.utils.send import defer_interaction, send_msg
 
 
@@ -35,16 +36,7 @@ class Serverinfo(commands.Cog):
         humans = sum(1 for m in guild.members if not m.bot)
         bots = guild.member_count - humans
 
-        owner = guild.owner
-        if owner is None:
-            try:
-                owner = await guild.fetch_member(guild.owner_id)
-            except discord.HTTPException:
-                try:
-                    owner = await self.bot.fetch_user(guild.owner_id)
-                except discord.HTTPException:
-                    owner = None
-
+        owner = await fetch_guild_owner(self.bot, guild)
         owner_name = str(owner) if owner else "Unknown"
         owner_mention = owner.mention if owner else f"<@{guild.owner_id}>"
 

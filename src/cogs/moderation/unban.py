@@ -1,3 +1,4 @@
+import discord
 from discord.ext import commands
 
 from src.core.checks.cooldown import hybrid_cooldown
@@ -31,12 +32,13 @@ class Unban(commands.Cog):
 
         try:
             await ctx.guild.unban(user, reason=reason)
-        except Exception:
-            await send_msg(
-                ctx,
-                content="This user is not banned.",
-                ephemeral=ctx.interaction is not None,
-            )
+        except discord.NotFound:
+            embed = request_embed(ctx=ctx, title="Not Banned", description=f"{user} is not banned from this server.")
+            await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
+            return
+        except discord.Forbidden:
+            embed = request_embed(ctx=ctx, title="Missing Permissions", description="I do not have permission to unban members.")
+            await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
             return
 
         embed = request_embed(

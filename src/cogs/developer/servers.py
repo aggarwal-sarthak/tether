@@ -3,7 +3,7 @@ from typing import Literal
 import discord
 from discord.ext import commands
 
-from src.config.env import OWNER_IDS
+from src.core.checks.owner import require_owner
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.utils.send import defer_interaction, send_msg
@@ -20,11 +20,9 @@ class Servers(commands.Cog):
         ignore_extra=False,
     )
     @require_permissions()
+    @require_owner()
     async def servers(self, ctx: commands.Context, sort: Literal["join"] | None = None) -> None:
         await defer_interaction(ctx)
-
-        if ctx.author.id not in OWNER_IDS:
-            return
 
         match sort:
             case "join":

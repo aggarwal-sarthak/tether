@@ -1,9 +1,10 @@
 import discord
 from discord.ext import commands
 
-from src.config.env import OWNER_IDS
+from src.core.checks.owner import require_owner
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
+from src.core.utils.guild import fetch_guild_owner
 from src.core.utils.send import defer_interaction, send_msg
 
 
@@ -17,15 +18,13 @@ class Invite(commands.Cog):
         ignore_extra=False,
     )
     @require_permissions()
+    @require_owner()
     async def invite(
         self,
         ctx: commands.Context,
         guild_id: int,
     ) -> None:
         await defer_interaction(ctx)
-
-        if ctx.author.id not in OWNER_IDS:
-            return
 
         guild = self.bot.get_guild(guild_id)
         if guild is None:
@@ -95,7 +94,7 @@ class Invite(commands.Cog):
                 return
 
         owner_id = guild.owner_id
-        owner = guild.owner
+        owner = await fetch_guild_owner(self.bot, guild)
 
         owner_value = f"{owner} . `{owner_id}`" if owner is not None else f"`{owner_id}`"
 

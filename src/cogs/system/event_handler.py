@@ -10,6 +10,7 @@ from src.constants.channels import LOG_CHANNELS
 from src.constants.colors import ERROR_COLOR, SUCCESS_COLOR
 from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.embed.factory import request_embed
+from src.core.utils.guild import fetch_guild_owner
 
 FIELD_LIMIT = 1024
 DESCRIPTION_LIMIT = 4096
@@ -159,12 +160,7 @@ class ErrorHandler(commands.Cog):
 
     @commands.Cog.listener()
     async def on_guild_join(self, guild: discord.Guild) -> None:
-        owner = guild.owner
-        if owner is None:
-            try:
-                owner = await self.bot.fetch_user(guild.owner_id)
-            except (discord.NotFound, discord.HTTPException):
-                owner = None
+        owner = await fetch_guild_owner(self.bot, guild)
 
         owner_value = f"{owner} . `{guild.owner_id}`" if owner is not None else f"`{guild.owner_id}`"
         created_at = int(guild.created_at.timestamp())
@@ -195,12 +191,7 @@ class ErrorHandler(commands.Cog):
 
     @commands.Cog.listener()
     async def on_guild_remove(self, guild: discord.Guild) -> None:
-        owner = guild.owner
-        if owner is None:
-            try:
-                owner = await self.bot.fetch_user(guild.owner_id)
-            except (discord.NotFound, discord.HTTPException):
-                owner = None
+        owner = await fetch_guild_owner(self.bot, guild)
 
         owner_value = f"{owner} . `{guild.owner_id}`" if owner is not None else f"`{guild.owner_id}`"
 

@@ -24,13 +24,7 @@ class ThreeButtonView(TetherView):
         self._cancel_label = cancel
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        if interaction.user.id != self.author_id:
-            await interaction.response.send_message(
-                "You cannot interact with this button.",
-                ephemeral=True,
-            )
-            return False
-        return True
+        return await self.owner_check(interaction, self.author_id, message="You cannot interact with this button.")
 
     @discord.ui.button(style=discord.ButtonStyle.success)
     async def primary_button(

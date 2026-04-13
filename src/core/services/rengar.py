@@ -41,6 +41,7 @@ class RengarClient:
             async with self._session.get(
                 f"{self.BASE_URL}{endpoint}",
                 params=params,
+                timeout=aiohttp.ClientTimeout(total=10),
             ) as resp:
                 if resp.status != 200:
                     return None

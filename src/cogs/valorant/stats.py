@@ -10,8 +10,7 @@ from src.core.embed.factory import request_embed
 from src.core.services.henrik import HenrikClient
 from src.core.services.rengar import RengarClient
 from src.core.services.valorant import ValorantAPIClient
-from src.core.storage.users import get_user_valorant
-from src.core.utils.riot import resolve_riot_id
+from src.core.utils.riot import resolve_valorant_account
 from src.core.utils.send import defer_interaction, send_msg
 
 
@@ -49,43 +48,8 @@ class VStats(commands.Cog):
     ) -> None:
         await defer_interaction(ctx)
 
-        if not riot:
-            valorant = await get_user_valorant(self.bot, ctx.author.id)
-            if not valorant or not valorant.get("puuid"):
-                embed = request_embed(
-                    ctx=ctx,
-                    title="No Account Linked",
-                    description="You have not linked a Valorant account. Please provide a Riot ID or use `vaccount set` to link your account.",
-                )
-                await send_msg(
-                    ctx,
-                    embed=embed,
-                    ephemeral=ctx.interaction is not None,
-                )
-                return
-
-            puuid = valorant.get("puuid")
-            account = await self.henrik.get_account_by_puuid(puuid)
-        else:
-            parsed = await resolve_riot_id(ctx, riot)
-
-            if parsed is None:
-                return
-
-            riot_name, riot_tag = parsed
-            account = await self.henrik.get_account(riot_name, riot_tag)
-
-        if account is None or account.get("data") is None:
-            embed = request_embed(
-                ctx=ctx,
-                title="Account Not Found",
-                description="The account does not exist or the profile is private.",
-            )
-            await send_msg(
-                ctx,
-                embed=embed,
-                ephemeral=ctx.interaction is not None,
-            )
+        account = await resolve_valorant_account(ctx, self.bot, riot)
+        if account is None:
             return
 
         account_data = account["data"]

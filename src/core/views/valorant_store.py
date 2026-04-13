@@ -1,14 +1,14 @@
 from __future__ import annotations
 
-import contextlib
 from datetime import datetime
 
 import discord
 from discord.ext import commands
-from discord.ui import Button, View
+from discord.ui import Button
 
 from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.embed.factory import request_embed
+from src.core.views.base import TetherView
 
 _ITEM_TYPE_LABELS: dict[str, str] = {
     "skin_level": "Weapon Skin",
@@ -152,7 +152,7 @@ def build_item_embed(
     return embed
 
 
-class BundleView(View):
+class BundleView(TetherView):
     def __init__(
         self,
         *,
@@ -168,7 +168,6 @@ class BundleView(View):
         self.author_id = author_id
         self.current_bundle: int = 0
         self.current_item: int | None = None
-        self._message: discord.Message | None = None
         self._rebuild()
 
     @property
@@ -311,17 +310,7 @@ class BundleView(View):
 
         return callback
 
-    async def on_timeout(self) -> None:
-        for item in self.children:
-            item.disabled = True
-        if self._message:
-            with contextlib.suppress(discord.HTTPException):
-                await self._message.edit(view=self)
-
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        if interaction.user.id != self.author_id:
-            await interaction.response.send_message(f"{MESSAGE_EMOJIS.failed} | This isn't your store view.", ephemeral=True)
-            return False
-        return True
+        return await self.owner_check(interaction, self.author_id, message=f"{MESSAGE_EMOJIS.failed} | This isn't your store view.")
 
 
