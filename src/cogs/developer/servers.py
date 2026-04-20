@@ -4,7 +4,6 @@ import discord
 from discord.ext import commands
 
 from src.core.checks.owner import require_owner
-from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.utils.send import defer_interaction, send_msg
 from src.core.views.pagination import SimplePagination
@@ -19,7 +18,6 @@ class Servers(commands.Cog):
         description="View all servers the bot is in",
         ignore_extra=False,
     )
-    @require_permissions()
     @require_owner()
     async def servers(self, ctx: commands.Context, sort: Literal["join"] | None = None) -> None:
         await defer_interaction(ctx)

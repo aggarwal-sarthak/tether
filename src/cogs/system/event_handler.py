@@ -9,6 +9,7 @@ from discord.ext import commands
 from src.constants.channels import LOG_CHANNELS
 from src.constants.colors import ERROR_COLOR, SUCCESS_COLOR
 from src.constants.emojis import MESSAGE_EMOJIS
+from src.core.embed.base import base_embed
 from src.core.embed.factory import request_embed
 from src.core.utils.guild import fetch_guild_owner
 
@@ -168,7 +169,7 @@ class ErrorHandler(commands.Cog):
         invite = await _get_permanent_invite(guild)
         invite_value = invite.url if invite else "No invite available"
 
-        embed = discord.Embed(
+        embed = base_embed(
             title="Joined Server",
             description=invite_value,
             color=SUCCESS_COLOR,
@@ -195,7 +196,7 @@ class ErrorHandler(commands.Cog):
 
         owner_value = f"{owner} . `{guild.owner_id}`" if owner is not None else f"`{guild.owner_id}`"
 
-        embed = discord.Embed(
+        embed = base_embed(
             title="Left Server",
             color=ERROR_COLOR,
         )

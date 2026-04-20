@@ -1,3 +1,4 @@
+from discord import Color
 from discord.ext import commands
 
 from src.core.embed.base import base_embed
@@ -8,11 +9,9 @@ def request_embed(
     *,
     title: str | None = None,
     description: str | None = None,
+    color: Color | int | None = None,
 ):
-    embed = base_embed(
-        title=title,
-        description=description,
-    )
+    embed = base_embed(title=title, description=description, color=color)
     embed.set_footer(
         text=f"Requested by {ctx.author}",
         icon_url=ctx.author.display_avatar.url,

@@ -8,8 +8,8 @@ from typing import Any
 import discord
 from discord.ext import commands, tasks
 
-from src.constants.colors import EMBED_COLOR
 from src.core.checks.cooldown import hybrid_cooldown
+from src.core.embed.base import base_embed
 from src.core.embed.factory import request_embed
 from src.core.storage.reminders import delete_reminders_by_ids, ensure_reminder_indexes, get_due_reminders, insert_reminder
 from src.core.utils.duration import parse_duration_strict as parse_duration
@@ -52,11 +52,9 @@ class Remind(commands.Cog):
                     user = await self.bot.fetch_user(reminder["user_id"])
 
             if user:
-                embed = discord.Embed(
+                embed = base_embed(
                     title="Reminder",
                     description=reminder["message"],
-                    color=EMBED_COLOR,
-                    timestamp=datetime.now(timezone.utc),
                 )
 
                 embed.add_field(

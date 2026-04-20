@@ -9,7 +9,6 @@ import discord
 from discord.ext import commands
 
 from src.core.checks.owner import require_owner
-from src.core.checks.permissions import require_permissions
 from src.core.utils.send import defer_interaction, send_msg
 
 MAX_OUTPUT = 1900
@@ -25,7 +24,6 @@ class Eval(commands.Cog):
         description="Evaluate Python code (developer only)",
         ignore_extra=False,
     )
-    @require_permissions()
     @require_owner()
     async def eval(
         self,

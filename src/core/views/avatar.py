@@ -1,8 +1,8 @@
 import discord
 
 from src.constants.cdn import CDN_SIZES
-from src.constants.colors import EMBED_COLOR
 from src.constants.views import DEFAULT_TIMEOUT
+from src.core.embed.base import base_embed
 from src.core.views.base import TetherView
 
 
@@ -36,9 +36,8 @@ class AvatarView(TetherView):
     def _embed(self) -> discord.Embed:
         kind = "Server Avatar" if self.use_server_avatar else "Global Avatar"
 
-        embed = discord.Embed(
+        embed = base_embed(
             title=f"{self.target} . {kind}",
-            color=EMBED_COLOR,
         )
         embed.set_image(url=self._avatar_url())
         return embed

@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 import discord
 
 from src.constants.views import DEFAULT_TIMEOUT
-from src.core.storage.afk import get_afk_session, insert_afk_session
+from src.core.storage.afk import get_afk_session, get_global_afk_session, get_local_afk_session, insert_afk_session
 from src.core.views.base import TetherView
 
 if TYPE_CHECKING:
@@ -71,16 +71,16 @@ class AfkView(TetherView):
             )
             return
 
-        existing_global = await get_afk_session(self.bot, self.author_id)
-        if existing_global and existing_global.get("guild_id") is None:
+        existing_global = await get_global_afk_session(self.bot, self.author_id)
+        if existing_global:
             await interaction.response.send_message(
                 "You already have a global AFK active.",
                 ephemeral=True,
             )
             return
 
-        existing_local = await get_afk_session(self.bot, self.author_id)
-        if existing_local and existing_local.get("guild_id") == self.guild_id:
+        existing_local = await get_local_afk_session(self.bot, self.author_id, self.guild_id)
+        if existing_local:
             await interaction.response.send_message(
                 "You already have a local AFK in this server.",
                 ephemeral=True,

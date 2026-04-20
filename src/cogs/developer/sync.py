@@ -1,7 +1,6 @@
 from discord.ext import commands
 
 from src.core.checks.owner import require_owner
-from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.utils.send import defer_interaction, send_msg
 
@@ -15,7 +14,6 @@ class Sync(commands.Cog):
         description="Sync application commands",
         ignore_extra=False,
     )
-    @require_permissions()
     @require_owner()
     async def sync(
         self,

@@ -1,8 +1,8 @@
 import discord
 
 from src.constants.cdn import CDN_SIZES
-from src.constants.colors import EMBED_COLOR
 from src.constants.views import DEFAULT_TIMEOUT
+from src.core.embed.base import base_embed
 from src.core.views.base import TetherView
 
 
@@ -40,9 +40,8 @@ class BannerView(TetherView):
     def _embed(self) -> discord.Embed:
         kind = "Server Banner" if self.use_server_banner else "Global Banner"
 
-        embed = discord.Embed(
+        embed = base_embed(
             title=f"{self.user} . {kind}",
-            color=EMBED_COLOR,
         )
         embed.set_image(url=self._banner_url())
         return embed

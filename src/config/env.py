@@ -32,6 +32,7 @@ GUILD_COLLECTION: str = "guilds"
 PROCESSED_WEBHOOK_COLLECTION: str = "processed_webhooks"
 REMINDER_COLLECTION: str = "reminders"
 USER_COLLECTION: str = "users"
+REDEEMABLE_COLLECTION: str = "redeemables"
 
 # Bot URLs
 INVITE_URL: str = "https://discord.com/oauth2/authorize?client_id=756052319417925633&permissions=8&redirect_uri=https%3A%2F%2Fdiscord.gg%2F5UqVvZj&integration_type=0&scope=bot+applications.commands"

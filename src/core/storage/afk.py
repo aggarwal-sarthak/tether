@@ -16,7 +16,25 @@ async def get_afk_session(
     bot: "Tether",
     user_id: int,
 ) -> dict[str, Any] | None:
+    """Return the first AFK session for user_id (any scope)."""
     return await _col(bot).find_one({"user_id": user_id})
+
+
+async def get_global_afk_session(
+    bot: "Tether",
+    user_id: int,
+) -> dict[str, Any] | None:
+    """Return the global (guild_id=None) AFK session for user_id."""
+    return await _col(bot).find_one({"user_id": user_id, "guild_id": None})
+
+
+async def get_local_afk_session(
+    bot: "Tether",
+    user_id: int,
+    guild_id: int,
+) -> dict[str, Any] | None:
+    """Return the local AFK session for user_id in a specific guild."""
+    return await _col(bot).find_one({"user_id": user_id, "guild_id": guild_id})
 
 
 async def get_afk_sessions_for_user(

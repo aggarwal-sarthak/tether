@@ -12,6 +12,7 @@ from src.constants.colors import ERROR_COLOR, SUCCESS_COLOR
 from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
+from src.core.embed.base import base_embed
 from src.core.embed.factory import request_embed
 from src.core.storage.statusrole import disable_statusrole, get_statusrole_config, reset_statusrole
 from src.core.utils.send import defer_interaction, send_msg
@@ -122,10 +123,9 @@ class StatusRole(commands.Cog):
         color = SUCCESS_COLOR if action == "added" else ERROR_COLOR
         role = guild.get_role(config["role_id"])
 
-        embed = discord.Embed(
+        embed = base_embed(
             title=f"Status Role {'Added' if action == 'added' else 'Removed'}",
             color=color,
-            timestamp=discord.utils.utcnow(),
         )
         embed.set_author(name=str(member), icon_url=member.display_avatar.url)
         embed.add_field(name="Member", value=member.mention, inline=True)
