@@ -58,6 +58,8 @@ class SimplePagination(TetherView):
             self.message = await ctx.interaction.original_response()
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if self.author_id is None:
+            return False
         return await self.owner_check(interaction, self.author_id, message="You cannot control this pagination.")
 
     async def _update(self, interaction: discord.Interaction) -> None:
@@ -106,6 +108,7 @@ class SimplePagination(TetherView):
         await self._update(interaction)
 
     async def on_timeout(self) -> None:
+        await self._disable_all()
         if self.message:
             with contextlib.suppress(discord.HTTPException):
-                await self.message.edit(view=None)
+                await self.message.edit(view=self)

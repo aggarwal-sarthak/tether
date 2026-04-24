@@ -1,6 +1,8 @@
 import datetime
 
 import discord
+
+_MAX_DT = datetime.datetime.max.replace(tzinfo=datetime.timezone.utc)
 from discord.ext import commands
 
 from src.constants.timezones import IST
@@ -39,7 +41,6 @@ class Userinfo(commands.Cog):
             return
 
         member = member or ctx.author
-        user = member._user
 
         roles = [role.mention for role in member.roles if role != member.guild.default_role]
         roles_display = ", ".join(roles) if roles else "None"
@@ -56,7 +57,7 @@ class Userinfo(commands.Cog):
         else:
             acknowledgement = "Server Member"
 
-        badges = format_user_badges(user)
+        badges = format_user_badges(member)
 
         created_at = member.created_at.astimezone(IST)
         joined_at = member.joined_at.astimezone(IST) if member.joined_at else None
@@ -82,11 +83,15 @@ class Userinfo(commands.Cog):
 
         boosting_display = discord.utils.format_dt(member.premium_since, "R") if member.premium_since else "No"
 
-        sorted_members = sorted(
-            member.guild.members,
-            key=lambda m: m.joined_at or datetime.datetime.max,
-        )
-        join_position = sorted_members.index(member) + 1 if member in sorted_members else "Unknown"
+        member_joined = member.joined_at or _MAX_DT
+        join_position = sum(
+            1 for m in member.guild.members
+            if (m.joined_at or _MAX_DT) < member_joined
+            or (
+                (m.joined_at or _MAX_DT) == member_joined
+                and m.id < member.id
+            )
+        ) + 1
 
         embed = request_embed(
             ctx=ctx,
@@ -110,13 +115,13 @@ class Userinfo(commands.Cog):
 
         embed.add_field(
             name=f"Roles ({len(roles)})",
-            value=roles_display[:1024],
+            value=roles_display[:1021] + "..." if len(roles_display) > 1024 else roles_display,
             inline=False,
         )
 
         embed.add_field(
             name="Permissions",
-            value=f"```{permissions_display[:1000]}```",
+            value=f"```{permissions_display[:1000] or 'None'}```",
             inline=False,
         )
 

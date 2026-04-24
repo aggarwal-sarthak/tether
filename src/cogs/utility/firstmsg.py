@@ -53,7 +53,7 @@ class FirstMessage(commands.Cog):
                         )
                         await send_msg(ctx, embed=embed)
                         return
-            except discord.Forbidden:
+            except (discord.Forbidden, discord.HTTPException):
                 continue
 
         embed = request_embed(

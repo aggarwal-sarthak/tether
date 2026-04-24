@@ -1,0 +1,106 @@
+from __future__ import annotations
+
+import discord
+from discord.ext import commands
+
+from src.core.embed.factory import request_embed
+from src.core.utils.send import send_msg
+
+
+async def send_moderation_embed(
+    ctx: commands.Context,
+    *,
+    title: str,
+    user: discord.Member | discord.User,
+    reason: str | None,
+) -> None:
+    embed = request_embed(ctx=ctx, title=title)
+    embed.add_field(name="User", value=f"{user} (`{user.id}`)", inline=False)
+    embed.add_field(name="Moderator", value=f"{ctx.author} (`{ctx.author.id}`)", inline=False)
+    embed.add_field(name="Reason", value=reason or "No reason provided.", inline=False)
+    await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
+
+
+async def apply_channel_permission(
+    ctx: commands.Context,
+    channels: list[discord.TextChannel],
+    *,
+    title: str,
+    success_label: str,
+    permission: str,
+    value: bool | None,
+) -> None:
+    if ctx.guild is None:
+        return
+
+    if not hasattr(discord.PermissionOverwrite(), permission):
+        raise ValueError(f"Invalid permission name: {permission!r}")
+
+    everyone = ctx.guild.default_role
+    success: list[str] = []
+    failed: list[str] = []
+
+    for channel in channels:
+        try:
+            overwrite = channel.overwrites_for(everyone)
+            setattr(overwrite, permission, value)
+            await channel.set_permissions(everyone, overwrite=overwrite)
+            success.append(channel.mention)
+        except (discord.Forbidden, discord.HTTPException):
+            failed.append(channel.mention)
+
+    embed = request_embed(ctx=ctx, title=title)
+    if success:
+        v = ", ".join(success)
+        embed.add_field(name=success_label, value=v[:1021] + "..." if len(v) > 1024 else v, inline=False)
+    if failed:
+        v = ", ".join(failed)
+        embed.add_field(name="Failed", value=v[:1021] + "..." if len(v) > 1024 else v, inline=False)
+
+    await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
+
+
+async def voice_mute_action(
+    ctx: commands.Context,
+    members: list[discord.Member],
+    mute: bool,
+    reason: str | None,
+) -> None:
+    action_label = "Muted" if mute else "Unmuted"
+    title = f"Member(s) Voice {action_label}"
+    error_msg = f"Please provide at least one member to voice {'mute' if mute else 'unmute'}."
+
+    if not members:
+        embed = request_embed(ctx=ctx, title="No Members Provided")
+        embed.add_field(name="Error", value=error_msg, inline=False)
+        await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
+        return
+
+    actioned: list[str] = []
+    skipped_voice: list[str] = []
+    skipped_perm: list[str] = []
+
+    for member in members:
+        if member.voice is None:
+            skipped_voice.append(f"{member} (`{member.id}`)")
+            continue
+        try:
+            await member.edit(mute=mute, reason=reason)
+            actioned.append(f"{member} (`{member.id}`)")
+        except (discord.Forbidden, discord.HTTPException):
+            skipped_perm.append(f"{member} (`{member.id}`)")
+
+    embed = request_embed(ctx=ctx, title=title)
+    embed.add_field(name="Moderator", value=f"{ctx.author} (`{ctx.author.id}`)", inline=False)
+    embed.add_field(name="Reason", value=reason or "No reason provided.", inline=False)
+    if actioned:
+        v = "\n".join(actioned)
+        embed.add_field(name=f"{action_label} ({len(actioned)})", value=v[:1021] + "..." if len(v) > 1024 else v, inline=False)
+    if skipped_voice:
+        v = "\n".join(skipped_voice)
+        embed.add_field(name=f"Skipped: Not in Voice ({len(skipped_voice)})", value=v[:1021] + "..." if len(v) > 1024 else v, inline=False)
+    if skipped_perm:
+        v = "\n".join(skipped_perm)
+        embed.add_field(name=f"Skipped: No Permission ({len(skipped_perm)})", value=v[:1021] + "..." if len(v) > 1024 else v, inline=False)
+
+    await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)

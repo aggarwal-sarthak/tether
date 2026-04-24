@@ -1,4 +1,7 @@
+from __future__ import annotations
+
 import asyncio
+from typing import Literal
 
 import discord
 from discord.ext import commands
@@ -57,7 +60,7 @@ class Role(commands.Cog):
         ctx: commands.Context,
         args: str,
         *,
-        mode: str,
+        mode: Literal["add", "remove"],
     ) -> None:
         if ctx.guild is None:
             return
@@ -65,6 +68,9 @@ class Role(commands.Cog):
         guild = ctx.guild
         bot_member = guild.me
         tokens = args.split()
+
+        if bot_member is None:
+            return
 
         roles = self._resolve_roles(ctx, tokens)
 
@@ -115,16 +121,16 @@ class Role(commands.Cog):
                         reason=f"By {ctx.author} ({ctx.author.id})",
                     )
                 return True
-            except discord.Forbidden:
+            except (discord.Forbidden, discord.HTTPException):
                 return False
 
         results = await asyncio.gather(
             *(apply(pair) for pair in targets),
-            return_exceptions=False,
+            return_exceptions=True,
         )
 
-        success = sum(results)
-        failed = len(results) - success
+        success = sum(1 for r in results if r is True)
+        failed = sum(1 for r in results if r is not True)
         skipped = len(members) * len(roles) - len(targets)
 
         embed = request_embed(

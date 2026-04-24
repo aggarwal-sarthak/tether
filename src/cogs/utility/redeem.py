@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import contextlib
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -21,6 +22,7 @@ from src.core.storage.redeemables import (
 )
 from src.core.storage.users import get_user_vote_balance, set_user_noprefix, spend_votes
 from src.core.utils.send import defer_interaction, send_msg
+from src.core.utils.users import get_or_fetch_user
 from src.core.views.redeem import StoreView
 
 if TYPE_CHECKING:
@@ -56,10 +58,6 @@ STORE_ITEMS: list[RedeemItem] = [
     ),
 ]
 
-REDEEM_HANDLERS: dict[str, str] = {
-    "noprefix": "noprefix",
-}
-
 
 class Redeem(commands.Cog):
     def __init__(self, bot: "Tether") -> None:
@@ -78,14 +76,18 @@ class Redeem(commands.Cog):
         if not expired:
             return
 
-        ids: list[str] = []
-
-        for doc in expired:
-            await self._revoke(doc["user_id"], doc["type"])
-            ids.append(doc["_id"])
-            await self._dm_expired(doc["user_id"], doc["type"])
-
-        await delete_redemptions_by_ids(self.bot, ids)
+        await asyncio.gather(
+            *(
+                asyncio.gather(
+                    self._revoke(doc["user_id"], doc["type"]),
+                    self._dm_expired(doc["user_id"], doc["type"]),
+                    return_exceptions=True,
+                )
+                for doc in expired
+            ),
+            return_exceptions=True,
+        )
+        await delete_redemptions_by_ids(self.bot, [doc["_id"] for doc in expired])
 
     @check_expired.before_loop
     async def before_check(self) -> None:
@@ -97,11 +99,7 @@ class Redeem(commands.Cog):
             self.bot.global_noprefix_users.discard(user_id)
 
     async def _dm_expired(self, user_id: int, redeem_type: str) -> None:
-        user = self.bot.get_user(user_id)
-        if user is None:
-            with contextlib.suppress(discord.HTTPException):
-                user = await self.bot.fetch_user(user_id)
-
+        user = await get_or_fetch_user(self.bot, user_id)
         if user is None:
             return
 
@@ -116,7 +114,7 @@ class Redeem(commands.Cog):
         with contextlib.suppress(discord.HTTPException):
             await user.send(embed=embed)
 
-    async def _apply(self, user_id: int, redeem_type: str, expires_at: datetime) -> None:
+    async def _apply(self, user_id: int, redeem_type: str) -> None:
         if redeem_type == "noprefix":
             await set_user_noprefix(self.bot, user_id, enabled=True)
             self.bot.global_noprefix_users.add(user_id)
@@ -196,7 +194,7 @@ class Redeem(commands.Cog):
 
         expires_at = datetime.now(timezone.utc) + timedelta(days=variant.days)
         await insert_redemption(self.bot, ctx.author.id, item.id, expires_at)
-        await self._apply(ctx.author.id, item.id, expires_at)
+        await self._apply(ctx.author.id, item.id)
 
         embed = request_embed(
             ctx=ctx,

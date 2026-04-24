@@ -1,4 +1,5 @@
 import datetime
+from collections import OrderedDict
 
 import discord
 from discord.ext import commands
@@ -8,11 +9,13 @@ from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.utils.send import defer_interaction, send_msg
 
+_SNIPE_MAX = 500
+
 
 class Snipe(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
-        self._snipes: dict[int, dict[str, object]] = {}
+        self._snipes: OrderedDict[int, dict[str, object]] = OrderedDict()
 
     @commands.Cog.listener()
     async def on_message_delete(self, message: discord.Message) -> None:
@@ -28,6 +31,8 @@ class Snipe(commands.Cog):
             "attachments": [a.url for a in message.attachments],
             "created_at": message.created_at,
         }
+        if len(self._snipes) > _SNIPE_MAX:
+            self._snipes.popitem(last=False)
 
     @commands.hybrid_command(
         name="snipe",
@@ -44,7 +49,7 @@ class Snipe(commands.Cog):
 
         data = self._snipes.get(ctx.channel.id)
         if data is None:
-            await send_msg(ctx, content="Nothing to snipe")
+            await send_msg(ctx, content="Nothing to snipe.")
             return
 
         created_at: datetime.datetime = data["created_at"]

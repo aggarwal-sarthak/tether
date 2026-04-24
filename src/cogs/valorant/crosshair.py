@@ -15,6 +15,9 @@ from src.core.checks.cooldown import hybrid_cooldown
 from src.core.embed.factory import request_embed
 from src.core.utils.send import defer_interaction, send_msg
 
+_INNER_DIM_KEYS: frozenset[str] = frozenset({"0t", "0l", "0v", "0o", "0a", "0g"})
+_OUTER_DIM_KEYS: frozenset[str] = frozenset({"1t", "1l", "1v", "1o", "1a", "1g"})
+
 BACKGROUNDS: list[tuple[str, str]] = [
     ("Default", "https://www.vcrdb.net/img/bgs/default.webp"),
     ("Green", "https://www.vcrdb.net/img/bgs/green.webp"),
@@ -193,25 +196,23 @@ def parse_crosshair_code(code: str) -> CrosshairSettings:
 
     s.override_firing_error = _bool("b")
 
-    inner_dim_keys = {"0t", "0l", "0v", "0o", "0a", "0g"}
     s.inner_thickness = _int("0t", 2)
     s.inner_length = _int("0l", 6)
     s.inner_vertical_length = _int_or_none("0v")
     s.inner_offset = _int("0o", 3)
     s.inner_opacity = _float("0a", 1.0)
-    s.inner_show = bool(inner_dim_keys & kv.keys()) and s.has_crosshair and s.inner_length > 0 and s.inner_thickness > 0
+    s.inner_show = bool(_INNER_DIM_KEYS & kv.keys()) and s.has_crosshair and s.inner_length > 0 and s.inner_thickness > 0
     s.inner_firing_error = "0f" not in kv
     s.inner_firing_error_multiplier = _float("0e", 0.0)
     s.inner_movement_error = "0s" not in kv
     s.inner_movement_error_multiplier = _float("0m", 1.0)
 
-    outer_dim_keys = {"1t", "1l", "1v", "1o", "1a", "1g"}
     s.outer_thickness = _int("1t", 2)
     s.outer_length = _int("1l", 2)
     s.outer_vertical_length = _int_or_none("1v")
     s.outer_offset = _int("1o", 10)
     s.outer_opacity = _float("1a", 1.0)
-    s.outer_show = bool(outer_dim_keys & kv.keys()) and s.outer_length > 0 and s.outer_thickness > 0
+    s.outer_show = bool(_OUTER_DIM_KEYS & kv.keys()) and s.has_crosshair and s.outer_length > 0 and s.outer_thickness > 0
     s.outer_firing_error = "1f" not in kv
     s.outer_firing_error_multiplier = _float("1e", 0.0)
     s.outer_movement_error = "1s" not in kv
@@ -443,13 +444,28 @@ async def _fetch_image(session: aiohttp.ClientSession, url: str) -> Image.Image:
         return Image.open(io.BytesIO(await resp.read()))
 
 
+_bg_images_cache: list[Image.Image] | None = None
+_bg_images_lock: asyncio.Lock | None = None
+
+
+async def _get_bg_images() -> list[Image.Image]:
+    global _bg_images_cache
+    assert _bg_images_lock is not None, "_bg_images_lock not initialized — call from cog_load first"
+    async with _bg_images_lock:
+        if _bg_images_cache is not None:
+            return _bg_images_cache
+        async with aiohttp.ClientSession() as session:
+            images = list(await asyncio.gather(*[_fetch_image(session, url) for _, url in BACKGROUNDS]))
+        _bg_images_cache = images
+        return _bg_images_cache
+
+
 async def build_crosshair_grid(code: str) -> tuple[io.BytesIO, CrosshairSettings]:
     settings = parse_crosshair_code(code)
 
-    async with aiohttp.ClientSession() as session:
-        bg_images = await asyncio.gather(*[_fetch_image(session, url) for _, url in BACKGROUNDS])
+    bg_images = await _get_bg_images()
 
-    cells = await asyncio.get_event_loop().run_in_executor(None, lambda: [render_crosshair_on_image(bg, settings) for bg in bg_images])
+    cells = await asyncio.get_running_loop().run_in_executor(None, lambda: [render_crosshair_on_image(bg, settings) for bg in bg_images])
 
     grid = build_grid(cells)
     buf = io.BytesIO()
@@ -461,6 +477,11 @@ async def build_crosshair_grid(code: str) -> tuple[io.BytesIO, CrosshairSettings
 class VCrosshair(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
+
+    async def cog_load(self) -> None:
+        global _bg_images_lock
+        if _bg_images_lock is None:
+            _bg_images_lock = asyncio.Lock()
 
     @commands.hybrid_command(
         name="vcrosshair",

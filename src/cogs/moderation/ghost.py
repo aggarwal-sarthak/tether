@@ -24,6 +24,7 @@ class Ghost(commands.Cog):
         ignore_extra=False,
     )
     @require_permissions(author=["manage_guild"])
+    @hybrid_cooldown(1, 15)
     async def ghost(self, ctx: commands.Context) -> None:
         embed = request_embed(
             ctx=ctx,
@@ -59,22 +60,28 @@ class Ghost(commands.Cog):
         if ctx.guild is None:
             return
 
-        threshold = datetime.now(UTC) - timedelta(days=days)
+        if days <= 0:
+            embed = request_embed(ctx=ctx, title="Invalid Input", description="Days must be a positive integer.")
+            await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
+            return
+
+        now = datetime.now(UTC)
+        threshold = now - timedelta(days=days)
         inactive: list[str] = []
 
         for channel in ctx.guild.text_channels:
             try:
-                history = [message async for message in channel.history(limit=1)]
+                last_message = None
+                async for message in channel.history(limit=1):
+                    last_message = message
             except (discord.Forbidden, discord.HTTPException):
                 continue
 
-            if not history:
+            if last_message is None:
                 inactive.append(f"{channel.mention} . never used")
                 continue
-
-            last_message = history[0]
             if last_message.created_at < threshold:
-                delta = (datetime.now(UTC) - last_message.created_at).days
+                delta = (now - last_message.created_at).days
                 inactive.append(f"{channel.mention} . last message {delta} days ago")
 
         if not inactive:
@@ -83,7 +90,7 @@ class Ghost(commands.Cog):
                 title="Ghost Channels",
                 description="No inactive channels found.",
             )
-            await send_msg(ctx, embed=embed)
+            await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
             return
 
         pages: list[discord.Embed] = []
@@ -125,7 +132,7 @@ class Ghost(commands.Cog):
                 title="Ghost Roles",
                 description="No unused roles found.",
             )
-            await send_msg(ctx, embed=embed)
+            await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
             return
 
         pages: list[discord.Embed] = []

@@ -38,10 +38,9 @@ async def send_msg(
             kwargs["file"] = file
 
         if ctx.interaction.response.is_done():
-            message = await ctx.interaction.followup.send(**kwargs)
-        else:
-            await ctx.interaction.response.send_message(**kwargs)
-            message = await ctx.interaction.original_response()
+            return await ctx.interaction.followup.send(**kwargs)
+        await ctx.interaction.response.send_message(**kwargs)
+        message = await ctx.interaction.original_response()
 
         return message
 

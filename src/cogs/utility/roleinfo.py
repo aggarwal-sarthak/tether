@@ -73,23 +73,21 @@ class RoleInfo(commands.Cog):
             inline=False,
         )
 
+        perm_str = ", ".join(perms) if perms else "None"
         embed.add_field(
             name="Permissions",
-            value=", ".join(perms) if perms else "None",
+            value=perm_str[:1021] + "..." if len(perm_str) > 1024 else perm_str,
             inline=False,
         )
 
         if role.icon:
             embed.set_thumbnail(url=role.icon.url)
 
-        message = await send_msg(
+        await send_msg(
             ctx,
             embed=embed,
             ephemeral=ctx.interaction is not None,
         )
-
-        if ctx.interaction:
-            await ctx.interaction.original_response()
 
 
 async def setup(bot: commands.Bot) -> None:

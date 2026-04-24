@@ -11,6 +11,7 @@ from discord import (
     ChannelType,
     Colour,
     Embed,
+    Forbidden,
     ForumChannel,
     HTTPException,
     Interaction,
@@ -55,11 +56,12 @@ class ChannelSelectPrompt(TetherView):
     async def callback(self, interaction: Interaction, select: ChannelSelect) -> None:
         await interaction.response.defer(ephemeral=self.ephemeral)
         if self.ephemeral:
-            await interaction.delete_original_response()
+            with suppress(HTTPException):
+                await interaction.delete_original_response()
         else:
-            with suppress(Exception):
+            with suppress(HTTPException):
                 await interaction.message.delete()
-        self.values = [interaction.guild.get_channel(i.id) for i in select.values]
+        self.values = [ch for i in select.values if interaction.guild and (ch := interaction.guild.get_channel(i.id)) is not None]
         self.stop()
 
 
@@ -82,9 +84,10 @@ class SelectPrompt(TetherView):
     async def select_callback(self, interaction: Interaction, select: Select) -> None:
         await interaction.response.defer(ephemeral=self.ephemeral)
         if self.ephemeral:
-            await interaction.delete_original_response()
+            with suppress(HTTPException):
+                await interaction.delete_original_response()
         else:
-            with suppress(Exception):
+            with suppress(HTTPException):
                 await interaction.message.delete()
         self.values = select.values
         self.stop()
@@ -103,7 +106,7 @@ class ModalInput(Modal):
         self.ephemeral = ephemeral
 
     async def on_submit(self, interaction: Interaction) -> None:
-        with suppress(Exception):
+        with suppress(HTTPException):
             await interaction.response.defer(ephemeral=self.ephemeral)
 
 
@@ -124,9 +127,6 @@ class CreatorMethods:
             "timestamp": self.toggle_timestamp,
             "content": self.edit_content,
         }
-
-    def _check_user(self, interaction: Interaction) -> bool:
-        return interaction.user.id == self.author_id
 
     async def edit_author(self, interaction: Interaction) -> None:
         modal = ModalInput(title="Edit Embed Author")
@@ -159,12 +159,12 @@ class CreatorMethods:
         await modal.wait()
         try:
             self.embed.set_author(
-                name=str(modal.children[0]),
-                icon_url=str(modal.children[1]),
-                url=str(modal.children[2]),
+                name=modal.children[0].value,
+                icon_url=modal.children[1].value,
+                url=modal.children[2].value,
             )
         except HTTPException:
-            self.embed.set_author(name=str(modal.children[0]))
+            self.embed.set_author(name=modal.children[0].value)
 
     async def edit_message(self, interaction: Interaction) -> None:
         modal = ModalInput(title="Edit Embed Message")
@@ -189,8 +189,8 @@ class CreatorMethods:
         )
         await interaction.response.send_modal(modal)
         await modal.wait()
-        self.embed.title = str(modal.children[0]) or None
-        self.embed.description = str(modal.children[1]) or None
+        self.embed.title = modal.children[0].value or None
+        self.embed.description = modal.children[1].value or None
 
     async def edit_thumbnail(self, interaction: Interaction) -> None:
         modal = ModalInput(title="Edit Embed Thumbnail")
@@ -204,7 +204,7 @@ class CreatorMethods:
         )
         await interaction.response.send_modal(modal)
         await modal.wait()
-        self.embed.set_thumbnail(url=str(modal.children[0]) or None)
+        self.embed.set_thumbnail(url=modal.children[0].value or None)
 
     async def edit_image(self, interaction: Interaction) -> None:
         modal = ModalInput(title="Edit Embed Image")
@@ -218,7 +218,7 @@ class CreatorMethods:
         )
         await interaction.response.send_modal(modal)
         await modal.wait()
-        self.embed.set_image(url=str(modal.children[0]) or None)
+        self.embed.set_image(url=modal.children[0].value or None)
 
     async def edit_footer(self, interaction: Interaction) -> None:
         modal = ModalInput(title="Edit Embed Footer")
@@ -243,11 +243,11 @@ class CreatorMethods:
         await modal.wait()
         try:
             self.embed.set_footer(
-                text=str(modal.children[0]),
-                icon_url=str(modal.children[1]),
+                text=modal.children[0].value,
+                icon_url=modal.children[1].value,
             )
         except HTTPException:
-            self.embed.set_footer(text=str(modal.children[0]))
+            self.embed.set_footer(text=modal.children[0].value)
 
     async def edit_colour(self, interaction: Interaction) -> None:
         modal = ModalInput(title="Edit Embed Colour")
@@ -261,9 +261,10 @@ class CreatorMethods:
         await interaction.response.send_modal(modal)
         await modal.wait()
         try:
-            self.embed.color = Colour.from_str(str(modal.children[0]))
-        except Exception:
-            await interaction.followup.send(f"{MESSAGE_EMOJIS.failed} | Invalid hex code. Use format `#FF0000`.", ephemeral=True)
+            self.embed.color = Colour.from_str(modal.children[0].value)
+        except ValueError:
+            with suppress(HTTPException):
+                await interaction.followup.send(f"{MESSAGE_EMOJIS.failed} | Invalid hex code. Use format `#FF0000`.", ephemeral=True)
 
     async def add_field(self, interaction: Interaction) -> None:
         if len(self.embed.fields) >= 25:
@@ -292,13 +293,12 @@ class CreatorMethods:
         )
         await interaction.response.send_modal(modal)
         await modal.wait()
-        inline = str(modal.children[2]).strip().lower() in ("yes", "y", "true")
+        inline = modal.children[2].value.strip().lower() in ("yes", "y", "true")
         self.embed.add_field(
-            name=str(modal.children[0]),
-            value=str(modal.children[1]),
+            name=modal.children[0].value,
+            value=modal.children[1].value,
             inline=inline,
         )
-        return None
 
     async def edit_content(self, interaction: Interaction) -> None:
         modal = ModalInput(title="Edit Message Content")
@@ -314,7 +314,7 @@ class CreatorMethods:
         )
         await interaction.response.send_modal(modal)
         await modal.wait()
-        self._content = str(modal.children[0]).strip() or None
+        self._content = modal.children[0].value.strip() or None
 
     async def toggle_timestamp(self, interaction: Interaction) -> None:
         if self.embed.timestamp is None:
@@ -344,7 +344,6 @@ class CreatorMethods:
         if prompt.values:
             for idx in sorted((int(v) for v in prompt.values), reverse=True):
                 self.embed.remove_field(idx)
-        return None
 
 
 class EmbedCreator(TetherView):
@@ -377,7 +376,7 @@ class EmbedCreator(TetherView):
         return await self.owner_check(interaction, self.author_id, message=f"{MESSAGE_EMOJIS.failed} | This builder isn't yours.")
 
     async def update_embed(self, interaction: Interaction) -> None:
-        with suppress(Exception):
+        with suppress(HTTPException):
             await interaction.message.edit(content=self._methods._content or None, embed=self.embed, view=self)
 
     async def on_error(self, interaction: Interaction, error: Exception, item: Item[Any]) -> None:
@@ -398,13 +397,18 @@ class EmbedCreator(TetherView):
         if prompt.values:
             ch = prompt.values[0]
             if not isinstance(ch, (StageChannel, ForumChannel, CategoryChannel)):
-                await ch.send(content=self._methods._content, embed=self.embed)
-                with suppress(Exception):
+                try:
+                    await ch.send(content=self._methods._content, embed=self.embed)
+                except (HTTPException, Forbidden):
+                    with suppress(HTTPException):
+                        await interaction.followup.send("Failed to send the embed to that channel.", ephemeral=True)
+                    return
+                with suppress(HTTPException):
                     await interaction.message.delete()
 
     @button(label="Cancel", style=ButtonStyle.red, row=1)
     async def cancel_callback(self, interaction: Interaction, button: Button) -> None:
-        with suppress(Exception):
+        with suppress(HTTPException):
             await interaction.message.delete()
         self.stop()
 

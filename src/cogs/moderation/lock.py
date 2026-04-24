@@ -1,10 +1,12 @@
+from __future__ import annotations
+
 import discord
 from discord.ext import commands
 
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
-from src.core.embed.factory import request_embed
-from src.core.utils.send import defer_interaction, send_msg
+from src.core.utils.moderation import apply_channel_permission
+from src.core.utils.send import defer_interaction
 
 
 class ChannelLock(commands.Cog):
@@ -24,54 +26,21 @@ class ChannelLock(commands.Cog):
         channels: commands.Greedy[discord.TextChannel],
     ) -> None:
         await defer_interaction(ctx)
-
         if ctx.guild is None:
             return
-
-        targets = channels or [ctx.channel]
-
-        success = []
-        failed = []
-
-        everyone = ctx.guild.default_role
-
-        for channel in targets:
-            try:
-                overwrite = channel.overwrites_for(everyone)
-                overwrite.send_messages = False
-                await channel.set_permissions(everyone, overwrite=overwrite)
-                success.append(channel.mention)
-            except discord.Forbidden:
-                failed.append(channel.mention)
-
-        embed = request_embed(
-            ctx=ctx,
-            title="Channels Locked",
-        )
-
-        if success:
-            embed.add_field(
-                name="Locked",
-                value=", ".join(success),
-                inline=False,
-            )
-
-        if failed:
-            embed.add_field(
-                name="Failed",
-                value=", ".join(failed),
-                inline=False,
-            )
-
-        await send_msg(
+        await apply_channel_permission(
             ctx,
-            embed=embed,
-            ephemeral=ctx.interaction is not None,
+            list(channels) or [ctx.channel],
+            title="Channels Locked",
+            success_label="Locked",
+            permission="send_messages",
+            value=False,
         )
 
     @commands.hybrid_command(
         name="unlock",
         description="Unlock one or more channels",
+        ignore_extra=False,
     )
     @require_permissions(author=["manage_channels"], bot=["manage_channels"])
     @hybrid_cooldown(2, 10)
@@ -81,49 +50,15 @@ class ChannelLock(commands.Cog):
         channels: commands.Greedy[discord.TextChannel],
     ) -> None:
         await defer_interaction(ctx)
-
         if ctx.guild is None:
             return
-
-        targets = channels or [ctx.channel]
-
-        success = []
-        failed = []
-
-        everyone = ctx.guild.default_role
-
-        for channel in targets:
-            try:
-                overwrite = channel.overwrites_for(everyone)
-                overwrite.send_messages = None
-                await channel.set_permissions(everyone, overwrite=overwrite)
-                success.append(channel.mention)
-            except discord.Forbidden:
-                failed.append(channel.mention)
-
-        embed = request_embed(
-            ctx=ctx,
-            title="Channels Unlocked",
-        )
-
-        if success:
-            embed.add_field(
-                name="Unlocked",
-                value=", ".join(success),
-                inline=False,
-            )
-
-        if failed:
-            embed.add_field(
-                name="Failed",
-                value=", ".join(failed),
-                inline=False,
-            )
-
-        await send_msg(
+        await apply_channel_permission(
             ctx,
-            embed=embed,
-            ephemeral=ctx.interaction is not None,
+            list(channels) or [ctx.channel],
+            title="Channels Unlocked",
+            success_label="Unlocked",
+            permission="send_messages",
+            value=None,
         )
 
 

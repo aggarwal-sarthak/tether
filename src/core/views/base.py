@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import contextlib
+from contextlib import suppress
 
 import discord
 from discord.ext import commands
@@ -34,7 +34,7 @@ class TetherView(discord.ui.View):
     async def on_timeout(self) -> None:
         await self._disable_all()
         if self.message:
-            with contextlib.suppress(discord.HTTPException):
+            with suppress(discord.HTTPException):
                 await self.message.edit(view=self)
 
     async def send(

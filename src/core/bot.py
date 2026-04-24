@@ -6,6 +6,7 @@ import logging
 from pathlib import Path
 
 import aiohttp
+import aiohttp.web
 import discord
 from discord.ext import commands
 
@@ -30,16 +31,17 @@ from src.core.services.rengar import RengarClient
 from src.core.services.valorant import ValorantAPIClient
 from src.core.services.votetracker import VoteTrackerClient
 from src.core.storage.alias import get_guild_aliases
+from src.core.utils.text import chunk_text
 from src.core.storage.commands import GuildCommandSettings
 from src.core.storage.guilds import iter_prefix_alias_documents
 from src.core.storage.prefix import get_guild_prefix
-from src.core.storage.users import load_noprefix_users
+from src.core.storage.users import ensure_user_indexes, load_noprefix_users
 from src.core.web.server import start_web_server
 
 log = logging.getLogger(__name__)
 
 
-async def resolve_prefix(bot: Tether, message: discord.Message):
+async def resolve_prefix(bot: Tether, message: discord.Message) -> list[str]:
     if not message.guild:
         return commands.when_mentioned_or(bot.default_prefix)(bot, message)
 
@@ -59,6 +61,11 @@ async def resolve_prefix(bot: Tether, message: discord.Message):
 
 
 class Tether(commands.AutoShardedBot):
+    henrik: HenrikClient
+    rengar: RengarClient
+    valorant_api: ValorantAPIClient
+    votetracker: VoteTrackerClient
+
     def __init__(self) -> None:
         intents = discord.Intents(
             guilds=True,
@@ -88,6 +95,7 @@ class Tether(commands.AutoShardedBot):
 
         self.prefix_cache: dict[int, str] = {}
         self.alias_cache: dict[int, dict[str, str]] = {}
+        self.web_app: aiohttp.web.Application | None = None
 
         super().__init__(
             command_prefix=resolve_prefix,
@@ -108,6 +116,7 @@ class Tether(commands.AutoShardedBot):
         self.votetracker = VoteTrackerClient(integration_id=VOTE_TRACKER_INTEGRATION_ID)
 
         self.add_check(guild_command_gate)
+        await ensure_user_indexes(self)
         await self.refresh_global_noprefix_users()
         await self._warm_cache()
         await self._load_cogs()
@@ -126,7 +135,7 @@ class Tether(commands.AutoShardedBot):
             if NGROK_AUTH_TOKEN:
                 ngrok.set_auth_token(NGROK_AUTH_TOKEN)
 
-            tunnel = await asyncio.get_event_loop().run_in_executor(
+            tunnel = await asyncio.get_running_loop().run_in_executor(
                 None,
                 lambda: ngrok.connect(WEB_PORT, "http"),
             )
@@ -175,6 +184,9 @@ class Tether(commands.AutoShardedBot):
             "server_count": len(self.guilds),
             "shard_count": self.shard_count,
         }
+
+        if not TOPGG_TOKEN:
+            return
 
         headers = {
             "Authorization": TOPGG_TOKEN,
@@ -236,8 +248,10 @@ class Tether(commands.AutoShardedBot):
         if message.embeds:
             parts.append(f"Embeds: `{len(message.embeds)}`")
 
-        with contextlib.suppress(discord.HTTPException):
-            await channel.send(content="\n".join(parts))
+        content = "\n".join(parts)
+        for chunk in chunk_text(content, size=2000):
+            with contextlib.suppress(discord.HTTPException):
+                await channel.send(content=chunk)
 
     async def _process_dm_commands(self, message: discord.Message) -> None:
         ctx = await self.get_context(message)
@@ -254,28 +268,37 @@ class Tether(commands.AutoShardedBot):
         await self.set_activity()
         await self.post_topgg_stats()
 
-        log.info(
-            "[%s]: Bot ready as %s%s (ID: %s)",
-            SYSTEM_EMOJIS.success,
-            self.user.name,
-            self.user.discriminator,
-            self.user.id,
-        )
+        if self.user:
+            log.info(
+                "[%s]: Bot ready as %s (ID: %s)",
+                SYSTEM_EMOJIS.success,
+                self.user.name,
+                self.user.id,
+            )
 
     async def close(self) -> None:
-        await self.henrik.close()
-        await self.rengar.close()
-        await self.valorant_api.close()
-        await self.mongo.close()
         await super().close()
+        if hasattr(self, "henrik"):
+            await self.henrik.close()
+        if hasattr(self, "rengar"):
+            await self.rengar.close()
+        if hasattr(self, "valorant_api"):
+            await self.valorant_api.close()
+        if hasattr(self, "votetracker"):
+            await self.votetracker.close()
+        if hasattr(self, "mongo"):
+            await self.mongo.close()
 
     async def on_message(self, message: discord.Message) -> None:
         if message.author.bot:
             return
 
         if message.guild is None and message.author.id not in OWNER_IDS:
-            await self._log_dm(message)
-            await self._process_dm_commands(message)
+            await asyncio.gather(
+                self._log_dm(message),
+                self._process_dm_commands(message),
+                return_exceptions=True,
+            )
             return
 
         await self._try_alias(message)
@@ -290,7 +313,7 @@ class Tether(commands.AutoShardedBot):
             prefixes = [prefixes]
 
         used_prefix = next(
-            (p for p in prefixes if message.content.startswith(p)),
+            (p for p in prefixes if p and message.content.startswith(p)),
             None,
         )
 
@@ -324,7 +347,7 @@ class Tether(commands.AutoShardedBot):
         src_root = Path(__file__).parents[1]
         cogs_root = src_root / "cogs"
 
-        for file in cogs_root.rglob("*.py"):
+        for file in sorted(cogs_root.rglob("*.py")):
             if file.name.startswith("_"):
                 continue
 
@@ -333,8 +356,7 @@ class Tether(commands.AutoShardedBot):
 
             try:
                 await self.load_extension(module)
-                cog_name = list(self.cogs.keys())[-1]
-                log.info("[%s]: %s", SYSTEM_EMOJIS.success, cog_name)
+                log.info("[%s]: %s", SYSTEM_EMOJIS.success, module)
             except commands.NoEntryPointError:
                 log.info("[%s]: %s", SYSTEM_EMOJIS.failed, module)
             except Exception:
@@ -351,13 +373,14 @@ class Tether(commands.AutoShardedBot):
         if channel is None:
             return
 
+        channel_name = getattr(ctx.channel, "name", "DM")
         with contextlib.suppress(discord.HTTPException):
             await channel.send(
                 content=(
                     "Command used\n"
                     f"User: `{ctx.author}` (`{ctx.author.id}`)\n"
                     f"Guild: `{ctx.guild.name}` (`{ctx.guild.id}`)\n"
-                    f"Channel: `{ctx.channel.name}` (`{ctx.channel.id}`)\n"
+                    f"Channel: `{channel_name}` (`{ctx.channel.id}`)\n"
                     f"Command: `{ctx.command.qualified_name}`\n"
                     f"Content: `{ctx.message.content}`"
                 ),

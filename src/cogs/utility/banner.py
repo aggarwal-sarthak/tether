@@ -31,10 +31,14 @@ class Banner(commands.Cog):
 
         member = target if isinstance(target, discord.Member) else None
 
-        if isinstance(target, discord.User):
-            user_obj = target
-        else:
-            user_obj = await self.bot.fetch_user(target.id)
+        try:
+            user_obj: discord.User | None = await self.bot.fetch_user(target.id)
+        except (discord.NotFound, discord.HTTPException):
+            user_obj = None
+
+        if user_obj is None:
+            await send_msg(ctx, content="Could not resolve user.", ephemeral=True)
+            return
 
         banner_asset: discord.Asset | None = None
 

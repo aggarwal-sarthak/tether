@@ -1,9 +1,13 @@
+from __future__ import annotations
+
+import discord
 from discord.ext import commands
 
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.hierarchy import require_hierarchy
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
+from src.core.utils.moderation import send_moderation_embed
 from src.core.utils.send import defer_interaction, send_msg
 
 
@@ -31,33 +35,18 @@ class Kick(commands.Cog):
         if ctx.guild is None:
             return
 
-        await member.kick(reason=reason)
+        try:
+            await member.kick(reason=reason)
+        except discord.Forbidden:
+            embed = request_embed(ctx=ctx, title="Missing Permissions", description="I do not have permission to kick this member.")
+            await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
+            return
+        except discord.HTTPException:
+            embed = request_embed(ctx=ctx, title="Kick Failed", description="An error occurred while kicking this member.")
+            await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
+            return
 
-        embed = request_embed(
-            ctx=ctx,
-            title="Member Kicked",
-        )
-        embed.add_field(
-            name="User",
-            value=f"{member} (`{member.id}`)",
-            inline=False,
-        )
-        embed.add_field(
-            name="Moderator",
-            value=f"{ctx.author} (`{ctx.author.id}`)",
-            inline=False,
-        )
-        embed.add_field(
-            name="Reason",
-            value=reason or "No reason provided.",
-            inline=False,
-        )
-
-        await send_msg(
-            ctx,
-            embed=embed,
-            ephemeral=ctx.interaction is not None,
-        )
+        await send_moderation_embed(ctx, title="Member Kicked", user=member, reason=reason)
 
 
 async def setup(bot: commands.Bot) -> None:

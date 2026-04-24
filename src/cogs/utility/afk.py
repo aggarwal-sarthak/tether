@@ -170,7 +170,7 @@ class Afk(commands.Cog):
                 "channel_id": message.channel.id,
                 "message_id": message.id,
                 "author_id": message.author.id,
-                "preview": message.content[:150],
+                "preview": message.content[:150] + ("..." if len(message.content) > 150 else ""),
             }
 
             try:

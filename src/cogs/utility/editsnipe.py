@@ -1,4 +1,5 @@
 import datetime
+from collections import OrderedDict
 
 import discord
 from discord.ext import commands
@@ -8,11 +9,13 @@ from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.utils.send import defer_interaction, send_msg
 
+_EDITSNIPE_MAX = 500
+
 
 class EditSnipe(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
-        self._edits: dict[int, dict[str, object]] = {}
+        self._edits: OrderedDict[int, dict[str, object]] = OrderedDict()
 
     @commands.Cog.listener()
     async def on_message_edit(self, before: discord.Message, after: discord.Message) -> None:
@@ -31,6 +34,8 @@ class EditSnipe(commands.Cog):
             "edited_at": after.edited_at or datetime.datetime.now(datetime.timezone.utc),
             "jump_url": after.jump_url,
         }
+        if len(self._edits) > _EDITSNIPE_MAX:
+            self._edits.popitem(last=False)
 
     @commands.hybrid_command(
         name="editsnipe",
@@ -60,7 +65,7 @@ class EditSnipe(commands.Cog):
         )
 
         embed.set_author(
-            name=f"{author} · {author_id}",
+            name=f"{author} . {author_id}",
             icon_url=author.display_avatar.url,
         )
 

@@ -1,7 +1,11 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
+import logging
 from typing import Iterable
+
+log = logging.getLogger(__name__)
 
 import discord
 from discord.ext import commands
@@ -63,16 +67,11 @@ class VoiceMove(commands.Cog):
 
         target_channel = ctx.author.voice.channel
 
-        moved = 0
-
-        for member in members:
-            if member.bot:
-                continue
-            try:
-                await member.move_to(target_channel)
-                moved += 1
-            except (discord.Forbidden, discord.HTTPException):
-                continue
+        results = await asyncio.gather(
+            *(member.move_to(target_channel) for member in members if not member.bot),
+            return_exceptions=True,
+        )
+        moved = sum(1 for r in results if r is None)
 
         embed = request_embed(
             ctx=ctx,
@@ -114,18 +113,36 @@ class VoiceMove(commands.Cog):
             )
             return
 
-        self._ctx[guild_id] = ctx
-
         if ctx.guild.voice_client:
             await ctx.guild.voice_client.disconnect(force=True)
 
         channel = ctx.author.voice.channel
-        await channel.connect()
+        try:
+            await channel.connect()
+        except (discord.ClientException, asyncio.TimeoutError) as exc:
+            await send_msg(
+                ctx,
+                content=f"Failed to join voice channel: {exc}",
+                ephemeral=ctx.interaction is not None,
+            )
+            return
+        except Exception as exc:
+            log.exception("Unexpected error joining voice channel: %s", exc)
+            await send_msg(
+                ctx,
+                content="An unexpected error occurred while joining the voice channel.",
+                ephemeral=ctx.interaction is not None,
+            )
+            return
 
         bot_member = ctx.guild.me
         if bot_member:
-            await bot_member.edit(mute=True, deafen=True)
+            try:
+                await bot_member.edit(mute=True, deafen=True)
+            except (discord.Forbidden, discord.HTTPException):
+                pass
 
+        self._ctx[guild_id] = ctx
         self._previous_channel[guild_id] = channel.id
         self._timeouts[guild_id] = asyncio.create_task(
             self._failsafe_timeout(guild_id),
@@ -137,6 +154,13 @@ class VoiceMove(commands.Cog):
             ephemeral=ctx.interaction is not None,
         )
 
+    def _cleanup_guild(self, guild_id: int) -> commands.Context | None:
+        self._previous_channel.pop(guild_id, None)
+        timeout_task = self._timeouts.pop(guild_id, None)
+        if timeout_task:
+            timeout_task.cancel()
+        return self._ctx.pop(guild_id, None)
+
     async def _failsafe_timeout(self, guild_id: int) -> None:
         await asyncio.sleep(FAILSAFE_TIMEOUT)
 
@@ -147,9 +171,7 @@ class VoiceMove(commands.Cog):
         if guild and guild.voice_client:
             await guild.voice_client.disconnect(force=True)
 
-        self._previous_channel.pop(guild_id, None)
-        self._ctx.pop(guild_id, None)
-        self._timeouts.pop(guild_id, None)
+        self._cleanup_guild(guild_id)
 
     @commands.Cog.listener()
     async def on_voice_state_update(
@@ -174,11 +196,7 @@ class VoiceMove(commands.Cog):
             return
 
         if after.channel is None:
-            self._previous_channel.pop(guild_id, None)
-            timeout_task = self._timeouts.pop(guild_id, None)
-            if timeout_task:
-                timeout_task.cancel()
-            self._ctx.pop(guild_id, None)
+            self._cleanup_guild(guild_id)
             return
 
         if before.channel.id == after.channel.id:
@@ -187,24 +205,13 @@ class VoiceMove(commands.Cog):
         source = before.channel
         target = after.channel
 
-        self._previous_channel.pop(guild_id, None)
+        ctx = self._cleanup_guild(guild_id)
 
-        timeout_task = self._timeouts.pop(guild_id, None)
-        if timeout_task:
-            timeout_task.cancel()
-
-        moved = 0
-
-        for user in source.members:
-            if user.bot:
-                continue
-            try:
-                await user.move_to(target)
-                moved += 1
-            except (discord.Forbidden, discord.HTTPException):
-                continue
-
-        ctx = self._ctx.pop(guild_id, None)
+        results = await asyncio.gather(
+            *(user.move_to(target) for user in source.members if not user.bot),
+            return_exceptions=True,
+        )
+        moved = sum(1 for r in results if r is None)
 
         if ctx:
             embed = request_embed(
@@ -215,10 +222,12 @@ class VoiceMove(commands.Cog):
             embed.add_field(name="To", value=target.mention, inline=True)
             embed.add_field(name="Members Moved", value=str(moved), inline=False)
 
-            await send_msg(ctx, embed=embed)
+            with contextlib.suppress(discord.HTTPException, discord.NotFound):
+                await send_msg(ctx, embed=embed)
 
         if guild.voice_client:
-            await guild.voice_client.disconnect(force=True)
+            with contextlib.suppress(discord.HTTPException):
+                await guild.voice_client.disconnect(force=True)
 
 
 async def setup(bot: commands.Bot) -> None:

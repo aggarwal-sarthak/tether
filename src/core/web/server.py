@@ -5,6 +5,7 @@ import hmac
 import json
 import logging
 import time
+from typing import TYPE_CHECKING
 
 import aiohttp
 from aiohttp import web
@@ -13,14 +14,20 @@ from src.config.env import VOTE_AUTH_HEADER, VOTE_AUTH_MODE, VOTE_TRACKER_SIGNAT
 from src.constants.emojis import SYSTEM_EMOJIS
 from src.core.storage.votes import apply_webhook_vote, mark_webhook_processed
 
+if TYPE_CHECKING:
+    from src.core.bot import Tether
+
 log = logging.getLogger(__name__)
+
+_favicon_cache: bytes | None = None
+_favicon_content_type: str = "image/png"
 
 
 def _verify_signature(request: web.Request, raw_body: bytes) -> bool:
     timestamp = request.headers.get("X-VT-Timestamp", "")
     signature = request.headers.get("X-VT-Signature", "")
 
-    if not timestamp or not signature or not VOTE_TRACKER_SIGNATURE:
+    if not timestamp or not signature or not VOTE_TRACKER_SIGNATURE or not raw_body:
         return False
 
     expected = hmac.new(
@@ -79,21 +86,30 @@ async def stats(request: web.Request) -> web.Response:
 
 
 async def favicon(request: web.Request) -> web.Response:
+    global _favicon_cache, _favicon_content_type
+
+    if _favicon_cache is not None:
+        return web.Response(body=_favicon_cache, content_type=_favicon_content_type)
+
     bot = request.app["bot"]
     if not bot.user:
         return web.Response(status=404)
+
     url = str(bot.user.display_avatar.url)
     async with aiohttp.ClientSession() as session, session.get(url) as resp:
         data = await resp.read()
         content_type = resp.headers.get("Content-Type", "image/png")
-        return web.Response(body=data, content_type=content_type)
+
+    _favicon_cache = data
+    _favicon_content_type = content_type
+    return web.Response(body=data, content_type=content_type)
 
 
 async def votetracker_webhook(request: web.Request) -> web.Response:
     raw_body = await request.read()
 
     if not _auth_ok(request, raw_body):
-        log.warning(f"[{SYSTEM_EMOJIS.failed}]: Auth Failed: {request.headers.get('X-VT-Delivery-Id', '?')}")
+        log.warning("[%s]: Auth Failed: %s", SYSTEM_EMOJIS.failed, request.headers.get("X-VT-Delivery-Id", "?"))
         return web.Response(status=401, text="Unauthorized")
 
     try:
@@ -107,7 +123,7 @@ async def votetracker_webhook(request: web.Request) -> web.Response:
     attempt = request.headers.get("X-VT-Attempt", "1")
     delivery_id = data.get("id")
 
-    log.info(f"[{SYSTEM_EMOJIS.loading}]: Webhook | {event_type} | {delivery_id} | {attempt}")
+    log.info("[%s]: Webhook | %s | %s | %s", SYSTEM_EMOJIS.loading, event_type, delivery_id, attempt)
 
     bot = request.app["bot"]
 
@@ -116,7 +132,8 @@ async def votetracker_webhook(request: web.Request) -> web.Response:
             if not await mark_webhook_processed(bot, delivery_id, event_type):
                 return web.Response(status=200)
         except Exception:
-            log.exception(f"[{SYSTEM_EMOJIS.failed}]: Failed: {delivery_id}")
+            log.exception("[%s]: Failed: %s", SYSTEM_EMOJIS.failed, delivery_id)
+            return web.Response(status=500)
 
     try:
         match event_type:
@@ -124,21 +141,21 @@ async def votetracker_webhook(request: web.Request) -> web.Response:
                 await _handle_vote_created(bot, data, occurred_at)
 
             case "WEBHOOK_TEST":
-                log.info(f"[{SYSTEM_EMOJIS.failed}]: Test: {data.get('delivery_id')}")
+                log.info("[%s]: Test: %s", SYSTEM_EMOJIS.success, data.get("delivery_id"))
 
             case "EVENT_CREATED" | "EVENT_ACTIVATED" | "EVENT_CANCELLED" | "EVENT_COMPLETED" | "EVENT_WINNERS_SELECTED":
-                log.info(f"[{SYSTEM_EMOJIS.failed}]: Unhandled event type: {event_type}")
+                log.info("[%s]: Unhandled event type: %s", SYSTEM_EMOJIS.loading, event_type)
 
             case _:
-                log.warning(f"[{SYSTEM_EMOJIS.warning}]: Unknown event_type: {event_type}")
+                log.warning("[%s]: Unknown event_type: %s", SYSTEM_EMOJIS.warning, event_type)
 
     except Exception:
-        log.exception(f"[{SYSTEM_EMOJIS.failed}]: Error | {event_type} | {delivery_id}")
+        log.exception("[%s]: Error | %s | %s", SYSTEM_EMOJIS.failed, event_type, delivery_id)
 
     return web.Response(status=200)
 
 
-async def _handle_vote_created(bot, data: dict, occurred_at: str | None) -> None:
+async def _handle_vote_created(bot: "Tether", data: dict, occurred_at: str | None) -> None:
     if data.get("vote_type") == "WEBHOOK_TEST":
         return
 
@@ -151,7 +168,7 @@ async def _handle_vote_created(bot, data: dict, occurred_at: str | None) -> None
     try:
         user_id = int(user_id_raw)
     except (TypeError, ValueError):
-        log.warning(f"[{SYSTEM_EMOJIS.warning}]: User: {user_id_raw}")
+        log.warning("[%s]: User: %s", SYSTEM_EMOJIS.warning, user_id_raw)
         return
 
     await apply_webhook_vote(
@@ -195,4 +212,4 @@ async def start_web_server(bot) -> None:
 
     bot.web_app = app
 
-    log.info(f"[{SYSTEM_EMOJIS.success}]: Web Server | {VOTE_AUTH_MODE}")
+    log.info("[%s]: Web Server | %s", SYSTEM_EMOJIS.success, VOTE_AUTH_MODE)

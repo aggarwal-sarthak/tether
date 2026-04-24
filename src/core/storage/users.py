@@ -5,11 +5,17 @@ from typing import TYPE_CHECKING, Any
 from src.config.env import USER_COLLECTION
 
 if TYPE_CHECKING:
+    from motor.motor_asyncio import AsyncIOMotorCollection
+
     from src.core.bot import Tether
 
 
-def _col(bot: "Tether"):
+def _col(bot: "Tether") -> "AsyncIOMotorCollection":
     return bot.mongo.collection(USER_COLLECTION)
+
+
+async def ensure_user_indexes(bot: "Tether") -> None:
+    await _col(bot).create_index("no_prefix", sparse=True)
 
 
 async def get_user_valorant(bot: "Tether", user_id: int) -> dict[str, Any] | None:

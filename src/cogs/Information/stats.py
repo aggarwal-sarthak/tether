@@ -3,7 +3,6 @@ import platform
 import time
 from collections import deque
 from datetime import datetime, timezone
-from typing import Optional
 
 import discord
 from discord.ext import commands
@@ -25,7 +24,7 @@ COMMAND_WINDOW_SECONDS = 60
 def shard_label(bot: commands.Bot) -> str:
     if not bot.shard_count:
         return "Not sharded"
-    return f"{bot.shard_count}/{bot.shard_count}"
+    return f"{bot.shard_count} shard{'s' if bot.shard_count != 1 else ''}"
 
 
 def shard_latency_label(bot: commands.Bot) -> str:
@@ -46,13 +45,13 @@ def guild_shard_label(ctx: commands.Context) -> str:
     return str(ctx.guild.shard_id)
 
 
-def memory_usage_mb(process: psutil.Process | None) -> Optional[float]:
+def memory_usage_mb(process: psutil.Process | None) -> float | None:
     if process is None:
         return None
     return round(process.memory_info().rss / 1024 / 1024, 2)
 
 
-def cpu_usage_percent(process: psutil.Process | None) -> Optional[float]:
+def cpu_usage_percent(process: psutil.Process | None) -> float | None:
     if process is None:
         return None
     return round(process.cpu_percent(interval=None), 2)
@@ -155,7 +154,7 @@ class Stats(commands.Cog):
 
         embed.add_field(
             name="Cache",
-            value=f"Users: `{len(self.bot.users)}`\nChannels: `{len(list(self.bot.get_all_channels()))}`",
+            value=f"Users: `{len(self.bot.users)}`\nChannels: `{sum(1 for _ in self.bot.get_all_channels())}`",
             inline=True,
         )
 

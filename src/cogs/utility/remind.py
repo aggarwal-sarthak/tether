@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import asyncio
 import contextlib
+import logging
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -8,12 +10,21 @@ from typing import Any
 import discord
 from discord.ext import commands, tasks
 
+log = logging.getLogger(__name__)
+
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.embed.base import base_embed
 from src.core.embed.factory import request_embed
 from src.core.storage.reminders import delete_reminders_by_ids, ensure_reminder_indexes, get_due_reminders, insert_reminder
 from src.core.utils.duration import parse_duration_strict as parse_duration
 from src.core.utils.send import defer_interaction, send_msg
+from src.core.utils.users import get_or_fetch_user
+
+_MAX_REMINDER_SECONDS = 2_592_000  # 30 days — matches storage TTL
+
+
+def _ensure_utc(dt: datetime) -> datetime:
+    return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
 
 
 class Remind(commands.Cog):
@@ -34,47 +45,23 @@ class Remind(commands.Cog):
         if not reminders:
             return
 
-        reminder_ids: list[str] = []
-
-        for reminder in reminders:
-            run_at = reminder["run_at"]
-            created_at = reminder["created_at"]
-
-            if run_at.tzinfo is None:
-                run_at = run_at.replace(tzinfo=timezone.utc)
-
-            if created_at.tzinfo is None:
-                created_at = created_at.replace(tzinfo=timezone.utc)
-
-            user = self.bot.get_user(reminder["user_id"])
+        async def _deliver(reminder: dict[str, Any]) -> None:
+            run_at = _ensure_utc(reminder["run_at"])
+            created_at = _ensure_utc(reminder["created_at"])
+            user = await get_or_fetch_user(self.bot, reminder["user_id"])
             if user is None:
-                with contextlib.suppress(discord.HTTPException):
-                    user = await self.bot.fetch_user(reminder["user_id"])
+                log.debug("Reminder user %s not found; deleting reminder", reminder["user_id"])
+                return
+            embed = base_embed(title="Reminder", description=reminder["message"])
+            embed.add_field(name="Scheduled For", value=f"<t:{int(run_at.timestamp())}:F>", inline=False)
+            embed.add_field(name="Created At", value=f"<t:{int(created_at.timestamp())}:F>", inline=False)
+            try:
+                await user.send(embed=embed)
+            except discord.HTTPException as exc:
+                log.debug("Failed to deliver reminder to %s: %s", reminder["user_id"], exc)
 
-            if user:
-                embed = base_embed(
-                    title="Reminder",
-                    description=reminder["message"],
-                )
-
-                embed.add_field(
-                    name="Scheduled For",
-                    value=f"<t:{int(run_at.timestamp())}:F>",
-                    inline=False,
-                )
-
-                embed.add_field(
-                    name="Created At",
-                    value=f"<t:{int(created_at.timestamp())}:F>",
-                    inline=False,
-                )
-
-                with contextlib.suppress(discord.HTTPException):
-                    await user.send(embed=embed)
-
-            reminder_ids.append(reminder["_id"])
-
-        await delete_reminders_by_ids(self.bot, reminder_ids)
+        await asyncio.gather(*(_deliver(r) for r in reminders), return_exceptions=True)
+        await delete_reminders_by_ids(self.bot, [r["_id"] for r in reminders])
 
     @check_reminders.before_loop
     async def before_check(self) -> None:
@@ -103,11 +90,16 @@ class Remind(commands.Cog):
                 title="Invalid Duration",
                 description=str(exc),
             )
-            await send_msg(
-                ctx,
-                embed=embed,
-                ephemeral=True,
+            await send_msg(ctx, embed=embed, ephemeral=True)
+            return
+
+        if delay > _MAX_REMINDER_SECONDS:
+            embed = request_embed(
+                ctx=ctx,
+                title="Duration Too Long",
+                description="Reminders cannot be set more than 30 days in advance.",
             )
+            await send_msg(ctx, embed=embed, ephemeral=True)
             return
 
         now = datetime.now(timezone.utc)

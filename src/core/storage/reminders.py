@@ -6,15 +6,23 @@ from typing import TYPE_CHECKING, Any
 from src.config.env import REMINDER_COLLECTION
 
 if TYPE_CHECKING:
+    from motor.motor_asyncio import AsyncIOMotorCollection
+
     from src.core.bot import Tether
 
 
-def _col(bot: "Tether"):
+def _col(bot: "Tether") -> "AsyncIOMotorCollection":
     return bot.mongo.collection(REMINDER_COLLECTION)
 
 
 async def ensure_reminder_indexes(bot: "Tether") -> None:
-    await _col(bot).create_index("run_at")
+    col = _col(bot)
+    # Drop legacy plain index so we can replace it with the TTL variant on same key.
+    try:
+        await col.drop_index("run_at_1")
+    except Exception:
+        pass
+    await col.create_index("run_at", expireAfterSeconds=2_592_000, name="run_at_ttl")
 
 
 async def get_due_reminders(bot: "Tether", *, limit: int = 200) -> list[dict[str, Any]]:

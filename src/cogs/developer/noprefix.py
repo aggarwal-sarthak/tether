@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from typing import Set
 
 import discord
 from discord.ext import commands
@@ -15,7 +14,7 @@ class NoPrefix(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
         if not hasattr(self.bot, "global_noprefix_users"):
-            self.bot.global_noprefix_users: Set[int] = set()
+            self.bot.global_noprefix_users: set[int] = set()
 
     async def cog_load(self) -> None:
         if hasattr(self.bot, "refresh_global_noprefix_users"):
@@ -24,11 +23,24 @@ class NoPrefix(commands.Cog):
         await self._load_cache()
 
     async def _load_cache(self) -> None:
-        self.bot.global_noprefix_users.clear()
-        self.bot.global_noprefix_users.update(await load_noprefix_users(self.bot))
+        self.bot.global_noprefix_users = set(await load_noprefix_users(self.bot))
 
     def _is_owner(self, user_id: int) -> bool:
         return user_id in OWNER_IDS
+
+    async def _deny_access(self, ctx: commands.Context) -> None:
+        embed = request_embed(
+            ctx=ctx,
+            title="Access Denied",
+            description="You are not authorized to use this command.",
+        )
+        await send_msg(ctx, embed=embed)
+
+    async def cog_check(self, ctx: commands.Context) -> bool:
+        if not self._is_owner(ctx.author.id):
+            await self._deny_access(ctx)
+            return False
+        return True
 
     @commands.hybrid_group(
         name="noprefix",
@@ -38,15 +50,6 @@ class NoPrefix(commands.Cog):
         ignore_extra=False,
     )
     async def noprefix(self, ctx: commands.Context) -> None:
-        if not self._is_owner(ctx.author.id):
-            embed = request_embed(
-                ctx=ctx,
-                title="Access Denied",
-                description="You are not authorized to use this command.",
-            )
-            await send_msg(ctx, embed=embed)
-            return
-
         embed = request_embed(
             ctx=ctx,
             title="NoPrefix Usage",
@@ -61,15 +64,6 @@ class NoPrefix(commands.Cog):
         user: discord.User,
     ) -> None:
         await defer_interaction(ctx)
-
-        if not self._is_owner(ctx.author.id):
-            embed = request_embed(
-                ctx=ctx,
-                title="Access Denied",
-                description="You are not authorized to use this command.",
-            )
-            await send_msg(ctx, embed=embed)
-            return
 
         if user.id in self.bot.global_noprefix_users:
             embed = request_embed(
@@ -97,15 +91,6 @@ class NoPrefix(commands.Cog):
         user: discord.User,
     ) -> None:
         await defer_interaction(ctx)
-
-        if not self._is_owner(ctx.author.id):
-            embed = request_embed(
-                ctx=ctx,
-                title="Access Denied",
-                description="You are not authorized to use this command.",
-            )
-            await send_msg(ctx, embed=embed)
-            return
 
         if user.id not in self.bot.global_noprefix_users:
             embed = request_embed(

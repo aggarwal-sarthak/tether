@@ -23,6 +23,14 @@ LEVELS = [0, 5, 10, 30, 60]
 ESCALATION_STEP = 1
 CALM_REQUIRED = 5
 
+EMA_ALPHA = 0.6
+EMA_BETA = 0.4
+SPAM_BURST_MULTIPLIER = 1.5
+SPAM_USER_THRESHOLD = 2
+SPAM_RATE_THRESHOLD = 10
+BURST_FAST_STEP = 2
+BURST_FAST_THRESHOLD = 20
+
 
 class Slowmode(commands.Cog):
     WINDOW_SECONDS = 10
@@ -33,19 +41,20 @@ class Slowmode(commands.Cog):
 
         self.auto_channels: set[int] = set()
 
-        self.message_history: dict[int, Deque[float]] = defaultdict(
+        self.message_history: defaultdict[int, Deque[float]] = defaultdict(
             lambda: deque(maxlen=300),
         )
-        self.user_window: dict[int, Deque[tuple[int, float]]] = defaultdict(
+        self.user_window: defaultdict[int, Deque[tuple[int, float]]] = defaultdict(
             lambda: deque(maxlen=300),
         )
 
         self.channel_levels: dict[int, int] = {}
         self.calm_cycles: dict[int, int] = {}
         self.ema_rate: dict[int, float] = {}
-        self.last_rate: dict[int, int] = {}
+        self.last_rate: dict[int, float] = {}
         self.last_adjusted: dict[int, float] = {}
 
+    async def cog_load(self) -> None:
         self.monitor.start()
 
     @commands.Cog.listener()
@@ -85,11 +94,14 @@ class Slowmode(commands.Cog):
         timestamps = self.message_history[channel_id]
         user_data = self.user_window[channel_id]
 
-        recent_times = [t for t in timestamps if now - t <= self.WINDOW_SECONDS]
+        cutoff = now - self.WINDOW_SECONDS
+        while timestamps and timestamps[0] < cutoff:
+            timestamps.popleft()
+        while user_data and user_data[0][1] < cutoff:
+            user_data.popleft()
 
-        recent_users = {user_id for user_id, t in user_data if now - t <= self.WINDOW_SECONDS}
-
-        return len(recent_times), len(recent_users)
+        recent_users = {uid for uid, _ in user_data}
+        return len(timestamps), len(recent_users)
 
     def get_target_level(self, rate: int) -> int:
         if rate > 120:
@@ -118,15 +130,15 @@ class Slowmode(commands.Cog):
             )
 
             prev_ema = self.ema_rate.get(channel_id, raw_rate)
-            ema = (0.6 * raw_rate) + (0.4 * prev_ema)
+            ema = (EMA_ALPHA * raw_rate) + (EMA_BETA * prev_ema)
             self.ema_rate[channel_id] = ema
 
             last_rate = self.last_rate.get(channel_id, raw_rate)
             burst = raw_rate - last_rate
             self.last_rate[channel_id] = raw_rate
 
-            if unique_users <= 2 and raw_rate > 10:
-                ema *= 1.5
+            if unique_users <= SPAM_USER_THRESHOLD and raw_rate > SPAM_RATE_THRESHOLD:
+                ema *= SPAM_BURST_MULTIPLIER
 
             target_level = self.get_target_level(int(ema))
             current_level = self.channel_levels.get(channel_id, 0)
@@ -138,7 +150,7 @@ class Slowmode(commands.Cog):
             new_level = current_level
 
             if target_level > current_level:
-                step = 2 if burst > 20 else ESCALATION_STEP
+                step = BURST_FAST_STEP if burst > BURST_FAST_THRESHOLD else ESCALATION_STEP
                 new_level = min(
                     current_level + step,
                     len(LEVELS) - 1,
@@ -168,7 +180,7 @@ class Slowmode(commands.Cog):
                 )
                 self.channel_levels[channel_id] = new_level
                 self.last_adjusted[channel_id] = now
-            except discord.Forbidden:
+            except (discord.Forbidden, discord.HTTPException):
                 continue
 
     @commands.hybrid_group(
@@ -207,7 +219,7 @@ class Slowmode(commands.Cog):
                 try:
                     await channel.edit(slowmode_delay=0)
                     success.append(channel.mention)
-                except discord.Forbidden:
+                except (discord.Forbidden, discord.HTTPException):
                     failed.append(channel.mention)
 
             embed = request_embed(ctx=ctx, title="Slowmode Disabled")
@@ -260,7 +272,7 @@ class Slowmode(commands.Cog):
             try:
                 await channel.edit(slowmode_delay=seconds)
                 success.append(channel.mention)
-            except discord.Forbidden:
+            except (discord.Forbidden, discord.HTTPException):
                 failed.append(channel.mention)
 
         embed = request_embed(
@@ -293,6 +305,8 @@ class Slowmode(commands.Cog):
         name="auto",
         description="Enable adaptive slowmode.",
     )
+    @require_permissions(author=["manage_channels"], bot=["manage_channels"])
+    @hybrid_cooldown(1, 10)
     async def slowmode_auto(
         self,
         ctx: commands.Context,
@@ -348,6 +362,8 @@ class Slowmode(commands.Cog):
         name="list",
         description="List adaptive slowmode channels.",
     )
+    @require_permissions(author=["manage_channels"], bot=["manage_channels"])
+    @hybrid_cooldown(1, 10)
     async def slowmode_list(
         self,
         ctx: commands.Context,
@@ -375,7 +391,16 @@ class Slowmode(commands.Cog):
             )
             return
 
-        mentions = [ctx.guild.get_channel(cid).mention for cid in channel_ids if ctx.guild.get_channel(cid)]
+        mentions = [c.mention for cid in channel_ids if (c := ctx.guild.get_channel(cid))]
+
+        if not mentions:
+            embed = request_embed(
+                ctx=ctx,
+                title="Adaptive Slowmode",
+                description="All configured channels no longer exist.",
+            )
+            await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
+            return
 
         embed = request_embed(
             ctx=ctx,

@@ -1,3 +1,6 @@
+from __future__ import annotations
+
+import asyncio
 import platform
 
 import discord
@@ -8,6 +11,7 @@ from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.utils.send import defer_interaction, send_msg
+from src.core.utils.users import get_or_fetch_user
 
 
 class About(commands.Cog):
@@ -24,17 +28,10 @@ class About(commands.Cog):
     async def about(self, ctx: commands.Context) -> None:
         await defer_interaction(ctx)
 
-        owners: list[str] = []
+        fetched = await asyncio.gather(*(get_or_fetch_user(self.bot, oid) for oid in OWNER_IDS))
+        owners = [u.mention for u in fetched if u is not None]
 
-        for owner_id in OWNER_IDS:
-            user = self.bot.get_user(owner_id)
-            if user is None:
-                try:
-                    user = await self.bot.fetch_user(owner_id)
-                except discord.NotFound:
-                    continue
-
-            owners.append(user.mention)
+        bot_user = self.bot.user
 
         embed = request_embed(
             ctx=ctx,
@@ -42,11 +39,12 @@ class About(commands.Cog):
             description="General information and identity of the bot.",
         )
 
-        embed.add_field(
-            name="Bot",
-            value=(f"Name: `{self.bot.user}`\nID: `{self.bot.user.id}`"),
-            inline=False,
-        )
+        if bot_user:
+            embed.add_field(
+                name="Bot",
+                value=f"Name: `{bot_user}`\nID: `{bot_user.id}`",
+                inline=False,
+            )
 
         embed.add_field(
             name="Owners",
@@ -66,7 +64,8 @@ class About(commands.Cog):
             inline=True,
         )
 
-        embed.set_thumbnail(url=self.bot.user.display_avatar.url)
+        if bot_user:
+            embed.set_thumbnail(url=bot_user.display_avatar.url)
 
         await send_msg(
             ctx,

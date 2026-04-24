@@ -1,15 +1,19 @@
 from __future__ import annotations
 
 import logging
+from typing import TYPE_CHECKING
 
 from src.constants.emojis import SYSTEM_EMOJIS
 from src.core.storage.votes import apply_sync_vote, mark_webhook_processed
+
+if TYPE_CHECKING:
+    from src.core.bot import Tether
 
 log = logging.getLogger(__name__)
 
 
 class VoteTrackerSync:
-    def __init__(self, bot) -> None:
+    def __init__(self, bot: "Tether") -> None:
         self.bot = bot
 
     async def sync(self) -> None:

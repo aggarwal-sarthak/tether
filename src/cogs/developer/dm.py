@@ -1,9 +1,13 @@
+from __future__ import annotations
+
 import discord
 from discord.ext import commands
 
 from src.core.checks.owner import require_owner
 from src.core.embed.factory import request_embed
 from src.core.utils.send import defer_interaction, send_msg
+from src.core.utils.text import chunk_text
+from src.core.utils.users import get_or_fetch_user
 
 
 class DirectMessage(commands.Cog):
@@ -25,36 +29,21 @@ class DirectMessage(commands.Cog):
     ) -> None:
         await defer_interaction(ctx)
 
-        try:
-            user = await self.bot.fetch_user(user_id)
-        except discord.NotFound:
-            embed = request_embed(
-                ctx=ctx,
-                title="DM Failed",
-                description="User not found",
-            )
+        user = await get_or_fetch_user(self.bot, user_id)
+        if user is None:
+            embed = request_embed(ctx=ctx, title="DM Failed", description="User not found")
             await send_msg(ctx, embed=embed)
             return
 
-        chunks = [text[i : i + 2000] for i in range(0, len(text), 2000)]
-
         try:
-            for chunk in chunks:
+            for chunk in chunk_text(text):
                 await user.send(chunk)
-        except discord.Forbidden:
-            embed = request_embed(
-                ctx=ctx,
-                title="DM Failed",
-                description="Cannot send DM to this user",
-            )
+        except (discord.Forbidden, discord.HTTPException):
+            embed = request_embed(ctx=ctx, title="DM Failed", description="Cannot send DM to this user")
             await send_msg(ctx, embed=embed)
             return
 
-        embed = request_embed(
-            ctx=ctx,
-            title="DM Sent",
-            description=f"Message sent to `{user}` (`{user.id}`)",
-        )
+        embed = request_embed(ctx=ctx, title="DM Sent", description=f"Message sent to `{user}` (`{user.id}`)")
         await send_msg(ctx, embed=embed)
 
 

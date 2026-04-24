@@ -15,14 +15,32 @@ def require_env(name: str) -> str:
 
 TOKEN: str = require_env("TOKEN")
 PREFIX: str = os.getenv("PREFIX", ";")
-OWNER_IDS: list[int] = [int(x.strip()) for x in require_env("OWNER_IDS").split(",")]
+
+
+def _parse_owner_ids(raw: str) -> list[int]:
+    result = []
+    for token in raw.split(","):
+        token = token.strip()
+        if not token:
+            continue
+        try:
+            result.append(int(token))
+        except ValueError:
+            msg = f"[ERROR]: OWNER_IDS contains non-integer value: {token!r}"
+            raise RuntimeError(msg) from None
+    if not result:
+        raise RuntimeError("[ERROR]: OWNER_IDS is empty after parsing")
+    return result
+
+
+OWNER_IDS: list[int] = _parse_owner_ids(require_env("OWNER_IDS"))
 MONGO_URI: str = require_env("MONGO_URI")
-RAPID_TOKEN: str = os.getenv("RAPID_TOKEN")
-GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY")
-HENRIK_API_KEY: str = os.getenv("HENRIK_API_KEY")
-TOPGG_TOKEN: str = os.getenv("TOPGG_TOKEN")
+RAPID_TOKEN: str | None = os.getenv("RAPID_TOKEN")
+GEMINI_API_KEY: str | None = os.getenv("GEMINI_API_KEY")
+HENRIK_API_KEY: str | None = os.getenv("HENRIK_API_KEY")
+TOPGG_TOKEN: str | None = os.getenv("TOPGG_TOKEN")
 BOT_USER_ID: int = int(require_env("BOT_USER_ID"))
-VOTE_TRACKER_API: str = os.getenv("VOTE_TRACKER_API")
+VOTE_TRACKER_API: str | None = os.getenv("VOTE_TRACKER_API")
 VOTE_TRACKER_INTEGRATION_ID: str = os.getenv("VOTE_TRACKER_INTEGRATION_ID", "")
 
 # Database collection names
@@ -50,7 +68,8 @@ DM_LOG_CHANNEL: int = int(os.getenv("DM_LOG_CHANNEL", "0"))
 # Web server config
 WEB_PORT: int = int(os.getenv("PORT", "8080"))
 VOTE_AUTH_MODE: str = os.getenv("VOTE_AUTH_MODE", "AUTH_HEADER").upper()
+if VOTE_AUTH_MODE not in {"SIGNATURE", "AUTH_HEADER"}:
+    raise RuntimeError(f"[ERROR]: Invalid VOTE_AUTH_MODE: {VOTE_AUTH_MODE!r}. Must be SIGNATURE or AUTH_HEADER")
 VOTE_TRACKER_SIGNATURE: str = os.getenv("VOTE_TRACKER_SIGNATURE", "")
 VOTE_AUTH_HEADER: str = os.getenv("VOTE_AUTH_HEADER", "")
-CORS_ORIGIN: str = os.getenv("CORS_ORIGIN", "*")
 NGROK_AUTH_TOKEN: str = os.getenv("NGROK_AUTH_TOKEN", "")

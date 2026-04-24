@@ -10,6 +10,7 @@ from PIL import ImageFont
 
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
+from src.core.embed.factory import request_embed
 from src.core.utils.riot import resolve_valorant_account
 from src.core.utils.send import defer_interaction, send_msg
 from src.core.utils.valorant_image import (
@@ -26,6 +27,8 @@ class VMatch(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
         self._font_cache: dict[int, ImageFont.FreeTypeFont] = {}
+        self._agent_icon_cache: dict[str, Any] | None = None
+        self._rank_icon_cache: dict[int, Any] | None = None
 
     @property
     def henrik(self) -> Any:
@@ -36,16 +39,16 @@ class VMatch(commands.Cog):
         return self.bot.valorant_api
 
     async def _get_icon_map(self) -> dict[str, Any]:
-        if not hasattr(self.bot, "_agent_icon_cache"):
+        if self._agent_icon_cache is None:
             agents = await self.valorant_api.get_agents()
-            self.bot._agent_icon_cache = await build_agent_icon_map(agents, self.valorant_api._session)
-        return self.bot._agent_icon_cache
+            self._agent_icon_cache = await build_agent_icon_map(agents, self.valorant_api._session)
+        return self._agent_icon_cache
 
     async def _get_rank_icon_map(self) -> dict[int, Any]:
-        if not hasattr(self.bot, "_rank_icon_cache"):
+        if self._rank_icon_cache is None:
             rank_map = await self.valorant_api.get_rank_map()
-            self.bot._rank_icon_cache = await build_rank_icon_map(rank_map, self.valorant_api._session)
-        return self.bot._rank_icon_cache
+            self._rank_icon_cache = await build_rank_icon_map(rank_map, self.valorant_api._session)
+        return self._rank_icon_cache
 
     async def _render_match(self, region: str, match_id: str) -> discord.File:
         match_details = await self.henrik.get_match_details(region, match_id)
@@ -103,7 +106,11 @@ class VMatch(commands.Cog):
             await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
             return
 
-        first_id = match_list[0]["meta"]["id"]
+        first_id = match_list[0].get("meta", {}).get("id")
+        if not first_id:
+            embed = request_embed(ctx=ctx, title="Match Not Found", description="Unable to retrieve match details.")
+            await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
+            return
 
         try:
             file = await self._render_match(region, first_id)
