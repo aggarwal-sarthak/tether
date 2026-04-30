@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from discord.ext import commands
 
 from src.core.checks.cooldown import hybrid_cooldown
@@ -37,6 +39,7 @@ class Prefix(commands.Cog):
         await send_msg(
             ctx,
             embed=embed,
+            ephemeral=ctx.interaction is not None,
         )
 
     @prefix.command(
@@ -56,6 +59,16 @@ class Prefix(commands.Cog):
         if ctx.guild is None:
             return
 
+        prefix = prefix.strip()
+        if not prefix or len(prefix) > 10:
+            embed = request_embed(
+                ctx=ctx,
+                title="Invalid Prefix",
+                description="Prefix must be 1–10 non-whitespace characters.",
+            )
+            await send_msg(ctx, embed=embed, ephemeral=True)
+            return
+
         await set_guild_prefix(self.bot, ctx.guild.id, prefix)
         self.bot.invalidate_prefix(ctx.guild.id)
 
@@ -68,6 +81,7 @@ class Prefix(commands.Cog):
         await send_msg(
             ctx,
             embed=embed,
+            ephemeral=ctx.interaction is not None,
         )
 
     @prefix.command(
@@ -95,6 +109,7 @@ class Prefix(commands.Cog):
         await send_msg(
             ctx,
             embed=embed,
+            ephemeral=ctx.interaction is not None,
         )
 
 

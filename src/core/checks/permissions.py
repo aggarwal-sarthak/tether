@@ -9,12 +9,12 @@ from discord.ext import commands
 
 _DEFAULT_AUTHOR_PERMS = {
     "send_messages": True,
-    "read_messages": True,
+    "view_channel": True,
 }
 
 _DEFAULT_BOT_PERMS = {
     "send_messages": True,
-    "read_messages": True,
+    "view_channel": True,
     "embed_links": True,
 }
 
@@ -24,9 +24,9 @@ def _normalize_permissions(perms: dict[str, bool] | Iterable[str] | None) -> dic
         return {}
     if isinstance(perms, dict):
         return {name: bool(required) for name, required in perms.items()}
-    if isinstance(perms, (list, set, tuple)):
-        return {name: True for name in perms}
-    raise TypeError("permissions must be a dict[str, bool], iterable[str], or None")
+    if isinstance(perms, str):
+        raise TypeError(f"permissions must be a list or dict, not a bare string: {perms!r}")
+    return {name: True for name in perms}
 
 
 def _merge_permissions(
@@ -56,7 +56,12 @@ async def _evaluate_permissions(
 
     member = guild.get_member(user.id)
     if member is None:
-        raise commands.MissingPermissions(list(author_required))
+        try:
+            member = await guild.fetch_member(user.id)
+        except discord.NotFound:
+            raise commands.MissingPermissions(list(author_required))
+        except discord.HTTPException:
+            raise commands.MissingPermissions(list(author_required))
 
     perms = member.guild_permissions
 
@@ -117,15 +122,20 @@ def require_permissions(
             if guild_only and interaction.guild is None:
                 raise app_commands.NoPrivateMessage()
 
-            await _evaluate_permissions(
-                bot=interaction.client,
-                guild=interaction.guild,
-                user=interaction.user,
-                author_required=author_required,
-                bot_required=bot_required,
-                allow_admin=allow_admin,
-                allow_owner=allow_owner,
-            )
+            try:
+                await _evaluate_permissions(
+                    bot=interaction.client,
+                    guild=interaction.guild,
+                    user=interaction.user,
+                    author_required=author_required,
+                    bot_required=bot_required,
+                    allow_admin=allow_admin,
+                    allow_owner=allow_owner,
+                )
+            except commands.MissingPermissions as exc:
+                raise app_commands.MissingPermissions(exc.missing_permissions) from exc
+            except commands.BotMissingPermissions as exc:
+                raise app_commands.BotMissingPermissions(exc.missing_permissions) from exc
             return True
 
         wrapped = commands.check(prefix_predicate)(func)

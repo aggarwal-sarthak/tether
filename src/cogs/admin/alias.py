@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from discord.ext import commands
 
 from src.core.checks.cooldown import hybrid_cooldown
@@ -6,12 +8,16 @@ from src.core.embed.factory import request_embed
 from src.core.storage.alias import get_guild_aliases, remove_guild_alias, set_guild_alias
 from src.core.utils.send import defer_interaction, send_msg
 
+_MAX_ALIAS_NAME = 32
+_MAX_ALIAS_TARGET = 200
+
 
 class Alias(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
 
     @commands.hybrid_group(
+        name="alias",
         invoke_without_command=True,
         cooldown_after_parsing=True,
         ignore_extra=False,
@@ -23,7 +29,7 @@ class Alias(commands.Cog):
             title="Alias Commands",
             description=("`alias add <name> <command>`\n`alias remove <name>`\n`alias list`"),
         )
-        await send_msg(ctx, embed=embed)
+        await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
 
     @alias.command(name="add")
     @require_permissions(author=["manage_guild"])
@@ -42,23 +48,62 @@ class Alias(commands.Cog):
 
         name = name.lower()
 
+        if " " in name:
+            embed = request_embed(
+                ctx=ctx,
+                title="Alias Creation Failed",
+                description="Alias name cannot contain spaces.",
+            )
+            await send_msg(ctx, embed=embed, ephemeral=True)
+            return
+
+        if len(name) > _MAX_ALIAS_NAME:
+            embed = request_embed(
+                ctx=ctx,
+                title="Alias Creation Failed",
+                description=f"Alias name must be {_MAX_ALIAS_NAME} characters or fewer.",
+            )
+            await send_msg(ctx, embed=embed, ephemeral=True)
+            return
+
+        target = target.strip()
+        target_parts = target.split()
+
+        if not target_parts:
+            embed = request_embed(
+                ctx=ctx,
+                title="Alias Creation Failed",
+                description="Alias target cannot be empty.",
+            )
+            await send_msg(ctx, embed=embed, ephemeral=True)
+            return
+
+        if len(target) > _MAX_ALIAS_TARGET:
+            embed = request_embed(
+                ctx=ctx,
+                title="Alias Creation Failed",
+                description=f"Alias target must be {_MAX_ALIAS_TARGET} characters or fewer.",
+            )
+            await send_msg(ctx, embed=embed, ephemeral=True)
+            return
+
         if ctx.bot.get_command(name):
             embed = request_embed(
                 ctx=ctx,
                 title="Alias Creation Failed",
                 description=f"`{name}` conflicts with an existing command.",
             )
-            await send_msg(ctx, embed=embed)
+            await send_msg(ctx, embed=embed, ephemeral=True)
             return
 
-        base_command = target.split()[0]
+        base_command = target_parts[0]
         if ctx.bot.get_command(base_command) is None:
             embed = request_embed(
                 ctx=ctx,
                 title="Invalid Target Command",
                 description=f"`{base_command}` does not exist.",
             )
-            await send_msg(ctx, embed=embed)
+            await send_msg(ctx, embed=embed, ephemeral=True)
             return
 
         await set_guild_alias(self.bot, ctx.guild.id, name, target)
@@ -69,7 +114,7 @@ class Alias(commands.Cog):
             title="Alias Added",
             description=f"`{name}` → `{target}`",
         )
-        await send_msg(ctx, embed=embed)
+        await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
 
     @alias.command(name="remove")
     @require_permissions(author=["manage_guild"])
@@ -93,7 +138,7 @@ class Alias(commands.Cog):
                 title="Alias Not Found",
                 description=f"No alias named `{name}` exists.",
             )
-            await send_msg(ctx, embed=embed)
+            await send_msg(ctx, embed=embed, ephemeral=True)
             return
 
         self.bot.invalidate_aliases(ctx.guild.id)
@@ -103,7 +148,7 @@ class Alias(commands.Cog):
             title="Alias Removed",
             description=f"`{name}`",
         )
-        await send_msg(ctx, embed=embed)
+        await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
 
     @alias.command(name="list")
     @require_permissions(author=["manage_guild"])
@@ -122,16 +167,19 @@ class Alias(commands.Cog):
                 title="No Aliases Configured",
                 description="This server has no custom aliases.",
             )
-            await send_msg(ctx, embed=embed)
+            await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
             return
 
         lines = "\n".join(f"`{k}` → `{v}`" for k, v in aliases.items())
+        if len(lines) > 4096:
+            cutoff = lines.rfind("\n", 0, 4092)
+            lines = lines[:cutoff if cutoff > 0 else 4092] + "\n..."
         embed = request_embed(
             ctx=ctx,
             title="Configured Aliases",
             description=lines,
         )
-        await send_msg(ctx, embed=embed)
+        await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
 
 
 async def setup(bot: commands.Bot) -> None:

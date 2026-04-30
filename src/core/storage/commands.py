@@ -1,12 +1,23 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from motor.motor_asyncio import AsyncIOMotorCollection
+
+
 class GuildCommandSettings:
-    def __init__(self, collection) -> None:
+    def __init__(self, collection: AsyncIOMotorCollection) -> None:
         self._col = collection
 
     async def is_enabled(self, guild_id: int | None, command: str) -> bool:
         if guild_id is None:
             return True
 
-        doc = await self._col.find_one({"_id": guild_id})
+        doc = await self._col.find_one(
+            {"_id": guild_id},
+            {"disabled_commands": 1, "_id": 0},
+        )
         if doc is None:
             return True
 
@@ -23,5 +34,4 @@ class GuildCommandSettings:
         await self._col.update_one(
             {"_id": guild_id},
             {"$pull": {"disabled_commands": command}},
-            upsert=True,
         )

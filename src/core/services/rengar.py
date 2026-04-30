@@ -1,9 +1,15 @@
 from __future__ import annotations
 
 import asyncio
+import time
+from collections import OrderedDict
 from typing import Any, TypedDict
+from urllib.parse import quote
 
 import aiohttp
+
+_CACHE_TTL = 300.0
+_CACHE_MAX = 500
 
 
 class RengarStats(TypedDict):
@@ -23,11 +29,11 @@ class RengarClient:
     def __init__(self) -> None:
         self._session = aiohttp.ClientSession(
             connector=aiohttp.TCPConnector(
-                limit=100,
+                limit=20,
                 ttl_dns_cache=300,
             ),
         )
-        self._stats_cache: dict[str, RengarStats] = {}
+        self._stats_cache: OrderedDict[str, tuple[RengarStats, float]] = OrderedDict()
 
     async def close(self) -> None:
         await self._session.close()
@@ -49,17 +55,38 @@ class RengarClient:
         except (aiohttp.ClientError, asyncio.TimeoutError):
             return None
 
+    def _cache_get(self, key: str) -> RengarStats | None:
+        entry = self._stats_cache.get(key)
+        if entry is None:
+            return None
+        stats, ts = entry
+        if time.monotonic() - ts > _CACHE_TTL:
+            del self._stats_cache[key]
+            return None
+        self._stats_cache.move_to_end(key)
+        return stats
+
+    def _cache_set(self, key: str, stats: RengarStats) -> None:
+        if key in self._stats_cache:
+            self._stats_cache.move_to_end(key)
+            self._stats_cache[key] = (stats, time.monotonic())
+            return
+        if len(self._stats_cache) >= _CACHE_MAX:
+            self._stats_cache.popitem(last=False)
+        self._stats_cache[key] = (stats, time.monotonic())
+
     async def get_stats(
         self,
         name: str,
         tag: str,
     ) -> RengarStats | None:
-        cache_key = f"{name}:{tag}"
-        if cache_key in self._stats_cache:
-            return self._stats_cache[cache_key]
+        cache_key = f"{name}\x00{tag}"
+        cached = self._cache_get(cache_key)
+        if cached is not None:
+            return cached
 
-        response = await self._get(f"/stats/{name}/{tag}")
-        if not response:
+        response = await self._get(f"/stats/{quote(name, safe='')}/{quote(tag, safe='')}")
+        if not isinstance(response, dict):
             return None
 
         try:
@@ -68,10 +95,10 @@ class RengarClient:
             deaths = int(response.get("deaths", 0))
             assists = int(response.get("assists", 0))
             kd = float(response.get("kd", 0.0))
-            acs = int(response.get("acs", 0))
-            adr = int(response.get("adr", 0))
+            acs = int(float(response.get("acs", 0)))
+            adr = int(float(response.get("adr", 0)))
             hs = float(response.get("hs", 0.0))
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, AttributeError):
             return None
 
         stats: RengarStats = {
@@ -85,5 +112,5 @@ class RengarClient:
             "hs": round(hs, 2),
         }
 
-        self._stats_cache[cache_key] = stats
+        self._cache_set(cache_key, stats)
         return stats

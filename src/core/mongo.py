@@ -1,4 +1,4 @@
-from motor.motor_asyncio import AsyncIOMotorClient
+from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorCollection
 from pymongo.read_preferences import ReadPreference
 from pymongo.write_concern import WriteConcern
 
@@ -14,6 +14,8 @@ class Mongo:
             uuidRepresentation="standard",
             maxPoolSize=100,
             minPoolSize=10,
+            serverSelectionTimeoutMS=5000,
+            connectTimeoutMS=5000,
         )
 
         self.db = self._client.get_database(
@@ -22,7 +24,7 @@ class Mongo:
             write_concern=WriteConcern(w="majority"),
         )
 
-    def collection(self, name: str):
+    def collection(self, name: str) -> AsyncIOMotorCollection:
         return self.db.get_collection(name)
 
     async def close(self) -> None:

@@ -36,6 +36,7 @@ from src.core.storage.commands import GuildCommandSettings
 from src.core.storage.guilds import iter_prefix_alias_documents
 from src.core.storage.prefix import get_guild_prefix
 from src.core.storage.users import ensure_user_indexes, load_noprefix_users
+from src.core.views.updatelog import maybe_send_updatelog_notification
 from src.core.web.server import start_web_server
 
 log = logging.getLogger(__name__)
@@ -114,6 +115,7 @@ class Tether(commands.AutoShardedBot):
         self.rengar = RengarClient()
         self.valorant_api = ValorantAPIClient()
         self.votetracker = VoteTrackerClient(integration_id=VOTE_TRACKER_INTEGRATION_ID)
+        self._topgg_session = aiohttp.ClientSession()
 
         self.add_check(guild_command_gate)
         await ensure_user_indexes(self)
@@ -172,6 +174,9 @@ class Tether(commands.AutoShardedBot):
         self.alias_cache.pop(guild_id, None)
 
     async def post_topgg_stats(self) -> None:
+        if not TOPGG_TOKEN:
+            return
+
         if not self.user:
             return
 
@@ -185,16 +190,13 @@ class Tether(commands.AutoShardedBot):
             "shard_count": self.shard_count,
         }
 
-        if not TOPGG_TOKEN:
-            return
-
         headers = {
             "Authorization": TOPGG_TOKEN,
             "Content-Type": "application/json",
         }
 
         try:
-            async with aiohttp.ClientSession() as session, session.post(url, json=payload, headers=headers) as resp:
+            async with self._topgg_session.post(url, json=payload, headers=headers) as resp:
                 if resp.status != 200:
                     log.error("[%s]: Top.gg post failed: %s", SYSTEM_EMOJIS.failed, await resp.text())
                 else:
@@ -225,7 +227,7 @@ class Tether(commands.AutoShardedBot):
 
     async def _log_dm(self, message: discord.Message) -> None:
         channel = self.get_channel(LOG_CHANNELS.DM_LOGS)
-        if channel is None:
+        if not isinstance(channel, discord.abc.Messageable):
             return
 
         parts = [
@@ -286,6 +288,8 @@ class Tether(commands.AutoShardedBot):
             await self.valorant_api.close()
         if hasattr(self, "votetracker"):
             await self.votetracker.close()
+        if hasattr(self, "_topgg_session"):
+            await self._topgg_session.close()
         if hasattr(self, "mongo"):
             await self.mongo.close()
 
@@ -304,9 +308,9 @@ class Tether(commands.AutoShardedBot):
         await self._try_alias(message)
         await self.process_commands(message)
 
-    async def _try_alias(self, message: discord.Message) -> bool:
+    async def _try_alias(self, message: discord.Message) -> None:
         if message.guild is None:
-            return False
+            return
 
         prefixes = await self.get_prefix(message)
         if isinstance(prefixes, str):
@@ -318,11 +322,11 @@ class Tether(commands.AutoShardedBot):
         )
 
         if used_prefix is None:
-            return False
+            return
 
         content = message.content[len(used_prefix) :].strip()
         if not content:
-            return False
+            return
 
         invoked, *rest = content.split(maxsplit=1)
 
@@ -334,14 +338,13 @@ class Tether(commands.AutoShardedBot):
 
         target = self.alias_cache[guild_id].get(invoked.lower())
         if not target:
-            return False
+            return
 
         new_content = f"{used_prefix}{target}"
         if rest:
             new_content = f"{new_content} {rest[0]}"
 
         message.content = new_content
-        return True
 
     async def _load_cogs(self) -> None:
         src_root = Path(__file__).parents[1]
@@ -370,10 +373,11 @@ class Tether(commands.AutoShardedBot):
             return
 
         channel = self.get_channel(LOG_CHANNELS.BOT_LOGS)
-        if channel is None:
+        if not isinstance(channel, discord.abc.Messageable):
             return
 
         channel_name = getattr(ctx.channel, "name", "DM")
+        raw_content = ctx.message.content[:500].replace("`", "ˋ")
         with contextlib.suppress(discord.HTTPException):
             await channel.send(
                 content=(
@@ -382,6 +386,28 @@ class Tether(commands.AutoShardedBot):
                     f"Guild: `{ctx.guild.name}` (`{ctx.guild.id}`)\n"
                     f"Channel: `{channel_name}` (`{ctx.channel.id}`)\n"
                     f"Command: `{ctx.command.qualified_name}`\n"
-                    f"Content: `{ctx.message.content}`"
+                    f"Content: `{raw_content}`"
                 ),
+            )
+
+        member = ctx.author
+        if not isinstance(member, discord.Member):
+            return
+
+        perms = member.guild_permissions
+        is_owner = ctx.guild.owner_id == member.id
+        if not (is_owner or perms.manage_guild or perms.administrator):
+            return
+
+        if not isinstance(ctx.channel, discord.abc.Messageable):
+            return
+
+        with contextlib.suppress(Exception):
+            await maybe_send_updatelog_notification(
+                self,
+                ctx.message,
+                channel=ctx.channel,
+                user_id=ctx.author.id,
+                guild_id=ctx.guild.id,
+                interaction=ctx.interaction,
             )

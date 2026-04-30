@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import quote
 
 import asyncio
 
@@ -18,8 +19,9 @@ class HenrikClient:
     ) -> None:
         self._external_session = session is not None
 
+        headers = {"Authorization": HENRIK_API_KEY} if HENRIK_API_KEY else {}
         self._session = session or aiohttp.ClientSession(
-            headers={"Authorization": HENRIK_API_KEY},
+            headers=headers,
             connector=aiohttp.TCPConnector(
                 limit=100,
                 ttl_dns_cache=300,
@@ -43,7 +45,8 @@ class HenrikClient:
             ) as resp:
                 if resp.status != 200:
                     return None
-                return await resp.json()
+                data = await resp.json()
+                return data if isinstance(data, dict) else None
         except (aiohttp.ClientError, asyncio.TimeoutError):
             return None
 
@@ -52,13 +55,13 @@ class HenrikClient:
         name: str,
         tag: str,
     ) -> dict[str, Any] | None:
-        return await self._get(f"/v2/account/{name}/{tag}")
+        return await self._get(f"/v2/account/{quote(name, safe='')}/{quote(tag, safe='')}")
 
     async def get_account_by_puuid(
         self,
         puuid: str,
     ) -> dict[str, Any] | None:
-        return await self._get(f"/v2/by-puuid/account/{puuid}")
+        return await self._get(f"/v2/by-puuid/account/{quote(puuid, safe='')}")
 
     async def get_mmr(
         self,
@@ -67,7 +70,7 @@ class HenrikClient:
         name: str,
         tag: str,
     ) -> dict[str, Any] | None:
-        return await self._get(f"/v3/mmr/{region}/{platform}/{name}/{tag}")
+        return await self._get(f"/v3/mmr/{quote(region, safe='')}/{quote(platform, safe='')}/{quote(name, safe='')}/{quote(tag, safe='')}")
 
     async def get_stored_matches(
         self,
@@ -75,14 +78,14 @@ class HenrikClient:
         name: str,
         tag: str,
     ) -> dict[str, Any] | None:
-        return await self._get(f"/v1/stored-matches/{region}/{name}/{tag}")
+        return await self._get(f"/v1/stored-matches/{quote(region, safe='')}/{quote(name, safe='')}/{quote(tag, safe='')}")
 
     async def get_match_details(
         self,
         region: str,
         match_id: str,
     ) -> dict[str, Any] | None:
-        return await self._get(f"/v4/match/{region}/{match_id}")
+        return await self._get(f"/v4/match/{quote(region, safe='')}/{quote(match_id, safe='')}")
 
     async def get_store(
         self,

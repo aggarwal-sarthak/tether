@@ -5,10 +5,12 @@ from typing import TYPE_CHECKING, Any
 from src.config.env import AFK_COLLECTION
 
 if TYPE_CHECKING:
+    from motor.motor_asyncio import AsyncIOMotorCollection
+
     from src.core.bot import Tether
 
 
-def _col(bot: "Tether"):
+def _col(bot: "Tether") -> "AsyncIOMotorCollection":
     return bot.mongo.collection(AFK_COLLECTION)
 
 
@@ -41,14 +43,16 @@ async def get_afk_sessions_for_user(
     bot: "Tether",
     user_id: int,
 ) -> list[dict[str, Any]]:
-    return await _col(bot).find({"user_id": user_id}).to_list(length=None)
+    return await _col(bot).find({"user_id": user_id}).to_list(length=100)
 
 
 async def get_afk_sessions_for_users(
     bot: "Tether",
     user_ids: list[int],
 ) -> list[dict[str, Any]]:
-    return await _col(bot).find({"user_id": {"$in": user_ids}}).to_list(length=None)
+    if not user_ids:
+        return []
+    return await _col(bot).find({"user_id": {"$in": user_ids}}).to_list(length=1000)
 
 
 async def insert_afk_session(

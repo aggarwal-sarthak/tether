@@ -1,25 +1,23 @@
+from __future__ import annotations
+
 import time
 from typing import Any
 
-from discord import Interaction
+from discord import Interaction, app_commands
 from discord.ext import commands
 
 from src.config.env import OWNER_IDS
 
 _BUCKET_MAX = 10_000
-_BUCKET_TTL = 3600.0
+_USER_BUCKET = commands.BucketType.user
 
 
-def hybrid_cooldown(
-    rate: int,
-    per: float,
-    *,
-    bucket: commands.BucketType = commands.BucketType.user,
-) -> Any:
+def hybrid_cooldown(rate: int, per: float) -> Any:
+    """Per-user rate limit applied to both prefix and slash invocations."""
     base_cooldown = commands.Cooldown(rate, per)
     buckets: dict[int, tuple[commands.Cooldown, float]] = {}
 
-    async def predicate(ctx) -> bool:
+    async def predicate(ctx: commands.Context | Interaction) -> bool:
         if isinstance(ctx, commands.Context):
             key = ctx.author.id
         elif isinstance(ctx, Interaction):
@@ -41,18 +39,19 @@ def hybrid_cooldown(
             buckets[key] = (cooldown, now)
 
         if len(buckets) > _BUCKET_MAX:
-            cutoff = now - _BUCKET_TTL
-            stale = [k for k, (_, last) in buckets.items() if last < cutoff]
-            for k in stale:
-                del buckets[k]
+            oldest = next(iter(buckets))
+            if oldest != key:
+                del buckets[oldest]
 
         retry_after = cooldown.update_rate_limit(now)
         if retry_after:
-            raise commands.CommandOnCooldown(cooldown, retry_after, bucket)
+            raise commands.CommandOnCooldown(cooldown, retry_after, _USER_BUCKET)
 
         return True
 
-    def decorator(func):
-        return commands.check(predicate)(func)
+    def decorator(func: Any) -> Any:
+        wrapped = commands.check(predicate)(func)
+        wrapped = app_commands.check(predicate)(wrapped)
+        return wrapped
 
     return decorator
