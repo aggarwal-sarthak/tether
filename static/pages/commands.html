@@ -55,7 +55,7 @@
     <section class="pt-32 pb-16 px-4 sm:px-6 lg:px-8">
         <div class="max-w-7xl mx-auto">
             <h1 class="text-5xl md:text-6xl font-bold mb-4 section-title">Commands</h1>
-            <p class="text-xl text-gray-400 max-w-2xl">60+ commands across 5 modules. Use <code style="color:#FB7C04">/help</code> in Discord for live descriptions.</p>
+            <p class="text-xl text-gray-400 max-w-2xl"><span id="cmd-count">-</span> commands across 5 modules. Use <code style="color:#FB7C04">/help</code> in Discord for live descriptions.</p>
             <div class="mt-8">
                 <input type="text" id="search-input" placeholder="Search commands..." class="w-full bg-slate-800 border border-slate-700 text-white rounded-lg px-4 py-3 focus:outline-none focus:border-orange-500 transition">
             </div>
@@ -553,6 +553,7 @@
                     img.onload = () => { img.classList.remove('hidden'); fallback.classList.add('hidden'); };
                     document.getElementById('favicon').href = d.avatar_url;
                 }
+                if (d.commands != null) document.getElementById('cmd-count').textContent = d.commands + '+';
             })
             .catch(() => {});
 
