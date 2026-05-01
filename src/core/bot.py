@@ -28,14 +28,15 @@ from src.core.checks.command import guild_command_gate
 from src.core.mongo import Mongo
 from src.core.services.henrik import HenrikClient
 from src.core.services.rengar import RengarClient
+from src.core.services.topgg import post_topgg_page
 from src.core.services.valorant import ValorantAPIClient
 from src.core.services.votetracker import VoteTrackerClient
 from src.core.storage.alias import get_guild_aliases
-from src.core.utils.text import chunk_text
 from src.core.storage.commands import GuildCommandSettings
 from src.core.storage.guilds import iter_prefix_alias_documents
 from src.core.storage.prefix import get_guild_prefix
 from src.core.storage.users import ensure_user_indexes, load_noprefix_users
+from src.core.utils.text import chunk_text
 from src.core.views.updatelog import maybe_send_updatelog_notification
 from src.core.web.server import start_web_server
 
@@ -70,7 +71,7 @@ class Tether(commands.AutoShardedBot):
     def __init__(self) -> None:
         intents = discord.Intents(
             guilds=True,
-            members=True,
+            # members=True,
             moderation=True,
             emojis_and_stickers=True,
             integrations=False,
@@ -132,16 +133,25 @@ class Tether(commands.AutoShardedBot):
 
     async def _start_tunnel(self) -> None:
         try:
-            from pyngrok import ngrok  # type: ignore[import]
+            from pyngrok import ngrok  # type: ignore[import]  # noqa: PLC0415
+            from pyngrok.exception import PyngrokNgrokHTTPError  # type: ignore[import]  # noqa: PLC0415
 
             if NGROK_AUTH_TOKEN:
                 ngrok.set_auth_token(NGROK_AUTH_TOKEN)
 
-            tunnel = await asyncio.get_running_loop().run_in_executor(
-                None,
-                lambda: ngrok.connect(WEB_PORT, "http"),
-            )
-            log.info("[%s]: Tunnel URL: %s", SYSTEM_EMOJIS.success, tunnel.public_url)
+            try:
+                tunnel = await asyncio.get_running_loop().run_in_executor(
+                    None,
+                    lambda: ngrok.connect(WEB_PORT, "http"),
+                )
+                log.info("[%s]: Tunnel URL: %s", SYSTEM_EMOJIS.success, tunnel.public_url)
+            except PyngrokNgrokHTTPError as exc:
+                if "ERR_NGROK_334" in str(exc):
+                    tunnels = ngrok.get_tunnels()
+                    url = tunnels[0].public_url if tunnels else "already online"
+                    log.warning("[%s]: Tunnel already online: %s", SYSTEM_EMOJIS.warning, url)
+                else:
+                    raise
         except ImportError:
             log.warning("[%s]: pyngrok not installed, tunnel not started", SYSTEM_EMOJIS.warning)
         except Exception:
@@ -269,6 +279,7 @@ class Tether(commands.AutoShardedBot):
     async def on_ready(self) -> None:
         await self.set_activity()
         await self.post_topgg_stats()
+        await post_topgg_page(self, self._topgg_session)
 
         if self.user:
             log.info(

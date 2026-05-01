@@ -200,12 +200,69 @@ async def cors_middleware(request: web.Request, handler) -> web.Response:
     return response
 
 
+def _get_command_permissions(command) -> list[str]:
+    perms = getattr(command.callback, "__tether_permissions__", None)
+    if perms:
+        return [n.replace("_", " ").title() for n, r in perms.get("author", {}).items() if r]
+    # fall back to app_commands default_permissions if set
+    dp = getattr(command, "default_permissions", None)
+    if dp:
+        return [n.replace("_", " ").title() for n, v in dp if v]
+    return []
+
+
+def _serialize_command(command, category: str) -> dict:
+    subs = []
+    if hasattr(command, "commands"):
+        subs = sorted(c.name for c in command.commands)
+
+    return {
+        "name": command.qualified_name,
+        "description": command.description or command.help or "",
+        "category": category,
+        "subcommands": subs,
+        "permissions": _get_command_permissions(command),
+    }
+
+
+async def commands_list(request: web.Request) -> web.Response:
+    bot = request.app["bot"]
+    result: list[dict] = []
+    seen: set[str] = set()
+
+    for command in bot.walk_commands():
+        if command.hidden:
+            continue
+        if command.parent is not None:
+            continue
+        if command.cog is None:
+            continue
+
+        module = command.cog.__module__
+        parts = module.split(".")
+        category = parts[2] if len(parts) >= 3 else "other"
+
+        if category == "developer":
+            continue
+
+        name = command.qualified_name
+        if name in seen:
+            continue
+        seen.add(name)
+
+        result.append(_serialize_command(command, category))
+
+    result.sort(key=lambda c: (c["category"], c["name"]))
+    return web.json_response(result)
+
+
 async def start_web_server(bot) -> None:
     app = web.Application(middlewares=[cors_middleware])
     app["bot"] = bot
 
     app.router.add_get("/", health)
     app.router.add_get("/stats", stats)
+    app.router.add_get("/commands", commands_list)
     app.router.add_get("/favicon.ico", favicon)
     app.router.add_post("/vote", votetracker_webhook)
 

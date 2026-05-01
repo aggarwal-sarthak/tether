@@ -64,437 +64,8 @@
 
     <!-- Commands Section -->
     <section class="py-8 px-4 sm:px-6 lg:px-8">
-        <div class="max-w-7xl mx-auto">
-
-            <!-- ADMIN -->
-            <div class="mb-20" data-category="admin">
-                <div class="flex items-center mb-8">
-                    <div class="category-badge rounded-lg px-4 py-2 mr-4">
-                        <span class="font-semibold">⚙️ Admin</span>
-                    </div>
-                    <div class="h-px flex-1 bg-gradient-to-r from-orange-500 to-transparent"></div>
-                </div>
-                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">sticky</h3>
-                        <p class="text-gray-400 text-sm">Manage sticky messages that repost automatically after new channel activity.</p>
-                        <div class="mt-3 flex flex-wrap gap-1">
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">create</code>
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">pause</code>
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">resume</code>
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">remove</code>
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">list</code>
-                        </div>
-                        <span class="mt-3 inline-block text-xs px-2 py-1 rounded text-orange-300" style="background:rgba(251,124,4,0.15); border:1px solid rgba(251,124,4,0.35);">Requires: Manage Messages</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">autonick</h3>
-                        <p class="text-gray-400 text-sm">Automatically rename members on join or role change using configurable rules.</p>
-                        <div class="mt-3 flex flex-wrap gap-1">
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">create</code>
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">list</code>
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">remove</code>
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">toggle</code>
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">apply</code>
-                        </div>
-                        <span class="mt-3 inline-block text-xs px-2 py-1 rounded text-orange-300" style="background:rgba(251,124,4,0.15); border:1px solid rgba(251,124,4,0.35);">Requires: Manage Nicknames</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">statusrole</h3>
-                        <p class="text-gray-400 text-sm">Auto-assign roles to members displaying a specific status or stream text.</p>
-                        <div class="mt-3 flex flex-wrap gap-1">
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">setup</code>
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">disable</code>
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">reset</code>
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">status</code>
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">test</code>
-                        </div>
-                        <span class="mt-3 inline-block text-xs px-2 py-1 rounded text-orange-300" style="background:rgba(251,124,4,0.15); border:1px solid rgba(251,124,4,0.35);">Requires: Manage Roles</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">alias</h3>
-                        <p class="text-gray-400 text-sm">Create custom command shortcuts that match your community's style.</p>
-                        <div class="mt-3 flex flex-wrap gap-1">
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">add</code>
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">remove</code>
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">list</code>
-                        </div>
-                        <span class="mt-3 inline-block text-xs px-2 py-1 rounded text-orange-300" style="background:rgba(251,124,4,0.15); border:1px solid rgba(251,124,4,0.35);">Requires: Manage Server</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">prefix</h3>
-                        <p class="text-gray-400 text-sm">Set a server-specific command prefix so Tether fits your existing setup.</p>
-                        <div class="mt-3 flex flex-wrap gap-1">
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">add</code>
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">remove</code>
-                        </div>
-                        <span class="mt-3 inline-block text-xs px-2 py-1 rounded text-orange-300" style="background:rgba(251,124,4,0.15); border:1px solid rgba(251,124,4,0.35);">Requires: Manage Server</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">enable / disable</h3>
-                        <p class="text-gray-400 text-sm">Choose exactly which commands are active in your server.</p>
-                        <span class="mt-3 inline-block text-xs px-2 py-1 rounded text-orange-300" style="background:rgba(251,124,4,0.15); border:1px solid rgba(251,124,4,0.35);">Requires: Manage Server</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">settings</h3>
-                        <p class="text-gray-400 text-sm">View all server configs, aliases, and module statuses in a single panel.</p>
-                        <span class="mt-3 inline-block text-xs px-2 py-1 rounded text-orange-300" style="background:rgba(251,124,4,0.15); border:1px solid rgba(251,124,4,0.35);">Requires: Manage Server</span>
-                    </div>
-
-                </div>
-            </div>
-
-            <!-- MODERATION -->
-            <div class="mb-20" data-category="moderation">
-                <div class="flex items-center mb-8">
-                    <div class="category-badge rounded-lg px-4 py-2 mr-4">
-                        <span class="font-semibold">🛡️ Moderation</span>
-                    </div>
-                    <div class="h-px flex-1 bg-gradient-to-r from-orange-500 to-transparent"></div>
-                </div>
-                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">ban / kick / unban</h3>
-                        <p class="text-gray-400 text-sm">Standard member moderation with optional reasons. Clean and straightforward.</p>
-                        <span class="mt-3 inline-block text-xs px-2 py-1 rounded text-orange-300" style="background:rgba(251,124,4,0.15); border:1px solid rgba(251,124,4,0.35);">Requires: Ban / Kick Members</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">purge</h3>
-                        <p class="text-gray-400 text-sm">Bulk delete messages by count or filter by type.</p>
-                        <div class="mt-3 flex flex-wrap gap-1">
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">bots</code>
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">humans</code>
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">embeds</code>
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">images</code>
-                        </div>
-                        <span class="mt-3 inline-block text-xs px-2 py-1 rounded text-orange-300" style="background:rgba(251,124,4,0.15); border:1px solid rgba(251,124,4,0.35);">Requires: Manage Messages</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">role</h3>
-                        <p class="text-gray-400 text-sm">Add or remove roles from individuals, all members, bots, or humans.</p>
-                        <div class="mt-3 flex flex-wrap gap-1">
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">add</code>
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">remove</code>
-                        </div>
-                        <span class="mt-3 inline-block text-xs px-2 py-1 rounded text-orange-300" style="background:rgba(251,124,4,0.15); border:1px solid rgba(251,124,4,0.35);">Requires: Manage Roles</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">lock / unlock / hide / unhide</h3>
-                        <p class="text-gray-400 text-sm">Instantly lock or hide channels during an incident or maintenance window.</p>
-                        <span class="mt-3 inline-block text-xs px-2 py-1 rounded text-orange-300" style="background:rgba(251,124,4,0.15); border:1px solid rgba(251,124,4,0.35);">Requires: Manage Channels</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">slowmode</h3>
-                        <p class="text-gray-400 text-sm">Manual slowmode or auto-adjust based on live message activity.</p>
-                        <div class="mt-3 flex flex-wrap gap-1">
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">auto</code>
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">list</code>
-                        </div>
-                        <span class="mt-3 inline-block text-xs px-2 py-1 rounded text-orange-300" style="background:rgba(251,124,4,0.15); border:1px solid rgba(251,124,4,0.35);">Requires: Manage Channels</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">voicekick / voicemove / voicemute / voiceunmute</h3>
-                        <p class="text-gray-400 text-sm">Kick, mute, unmute, or mass-move members between voice channels instantly.</p>
-                        <span class="mt-3 inline-block text-xs px-2 py-1 rounded text-orange-300" style="background:rgba(251,124,4,0.15); border:1px solid rgba(251,124,4,0.35);">Requires: Move / Mute Members</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">ghost</h3>
-                        <p class="text-gray-400 text-sm">Find unused server resources - inactive channels or empty roles.</p>
-                        <div class="mt-3 flex flex-wrap gap-1">
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">channels</code>
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">roles</code>
-                        </div>
-                        <span class="mt-3 inline-block text-xs px-2 py-1 rounded text-orange-300" style="background:rgba(251,124,4,0.15); border:1px solid rgba(251,124,4,0.35);">Requires: Manage Server</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">steal</h3>
-                        <p class="text-gray-400 text-sm">Copy an emoji or sticker from any server into yours with a single command.</p>
-                        <span class="mt-3 inline-block text-xs px-2 py-1 rounded text-orange-300" style="background:rgba(251,124,4,0.15); border:1px solid rgba(251,124,4,0.35);">Requires: Manage Emojis</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">setnick</h3>
-                        <p class="text-gray-400 text-sm">Set or reset any member's nickname without touching the member list.</p>
-                        <span class="mt-3 inline-block text-xs px-2 py-1 rounded text-orange-300" style="background:rgba(251,124,4,0.15); border:1px solid rgba(251,124,4,0.35);">Requires: Manage Nicknames</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">roleicon</h3>
-                        <p class="text-gray-400 text-sm">Assign a custom icon or emoji to a role on boosted servers.</p>
-                        <span class="mt-3 inline-block text-xs px-2 py-1 rounded text-orange-300" style="background:rgba(251,124,4,0.15); border:1px solid rgba(251,124,4,0.35);">Requires: Manage Roles</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">list</h3>
-                        <p class="text-gray-400 text-sm">Paginated listings for any server resource.</p>
-                        <div class="mt-3 flex flex-wrap gap-1">
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">roles</code>
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">members</code>
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">bots</code>
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">admins</code>
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">boosters</code>
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">emojis</code>
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">text</code>
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">vc</code>
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">oldest</code>
-                        </div>
-                        <span class="mt-3 inline-block text-xs px-2 py-1 rounded text-orange-300" style="background:rgba(251,124,4,0.15); border:1px solid rgba(251,124,4,0.35);">Requires: Administrator</span>
-                    </div>
-
-                </div>
-            </div>
-
-            <!-- UTILITY -->
-            <div class="mb-20" data-category="utility">
-                <div class="flex items-center mb-8">
-                    <div class="category-badge rounded-lg px-4 py-2 mr-4">
-                        <span class="font-semibold">🔧 Utility</span>
-                    </div>
-                    <div class="h-px flex-1 bg-gradient-to-r from-orange-500 to-transparent"></div>
-                </div>
-                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">userinfo</h3>
-                        <p class="text-gray-400 text-sm">Detailed embed with roles, permissions, badges, status, and join info for any user.</p>
-                        <span class="mt-3 inline-block text-xs bg-green-900 bg-opacity-50 text-green-300 px-2 py-1 rounded">Public</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">serverinfo</h3>
-                        <p class="text-gray-400 text-sm">Comprehensive server statistics - members, channels, boosts, roles, and more.</p>
-                        <span class="mt-3 inline-block text-xs bg-green-900 bg-opacity-50 text-green-300 px-2 py-1 rounded">Public</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">roleinfo</h3>
-                        <p class="text-gray-400 text-sm">Show detailed information and member count for any role.</p>
-                        <span class="mt-3 inline-block text-xs bg-green-900 bg-opacity-50 text-green-300 px-2 py-1 rounded">Public</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">channelinfo</h3>
-                        <p class="text-gray-400 text-sm">Show detailed statistics and metadata for any channel.</p>
-                        <span class="mt-3 inline-block text-xs bg-green-900 bg-opacity-50 text-green-300 px-2 py-1 rounded">Public</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">avatar</h3>
-                        <p class="text-gray-400 text-sm">Display and download any member's profile picture at full resolution.</p>
-                        <span class="mt-3 inline-block text-xs bg-green-900 bg-opacity-50 text-green-300 px-2 py-1 rounded">Public</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">banner</h3>
-                        <p class="text-gray-400 text-sm">Display and download any member's profile banner at full resolution.</p>
-                        <span class="mt-3 inline-block text-xs bg-green-900 bg-opacity-50 text-green-300 px-2 py-1 rounded">Public</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">permissions</h3>
-                        <p class="text-gray-400 text-sm">Show a member's resolved permissions in the current channel, grouped by category.</p>
-                        <span class="mt-3 inline-block text-xs bg-green-900 bg-opacity-50 text-green-300 px-2 py-1 rounded">Public</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">snipe</h3>
-                        <p class="text-gray-400 text-sm">Recover the last deleted message in the current channel.</p>
-                        <span class="mt-3 inline-block text-xs bg-green-900 bg-opacity-50 text-green-300 px-2 py-1 rounded">Public</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">editsnipe</h3>
-                        <p class="text-gray-400 text-sm">Show the before and after content of the last edited message in the channel.</p>
-                        <span class="mt-3 inline-block text-xs bg-green-900 bg-opacity-50 text-green-300 px-2 py-1 rounded">Public</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">afk</h3>
-                        <p class="text-gray-400 text-sm">Set your AFK status with a custom message. Tether notifies anyone who mentions you.</p>
-                        <span class="mt-3 inline-block text-xs bg-green-900 bg-opacity-50 text-green-300 px-2 py-1 rounded">Public</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">remind</h3>
-                        <p class="text-gray-400 text-sm">Set a personal reminder using natural syntax like 30m, 2h, or 1d.</p>
-                        <span class="mt-3 inline-block text-xs bg-green-900 bg-opacity-50 text-green-300 px-2 py-1 rounded">Public</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">summarize</h3>
-                        <p class="text-gray-400 text-sm">Summarize the last N messages in a channel using Google Gemini AI.</p>
-                        <span class="mt-3 inline-block text-xs bg-green-900 bg-opacity-50 text-green-300 px-2 py-1 rounded">Public</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">announce</h3>
-                        <p class="text-gray-400 text-sm">Build and send fully customized embed announcements without leaving Discord.</p>
-                        <span class="mt-3 inline-block text-xs px-2 py-1 rounded text-orange-300" style="background:rgba(251,124,4,0.15); border:1px solid rgba(251,124,4,0.35);">Requires: Manage Messages</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">maintenance</h3>
-                        <p class="text-gray-400 text-sm">Enable hard maintenance mode - hides all channels server-wide, then restores them.</p>
-                        <span class="mt-3 inline-block text-xs px-2 py-1 rounded text-orange-300" style="background:rgba(251,124,4,0.15); border:1px solid rgba(251,124,4,0.35);">Requires: Manage Channels</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">firstmsg</h3>
-                        <p class="text-gray-400 text-sm">Find and link the very first message a user sent in the server.</p>
-                        <span class="mt-3 inline-block text-xs bg-green-900 bg-opacity-50 text-green-300 px-2 py-1 rounded">Public</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">membercount</h3>
-                        <p class="text-gray-400 text-sm">Live breakdown of server members split by humans and bots.</p>
-                        <span class="mt-3 inline-block text-xs bg-green-900 bg-opacity-50 text-green-300 px-2 py-1 rounded">Public</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">urban</h3>
-                        <p class="text-gray-400 text-sm">Look up any term on Urban Dictionary directly from Discord.</p>
-                        <span class="mt-3 inline-block text-xs bg-green-900 bg-opacity-50 text-green-300 px-2 py-1 rounded">Public</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">superscript</h3>
-                        <p class="text-gray-400 text-sm">Convert text into superscript characters for creative formatting.</p>
-                        <span class="mt-3 inline-block text-xs bg-green-900 bg-opacity-50 text-green-300 px-2 py-1 rounded">Public</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">quote</h3>
-                        <p class="text-gray-400 text-sm">Reply to any message to generate a styled image card with the author's avatar and name.</p>
-                        <span class="mt-3 inline-block text-xs bg-green-900 bg-opacity-50 text-green-300 px-2 py-1 rounded">Public</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">fundrag</h3>
-                        <p class="text-gray-400 text-sm">Randomly drag a member across voice channels for fun.</p>
-                        <span class="mt-3 inline-block text-xs bg-green-900 bg-opacity-50 text-green-300 px-2 py-1 rounded">Public</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">vanity</h3>
-                        <p class="text-gray-400 text-sm">Returns the server's vanity invite URL.</p>
-                        <span class="mt-3 inline-block text-xs bg-green-900 bg-opacity-50 text-green-300 px-2 py-1 rounded">Public</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">redeem</h3>
-                        <p class="text-gray-400 text-sm">Spend your votes in the redemption store. Unlock perks like no-prefix access for a set duration.</p>
-                        <span class="mt-3 inline-block text-xs bg-green-900 bg-opacity-50 text-green-300 px-2 py-1 rounded">Public</span>
-                    </div>
-
-                </div>
-            </div>
-
-            <!-- VALORANT -->
-            <div class="mb-20" data-category="valorant">
-                <div class="flex items-center mb-8">
-                    <div class="category-badge rounded-lg px-4 py-2 mr-4">
-                        <span class="font-semibold">🎮 Valorant</span>
-                    </div>
-                    <div class="h-px flex-1 bg-gradient-to-r from-orange-500 to-transparent"></div>
-                </div>
-                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">vprofile</h3>
-                        <p class="text-gray-400 text-sm">Rank, tier, RR, and full seasonal rank history for any Riot account.</p>
-                        <span class="mt-3 inline-block text-xs bg-green-900 bg-opacity-50 text-green-300 px-2 py-1 rounded">Public</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">vstats</h3>
-                        <p class="text-gray-400 text-sm">Current act K/D, ACS, ADR, headshot %, and competitive performance stats.</p>
-                        <span class="mt-3 inline-block text-xs bg-green-900 bg-opacity-50 text-green-300 px-2 py-1 rounded">Public</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">vmatch</h3>
-                        <p class="text-gray-400 text-sm">Detailed post-match scoreboard breakdown with full player stats.</p>
-                        <span class="mt-3 inline-block text-xs bg-green-900 bg-opacity-50 text-green-300 px-2 py-1 rounded">Public</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">vstore</h3>
-                        <p class="text-gray-400 text-sm">Browse the current item shop with bundle pricing and skin previews.</p>
-                        <span class="mt-3 inline-block text-xs bg-green-900 bg-opacity-50 text-green-300 px-2 py-1 rounded">Public</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">vcrosshair</h3>
-                        <p class="text-gray-400 text-sm">Visualize any crosshair code across 9 different backgrounds instantly.</p>
-                        <span class="mt-3 inline-block text-xs bg-green-900 bg-opacity-50 text-green-300 px-2 py-1 rounded">Public</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">vaccount</h3>
-                        <p class="text-gray-400 text-sm">Link your Riot ID once - never re-enter your tag for any Valorant command.</p>
-                        <div class="mt-3 flex flex-wrap gap-1">
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">set</code>
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">view</code>
-                            <code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">remove</code>
-                        </div>
-                        <span class="mt-3 inline-block text-xs bg-green-900 bg-opacity-50 text-green-300 px-2 py-1 rounded">Public</span>
-                    </div>
-
-                </div>
-            </div>
-
-            <!-- INFORMATION -->
-            <div class="mb-20" data-category="information">
-                <div class="flex items-center mb-8">
-                    <div class="category-badge rounded-lg px-4 py-2 mr-4">
-                        <span class="font-semibold">ℹ️ Information</span>
-                    </div>
-                    <div class="h-px flex-1 bg-gradient-to-r from-orange-500 to-transparent"></div>
-                </div>
-                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">help</h3>
-                        <p class="text-gray-400 text-sm">Browse all available commands or get detailed help for a specific command.</p>
-                        <span class="mt-3 inline-block text-xs bg-green-900 bg-opacity-50 text-green-300 px-2 py-1 rounded">Public</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">about</h3>
-                        <p class="text-gray-400 text-sm">View bot information - version, uptime, owners, and links.</p>
-                        <span class="mt-3 inline-block text-xs bg-green-900 bg-opacity-50 text-green-300 px-2 py-1 rounded">Public</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">ping</h3>
-                        <p class="text-gray-400 text-sm">Show the bot's current API and websocket latency.</p>
-                        <span class="mt-3 inline-block text-xs bg-green-900 bg-opacity-50 text-green-300 px-2 py-1 rounded">Public</span>
-                    </div>
-
-                    <div class="command-card rounded-lg p-6">
-                        <h3 class="text-lg font-bold text-white mb-1">stats</h3>
-                        <p class="text-gray-400 text-sm">Display bot statistics - server count, member reach, shard info, and uptime.</p>
-                        <span class="mt-3 inline-block text-xs bg-green-900 bg-opacity-50 text-green-300 px-2 py-1 rounded">Public</span>
-                    </div>
-
-                </div>
-            </div>
-
+        <div class="max-w-7xl mx-auto" id="commands-root">
+            <div class="text-center text-gray-500 py-20" id="loading-state">Loading commands...</div>
         </div>
     </section>
 
@@ -526,36 +97,102 @@
     <script>
         document.getElementById('copyright').textContent = `© ${new Date().getFullYear()} Tether. All rights reserved.`;
 
-        const searchInput = document.getElementById('search-input');
-        searchInput.addEventListener('input', (e) => {
-            const term = e.target.value.toLowerCase();
-            document.querySelectorAll('.command-card').forEach(card => {
-                const name = card.querySelector('h3').textContent.toLowerCase();
-                const desc = card.querySelector('p').textContent.toLowerCase();
-                const subcmds = Array.from(card.querySelectorAll('code')).map(c => c.textContent.toLowerCase()).join(' ');
-                card.style.display = (name.includes(term) || desc.includes(term) || subcmds.includes(term)) ? 'block' : 'none';
-            });
+        const CATEGORY_META = {
+            admin:       { icon: '⚙️',  label: 'Admin' },
+            moderation:  { icon: '🛡️', label: 'Moderation' },
+            utility:     { icon: '🔧', label: 'Utility' },
+            valorant:    { icon: '🎮', label: 'Valorant' },
+            information: { icon: 'ℹ️', label: 'Information' },
+            system:      { icon: '⚙️', label: 'System' },
+        };
 
-            // hide empty category sections
-            document.querySelectorAll('[data-category]').forEach(section => {
-                const visible = Array.from(section.querySelectorAll('.command-card')).some(c => c.style.display !== 'none');
-                section.style.display = visible ? '' : 'none';
+        function categoryMeta(cat) {
+            return CATEGORY_META[cat] || { icon: '📦', label: cat.charAt(0).toUpperCase() + cat.slice(1) };
+        }
+
+        function buildCard(cmd) {
+            const hasPerms = cmd.permissions && cmd.permissions.length > 0;
+            const hasSubs  = cmd.subcommands && cmd.subcommands.length > 0;
+
+            const badge = hasPerms
+                ? `<span class="mt-3 inline-block text-xs px-2 py-1 rounded text-orange-300" style="background:rgba(251,124,4,0.15); border:1px solid rgba(251,124,4,0.35);">Requires: ${cmd.permissions.join(', ')}</span>`
+                : `<span class="mt-3 inline-block text-xs bg-green-900 bg-opacity-50 text-green-300 px-2 py-1 rounded">Public</span>`;
+
+            const subs = hasSubs
+                ? `<div class="mt-3 flex flex-wrap gap-1">${cmd.subcommands.map(s => `<code class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">${s}</code>`).join('')}</div>`
+                : '';
+
+            return `<div class="command-card rounded-lg p-6" data-name="${cmd.name}" data-desc="${cmd.description}" data-subs="${(cmd.subcommands || []).join(' ')}">
+                <h3 class="text-lg font-bold text-white mb-1">${cmd.name}</h3>
+                <p class="text-gray-400 text-sm">${cmd.description || 'No description provided.'}</p>
+                ${subs}
+                ${badge}
+            </div>`;
+        }
+
+        function buildSection(category, commands) {
+            const meta = categoryMeta(category);
+            const cards = commands.map(buildCard).join('');
+            return `<div class="mb-20" data-category="${category}">
+                <div class="flex items-center mb-8">
+                    <div class="category-badge rounded-lg px-4 py-2 mr-4">
+                        <span class="font-semibold">${meta.icon} ${meta.label}</span>
+                    </div>
+                    <div class="h-px flex-1 bg-gradient-to-r from-orange-500 to-transparent"></div>
+                </div>
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">${cards}</div>
+            </div>`;
+        }
+
+        function renderCommands(commands) {
+            const byCategory = {};
+            for (const cmd of commands) {
+                (byCategory[cmd.category] = byCategory[cmd.category] || []).push(cmd);
+            }
+
+            const order = ['admin', 'moderation', 'utility', 'valorant', 'information'];
+            const cats = [...order.filter(c => byCategory[c]), ...Object.keys(byCategory).filter(c => !order.includes(c))];
+
+            const root = document.getElementById('commands-root');
+            root.innerHTML = cats.map(cat => buildSection(cat, byCategory[cat])).join('');
+        }
+
+        function attachSearch(commands) {
+            const input = document.getElementById('search-input');
+            input.addEventListener('input', e => {
+                const term = e.target.value.toLowerCase();
+                document.querySelectorAll('.command-card').forEach(card => {
+                    const name  = card.dataset.name || '';
+                    const desc  = card.dataset.desc || '';
+                    const subs  = card.dataset.subs || '';
+                    card.style.display = (!term || name.includes(term) || desc.includes(term) || subs.includes(term)) ? '' : 'none';
+                });
+                document.querySelectorAll('[data-category]').forEach(section => {
+                    const visible = Array.from(section.querySelectorAll('.command-card')).some(c => c.style.display !== 'none');
+                    section.style.display = visible ? '' : 'none';
+                });
             });
+        }
+
+        Promise.all([
+            fetch(API_BASE + '/stats', API_FETCH_OPTIONS).then(r => r.json()),
+            fetch(API_BASE + '/commands', API_FETCH_OPTIONS).then(r => r.json()),
+        ]).then(([stats, commands]) => {
+            if (stats.avatar_url) {
+                const img = document.getElementById('nav-avatar');
+                const fallback = document.getElementById('nav-avatar-fallback');
+                img.src = stats.avatar_url;
+                img.onload = () => { img.classList.remove('hidden'); fallback.classList.add('hidden'); };
+                document.getElementById('favicon').href = stats.avatar_url;
+            }
+            if (stats.commands != null) document.getElementById('cmd-count').textContent = stats.commands + '+';
+
+            renderCommands(commands);
+            attachSearch(commands);
+            document.getElementById('loading-state')?.remove();
+        }).catch(() => {
+            document.getElementById('loading-state').textContent = 'Failed to load commands.';
         });
-
-        fetch(API_BASE + '/stats', API_FETCH_OPTIONS)
-            .then(r => r.json())
-            .then(d => {
-                if (d.avatar_url) {
-                    const img = document.getElementById('nav-avatar');
-                    const fallback = document.getElementById('nav-avatar-fallback');
-                    img.src = d.avatar_url;
-                    img.onload = () => { img.classList.remove('hidden'); fallback.classList.add('hidden'); };
-                    document.getElementById('favicon').href = d.avatar_url;
-                }
-                if (d.commands != null) document.getElementById('cmd-count').textContent = d.commands + '+';
-            })
-            .catch(() => {});
 
         const mobileMenuBtn = document.getElementById('mobile-menu-btn');
         const mobileMenu = document.getElementById('mobile-menu');
