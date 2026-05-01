@@ -2,11 +2,12 @@ from collections import defaultdict
 
 from discord.ext import commands
 
-from src.config.env import INVITE_URL, OWNER_IDS, SUPPORT_SERVER_URL, VOTE_URL
+from src.config.env import OWNER_IDS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.utils.send import defer_interaction, send_msg
+from src.core.views.help_links import HelpLinksView
 
 
 class Help(commands.Cog):
@@ -88,22 +89,6 @@ class Help(commands.Cog):
                 value=", ".join(sorted(categories[category])),
                 inline=False,
             )
-
-        embed.add_field(
-            name="🔗 Invite",
-            value=f"[Add the bot]({INVITE_URL})",
-            inline=True,
-        )
-        embed.add_field(
-            name="🛠️ Support",
-            value=f"[Get help]({SUPPORT_SERVER_URL})",
-            inline=True,
-        )
-        embed.add_field(
-            name="⬆️ Vote",
-            value=f"[Vote now]({VOTE_URL})",
-            inline=True,
-        )
 
         return embed
 
@@ -219,7 +204,7 @@ class Help(commands.Cog):
                 ctx=ctx,
                 is_developer=ctx.author.id in OWNER_IDS,
             )
-            await send_msg(ctx, embed=embed)
+            await send_msg(ctx, embed=embed, view=HelpLinksView())
             return
 
         command = self._resolve_command(command_name)

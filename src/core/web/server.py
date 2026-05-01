@@ -62,6 +62,10 @@ async def stats(request: web.Request) -> web.Response:
     guild_count = len(bot.guilds)
     member_count = sum(g.member_count or 0 for g in bot.guilds)
     latency_ms = round(bot.latency * 1000)
+    command_count = len({
+        c.qualified_name for c in bot.walk_commands()
+        if not c.hidden and (c.cog is None or "developer" not in c.cog.__module__)
+    })
 
     stats_cog = bot.cogs.get("Stats")
     if stats_cog and hasattr(stats_cog, "start_time"):
@@ -78,6 +82,7 @@ async def stats(request: web.Request) -> web.Response:
         {
             "guilds": guild_count,
             "members": member_count,
+            "commands": command_count,
             "latency_ms": latency_ms,
             "uptime": uptime,
             "avatar_url": avatar_url,

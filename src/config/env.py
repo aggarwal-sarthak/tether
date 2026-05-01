@@ -74,6 +74,7 @@ UPDATELOG_COLLECTION: str = "updatelogs"
 INVITE_URL: str = "https://discord.com/oauth2/authorize?client_id=756052319417925633&permissions=8&redirect_uri=https%3A%2F%2Fdiscord.gg%2F5UqVvZj&integration_type=0&scope=bot+applications.commands"
 SUPPORT_SERVER_URL: str = "https://discord.gg/5UqVvZj"
 VOTE_URL: str = "https://top.gg/bot/756052319417925633/vote"
+WEBAPP_URL: str | None = os.getenv("CORS_ORIGIN") or None
 
 # Log channel IDs - set these in .env
 JOIN_LOG_CHANNEL: int = _parse_int_env("JOIN_LOG_CHANNEL", 0)
