@@ -71,7 +71,7 @@ class Tether(commands.AutoShardedBot):
     def __init__(self) -> None:
         intents = discord.Intents(
             guilds=True,
-            # members=True,
+            members=True,
             moderation=True,
             emojis_and_stickers=True,
             integrations=False,

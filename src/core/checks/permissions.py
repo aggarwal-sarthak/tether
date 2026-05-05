@@ -147,6 +147,11 @@ def require_permissions(
         if slash_visible_perms:
             wrapped = app_commands.default_permissions(**slash_visible_perms)(wrapped)
 
+        wrapped.__tether_permissions__ = {
+            "author": author_required,
+            "bot": bot_required,
+        }
+
         return wrapped
 
     return decorator

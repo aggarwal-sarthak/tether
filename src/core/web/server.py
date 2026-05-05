@@ -200,15 +200,18 @@ async def cors_middleware(request: web.Request, handler) -> web.Response:
     return response
 
 
+_DEFAULT_PERMS = {"send_messages", "view_channel", "embed_links"}
+
+
 def _get_command_permissions(command) -> list[str]:
     perms = getattr(command.callback, "__tether_permissions__", None)
-    if perms:
-        return [n.replace("_", " ").title() for n, r in perms.get("author", {}).items() if r]
-    # fall back to app_commands default_permissions if set
-    dp = getattr(command, "default_permissions", None)
-    if dp:
-        return [n.replace("_", " ").title() for n, v in dp if v]
-    return []
+    if not perms:
+        return []
+    return [
+        n.replace("_", " ").title()
+        for n, r in perms.get("author", {}).items()
+        if r and n not in _DEFAULT_PERMS
+    ]
 
 
 def _serialize_command(command, category: str) -> dict:
