@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import asyncio
+import random
+import unicodedata
 
 import discord
 from discord.ext import commands
@@ -15,23 +17,34 @@ from src.core.storage.autonick import (
 )
 from src.core.utils.send import defer_interaction, send_msg
 from src.core.views.autonick import AutoNickBuilder
+from src.core.views.confirmation import ConfirmationView
 
 
 class AutoNick(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
 
-    def _can_edit_member(self, member: discord.Member) -> bool:
-        guild = member.guild
+    def _can_manage_member(
+        self,
+        actor: discord.Member,
+        target: discord.Member,
+    ) -> bool:
+        guild = target.guild
         me = guild.me
 
         if me is None:
             return False
 
-        if member == guild.owner:
+        if target.id == guild.owner_id:
             return False
 
-        return not member.top_role >= me.top_role
+        if target.id == actor.id:
+            return False
+
+        if actor.id != guild.owner_id and target.top_role >= actor.top_role:
+            return False
+
+        return target.top_role < me.top_role
 
     async def _apply_nickname(
         self,
@@ -39,7 +52,13 @@ class AutoNick(commands.Cog):
         prefix: str | None,
         suffix: str | None,
     ) -> bool:
-        if not self._can_edit_member(member):
+        guild = member.guild
+        me = guild.me
+
+        if me is None:
+            return False
+
+        if member.top_role >= me.top_role:
             return False
 
         prefix = prefix or ""
@@ -94,7 +113,9 @@ class AutoNick(commands.Cog):
             if config["target"] == "user" and member.bot:
                 continue
 
-            if trigger in ("role_add", "role_remove") and (not role_ids or config["role_id"] not in role_ids):
+            if trigger in ("role_add", "role_remove") and (
+                not role_ids or config["role_id"] not in role_ids
+            ):
                 continue
 
             matches.append(config)
@@ -110,6 +131,53 @@ class AutoNick(commands.Cog):
             rule.get("suffix"),
         )
 
+    async def _send_unique_nick_error(
+        self,
+        ctx: commands.Context,
+        description: str,
+    ) -> None:
+        embed = request_embed(
+            ctx=ctx,
+            title="Unique Nicknames",
+            description=description,
+        )
+
+        await send_msg(ctx, embed=embed)
+
+    @staticmethod
+    def _parse_unique_names(
+        raw: str,
+    ) -> tuple[list[str], int]:
+
+        parsed_names: list[str] = []
+        seen_names: set[str] = set()
+
+        invalid_names = 0
+
+        for line in raw.splitlines():
+            normalized = unicodedata.normalize(
+                "NFKC",
+                line.strip(),
+            )
+
+            if not normalized:
+                continue
+
+            if len(normalized) > 32:
+                invalid_names += 1
+                continue
+
+            lowered = normalized.casefold()
+
+            if lowered in seen_names:
+                continue
+
+            seen_names.add(lowered)
+
+            parsed_names.append(normalized)
+
+        return parsed_names, invalid_names
+
     @commands.hybrid_group(
         name="autonick",
         invoke_without_command=True,
@@ -121,9 +189,16 @@ class AutoNick(commands.Cog):
         embed = request_embed(ctx=ctx, title="Autonick Configuration")
         embed.add_field(name="Create Rule", value="`autonick create`", inline=False)
         embed.add_field(name="List Rules", value="`autonick list`", inline=False)
-        embed.add_field(name="Remove Rule", value="`autonick remove <id>`", inline=False)
-        embed.add_field(name="Toggle Rule", value="`autonick toggle <id>`", inline=False)
+        embed.add_field(
+            name="Remove Rule", value="`autonick remove <id>`", inline=False
+        )
+        embed.add_field(
+            name="Toggle Rule", value="`autonick toggle <id>`", inline=False
+        )
         embed.add_field(name="Apply Rule", value="`autonick apply <id>`", inline=False)
+        embed.add_field(
+            name="Unique Nicknames", value="`autonick unique`", inline=False
+        )
 
         await send_msg(ctx, embed=embed)
 
@@ -140,13 +215,19 @@ class AutoNick(commands.Cog):
 
         author = ctx.author
 
-        valid_roles = [r for r in guild.roles if not r.is_default() and r < me.top_role and r < author.top_role]
+        valid_roles = [
+            r
+            for r in guild.roles
+            if not r.is_default() and r < me.top_role and r < author.top_role
+        ]
 
         valid_roles = sorted(valid_roles, reverse=True)[:25]
 
         view = AutoNickBuilder(ctx)
 
-        view.select_role.options = [discord.SelectOption(label=r.name, value=str(r.id)) for r in valid_roles]
+        view.select_role.options = [
+            discord.SelectOption(label=r.name, value=str(r.id)) for r in valid_roles
+        ]
 
         embed = view.build_embed()
 
@@ -174,7 +255,9 @@ class AutoNick(commands.Cog):
         )
 
         for index, config in enumerate(sorted_configs, start=1):
-            status = MESSAGE_EMOJIS.success if config["enabled"] else MESSAGE_EMOJIS.failed
+            status = (
+                MESSAGE_EMOJIS.success if config["enabled"] else MESSAGE_EMOJIS.failed
+            )
 
             trigger_map = {
                 "join": "Member Join",
@@ -286,7 +369,9 @@ class AutoNick(commands.Cog):
             if rule["target"] == "user" and member.bot:
                 continue
 
-            if rule["trigger"] in ("role_add", "role_remove") and (rule["role_id"] not in {r.id for r in member.roles}):
+            if rule["trigger"] in ("role_add", "role_remove") and (
+                rule["role_id"] not in {r.id for r in member.roles}
+            ):
                 continue
 
             success = await self._apply_nickname(
@@ -304,6 +389,270 @@ class AutoNick(commands.Cog):
         embed.add_field(name="Skipped", value=str(skipped))
 
         await send_msg(ctx, embed=embed)
+
+    @autonick.command(name="unique", aliases=["unq", "random"])
+    @require_permissions(author=["administrator"])
+    async def unique(self, ctx: commands.Context) -> None:
+        await defer_interaction(ctx)
+
+        if ctx.guild is None:
+            return
+
+        prompt_embed = request_embed(
+            ctx=ctx,
+            title="Unique Nicknames",
+            description=(
+                "Upload a `.txt` file containing " "unique nicknames, one per line."
+            ),
+        )
+
+        await send_msg(ctx, embed=prompt_embed)
+
+        def message_check(message: discord.Message) -> bool:
+            return (
+                message.author == ctx.author
+                and message.channel == ctx.channel
+                and len(message.attachments) > 0
+            )
+
+        try:
+            message = await self.bot.wait_for(
+                "message",
+                timeout=300,
+                check=message_check,
+            )
+
+        except asyncio.TimeoutError:
+            await self._send_unique_nick_error(
+                ctx,
+                f"{MESSAGE_EMOJIS.failed} Timed out waiting for file upload.",
+            )
+
+            return
+
+        attachment = message.attachments[0]
+
+        if (
+            attachment.content_type
+            and not attachment.content_type.startswith("text/plain")
+        ) or not attachment.filename.lower().endswith(".txt"):
+            await self._send_unique_nick_error(
+                ctx,
+                f"{MESSAGE_EMOJIS.failed} File must be a text file.",
+            )
+
+            return
+
+        if attachment.size > 2_000_000:
+            await self._send_unique_nick_error(
+                ctx,
+                f"{MESSAGE_EMOJIS.failed} File size exceeds 2 MB.",
+            )
+
+            return
+
+        try:
+            raw_content = await attachment.read()
+
+            decoded_content = raw_content.decode("utf-8")
+
+        except UnicodeDecodeError:
+            await self._send_unique_nick_error(
+                ctx,
+                f"{MESSAGE_EMOJIS.failed} Failed to decode file as UTF-8.",
+            )
+
+            return
+
+        parsed_names, invalid_names = self._parse_unique_names(
+            decoded_content,
+        )
+
+        editable_members = [
+            member
+            for member in ctx.guild.members
+            if self._can_manage_member(
+                ctx.author,
+                member,
+            )
+        ]
+
+        if not editable_members:
+            await self._send_unique_nick_error(
+                ctx,
+                f"{MESSAGE_EMOJIS.failed} No editable members found.",
+            )
+
+            return
+
+        if len(parsed_names) < len(editable_members):
+            await self._send_unique_nick_error(
+                ctx,
+                (
+                    f"{MESSAGE_EMOJIS.failed} "
+                    f"Not enough unique names provided.\n\n"
+                    f"Unique Names: `{len(parsed_names)}`\n"
+                    f"Editable Members: `{len(editable_members)}`"
+                ),
+            )
+
+            return
+
+        preview_embed = request_embed(
+            ctx=ctx,
+            title="Unique Nicknames Confirmation",
+            description=(
+                f"Loaded `{len(parsed_names)}` unique names.\n"
+                f"Editable Members: `{len(editable_members)}`\n"
+                f"Invalid Names Removed: `{invalid_names}`"
+            ),
+        )
+
+        view = ConfirmationView(ctx.author.id)
+
+        confirmation_message = await message.reply(
+            embed=preview_embed,
+            view=view,
+        )
+
+        view.message = confirmation_message
+
+        await view.wait()
+
+        if view.confirmed is None:
+            timeout_embed = request_embed(
+                ctx=ctx,
+                title="Unique Nicknames",
+                description=(f"{MESSAGE_EMOJIS.failed} " "Confirmation timed out."),
+            )
+
+            await confirmation_message.edit(
+                embed=timeout_embed,
+                view=None,
+            )
+
+            return
+
+        if view.confirmed is False:
+            cancel_embed = request_embed(
+                ctx=ctx,
+                title="Unique Nicknames",
+                description=(f"{MESSAGE_EMOJIS.failed} " "Operation cancelled."),
+            )
+
+            await confirmation_message.edit(
+                embed=cancel_embed,
+                view=None,
+            )
+
+            return
+
+        random.shuffle(parsed_names)
+        random.shuffle(editable_members)
+
+        progress_embed = request_embed(
+            ctx=ctx,
+            title="Unique Nicknames",
+            description="Applying nicknames...",
+        )
+
+        await confirmation_message.edit(
+            embed=progress_embed,
+            view=None,
+        )
+
+        applied = 0
+        skipped = 0
+
+        failed_members: list[str] = []
+
+        for index, (member, nickname) in enumerate(
+            zip(editable_members, parsed_names),
+            start=1,
+        ):
+            try:
+                await member.edit(
+                    nick=nickname,
+                    reason=f"Unique nickname assignment by {ctx.author}",
+                )
+
+                applied += 1
+
+            except (
+                discord.Forbidden,
+                discord.HTTPException,
+            ) as exc:
+                skipped += 1
+
+                failed_members.append(
+                    f"{member} -> {type(exc).__name__}",
+                )
+
+            if index % 100 == 0:
+                progress_embed.description = (
+                    f"Applying nicknames...\n\n"
+                    f"Processed: `{index}` / "
+                    f"`{len(editable_members)}`"
+                )
+
+                await confirmation_message.edit(
+                    embed=progress_embed,
+                )
+
+        result_embed = request_embed(
+            ctx=ctx,
+            title="Unique Nicknames Applied",
+            description=(
+                f"{MESSAGE_EMOJIS.success} " "Unique nickname assignment completed."
+            ),
+        )
+
+        result_embed.add_field(
+            name="Applied",
+            value=str(applied),
+        )
+
+        result_embed.add_field(
+            name="Skipped",
+            value=str(skipped),
+        )
+
+        result_embed.add_field(
+            name="Unique Names",
+            value=str(len(parsed_names)),
+        )
+
+        if invalid_names > 0:
+            result_embed.add_field(
+                name="Invalid Names Removed",
+                value=str(invalid_names),
+            )
+
+        if failed_members:
+            preview = "\n".join(
+                failed_members[:10],
+            )
+
+            if len(failed_members) > 10:
+                preview += "\n..."
+
+            result_embed.add_field(
+                name="Failed Members",
+                value=f"```{preview}```",
+                inline=False,
+            )
+
+        try:
+            await confirmation_message.edit(
+                embed=result_embed,
+                view=None,
+            )
+
+        except discord.HTTPException:
+            await send_msg(
+                ctx,
+                embed=result_embed,
+            )
 
     @commands.Cog.listener()
     async def on_member_join(self, member: discord.Member) -> None:
