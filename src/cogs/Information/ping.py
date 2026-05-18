@@ -24,6 +24,7 @@ class Ping(commands.Cog):
         self,
         ctx: commands.Context,
     ) -> None:
+        await defer_interaction(ctx)
         start = time.perf_counter()
 
         message = await send_msg(

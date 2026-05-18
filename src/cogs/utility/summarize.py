@@ -9,6 +9,7 @@ from google.genai.errors import ClientError
 from src.config.env import GEMINI_API_KEY
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
+from src.core.checks.vote import require_vote
 from src.core.embed.factory import request_embed
 from src.core.utils.send import defer_interaction, send_msg
 
@@ -26,6 +27,7 @@ class Summarize(commands.Cog):
         ignore_extra=False,
     )
     @require_permissions(author=["read_message_history"], bot=["read_message_history"])
+    @require_vote()
     @hybrid_cooldown(1, 60)
     async def summarize(
         self,

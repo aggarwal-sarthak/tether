@@ -4,11 +4,14 @@ import time
 import traceback
 
 import discord
+from discord import app_commands
 from discord.ext import commands
 
+from src.config.env import VOTE_URL
 from src.constants.channels import LOG_CHANNELS
 from src.constants.colors import ERROR_COLOR, SUCCESS_COLOR
 from src.constants.emojis import MESSAGE_EMOJIS
+from src.core.checks.vote import VoteRequired
 from src.core.embed.base import base_embed
 from src.core.embed.factory import request_embed
 from src.core.utils.guild import fetch_guild_owner
@@ -49,6 +52,33 @@ async def _get_permanent_invite(guild: discord.Guild) -> discord.Invite | None:
         return None
 
 
+def _vote_required_embed() -> tuple[discord.Embed, discord.ui.View]:
+    embed = discord.Embed(
+        title="Vote Required",
+        description=(
+            "This command is only available to voters.\n\n"
+            "Vote on **Top.gg** to unlock it — votes stay active for **12 hours**."
+        ),
+        color=discord.Color.orange(),
+    )
+    view = discord.ui.View()
+    view.add_item(discord.ui.Button(label="Vote on Top.gg", url=VOTE_URL, style=discord.ButtonStyle.link))
+    return embed, view
+
+
+async def _send_vote_required(ctx: commands.Context) -> None:
+    embed, view = _vote_required_embed()
+    await ctx.reply(embed=embed, view=view)
+
+
+async def _send_vote_required_interaction(interaction: discord.Interaction) -> None:
+    embed, view = _vote_required_embed()
+    if interaction.response.is_done():
+        await interaction.followup.send(embed=embed, view=view, ephemeral=True)
+    else:
+        await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
+
+
 class ErrorHandler(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
@@ -82,6 +112,10 @@ class ErrorHandler(commands.Cog):
             return
 
         if isinstance(error, commands.BadArgument):
+            return
+
+        if isinstance(error, VoteRequired):
+            await _send_vote_required(ctx)
             return
 
         if isinstance(error, commands.CommandOnCooldown):
@@ -158,6 +192,17 @@ class ErrorHandler(commands.Cog):
             pass
 
         raise error
+
+    @commands.Cog.listener()
+    async def on_app_command_error(
+        self,
+        interaction: discord.Interaction,
+        error: app_commands.AppCommandError,
+    ) -> None:
+        cause = getattr(error, "__cause__", None) or getattr(error, "original", None)
+        if isinstance(error, VoteRequired) or isinstance(cause, VoteRequired):
+            await _send_vote_required_interaction(interaction)
+            return
 
     @commands.Cog.listener()
     async def on_guild_join(self, guild: discord.Guild) -> None:

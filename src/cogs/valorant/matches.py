@@ -10,6 +10,7 @@ from PIL import ImageFont
 
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
+from src.core.checks.vote import require_vote
 from src.core.embed.factory import request_embed
 from src.core.utils.riot import resolve_valorant_account
 from src.core.utils.send import defer_interaction, send_msg
@@ -87,6 +88,7 @@ class VMatch(commands.Cog):
         ignore_extra=False,
     )
     @require_permissions()
+    @require_vote()
     @hybrid_cooldown(1, 600)
     async def vmatch(self, ctx: commands.Context, riot: str | None = None) -> None:
         await defer_interaction(ctx)

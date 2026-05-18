@@ -63,6 +63,20 @@ async def apply_webhook_vote(
     )
 
 
+async def has_active_vote(bot: "Tether", user_id: int) -> bool:
+    doc = await _users_col(bot).find_one({"_id": user_id}, {"last_vote_expires": 1})
+    if not doc:
+        return False
+    expires_raw = doc.get("last_vote_expires")
+    if not expires_raw:
+        return False
+    try:
+        expires_at = datetime.fromisoformat(expires_raw.replace("Z", "+00:00"))
+        return datetime.now(tz=timezone.utc) < expires_at
+    except (ValueError, AttributeError):
+        return False
+
+
 async def apply_sync_vote(
     bot: "Tether",
     *,

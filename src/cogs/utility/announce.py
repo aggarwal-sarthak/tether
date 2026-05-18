@@ -4,6 +4,7 @@ from discord.ext import commands
 
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
+from src.core.checks.vote import require_vote
 from src.core.utils.send import defer_interaction, send_msg
 from src.core.views.announce import EmbedCreator
 
@@ -19,6 +20,7 @@ class Announce(commands.Cog):
         ignore_extra=False,
     )
     @require_permissions(author=["manage_messages"])
+    @require_vote()
     @hybrid_cooldown(1, 60)
     async def announce(self, ctx: commands.Context) -> None:
         await defer_interaction(ctx)
