@@ -33,6 +33,10 @@ class ValorantAPIClient:
         "_title_cache",
     )
 
+    @property
+    def session(self) -> aiohttp.ClientSession:
+        return self._session
+
     def __init__(self) -> None:
         self._session = aiohttp.ClientSession(
             connector=aiohttp.TCPConnector(

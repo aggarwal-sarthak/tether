@@ -42,13 +42,13 @@ class VMatch(commands.Cog):
     async def _get_icon_map(self) -> dict[str, Any]:
         if self._agent_icon_cache is None:
             agents = await self.valorant_api.get_agents()
-            self._agent_icon_cache = await build_agent_icon_map(agents, self.valorant_api._session)
+            self._agent_icon_cache = await build_agent_icon_map(agents, self.valorant_api.session)
         return self._agent_icon_cache
 
     async def _get_rank_icon_map(self) -> dict[int, Any]:
         if self._rank_icon_cache is None:
             rank_map = await self.valorant_api.get_rank_map()
-            self._rank_icon_cache = await build_rank_icon_map(rank_map, self.valorant_api._session)
+            self._rank_icon_cache = await build_rank_icon_map(rank_map, self.valorant_api.session)
         return self._rank_icon_cache
 
     async def _render_match(self, region: str, match_id: str) -> discord.File:
@@ -61,7 +61,7 @@ class VMatch(commands.Cog):
         icon_map, rank_icon_map, map_splash = await asyncio.gather(
             self._get_icon_map(),
             self._get_rank_icon_map(),
-            fetch_map_splash(map_id, self.valorant_api._session),
+            fetch_map_splash(map_id, self.valorant_api.session),
         )
 
         team_a, team_b, team_a_info, team_b_info = extract_scoreboard(match_data, rank_icon_map)
