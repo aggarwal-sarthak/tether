@@ -6,7 +6,11 @@ from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.services.henrik import HenrikClient
-from src.core.storage.users import get_user_valorant, set_user_valorant, unset_user_valorant
+from src.core.storage.users import (
+    get_user_valorant,
+    set_user_valorant,
+    unset_user_valorant,
+)
 from src.core.utils.riot import parse_riot_id
 from src.core.utils.send import defer_interaction, send_msg
 
@@ -47,6 +51,7 @@ class VAccount(commands.Cog):
     async def set_account(
         self,
         ctx: commands.Context,
+        *,
         riot: str,
     ) -> None:
         await defer_interaction(ctx)
@@ -89,13 +94,17 @@ class VAccount(commands.Cog):
 
         platform = platforms[0]
 
-        await set_user_valorant(self.bot, ctx.author.id, {
-            "puuid": puuid,
-            "region": region,
-            "platform": platform,
-            "name": riot_name,
-            "tag": riot_tag,
-        })
+        await set_user_valorant(
+            self.bot,
+            ctx.author.id,
+            {
+                "puuid": puuid,
+                "region": region,
+                "platform": platform,
+                "name": riot_name,
+                "tag": riot_tag,
+            },
+        )
 
         embed = request_embed(
             ctx=ctx,
