@@ -80,26 +80,25 @@ async def _sync_role_to_channel(
     if channel.id in skip_ids:
         return
 
-    existing = channel.overwrites_for(muted_role)
-    if existing.is_empty():
-        if isinstance(channel, discord.CategoryChannel):
-            deny = discord.PermissionOverwrite(
-                view_channel=False,
-                send_messages=False,
-                send_messages_in_threads=False,
-                add_reactions=False,
-                create_public_threads=False,
-                create_private_threads=False,
-                connect=False,
-                speak=False,
-                stream=False,
-            )
-        elif isinstance(channel, (discord.VoiceChannel, discord.StageChannel)):
-            deny = _VOICE_DENY
-        else:
-            deny = _TEXT_DENY
-        with contextlib.suppress(discord.HTTPException):
-            await channel.set_permissions(muted_role, overwrite=deny)
+    if isinstance(channel, discord.CategoryChannel):
+        deny = discord.PermissionOverwrite(
+            view_channel=False,
+            send_messages=False,
+            send_messages_in_threads=False,
+            add_reactions=False,
+            create_public_threads=False,
+            create_private_threads=False,
+            connect=False,
+            speak=False,
+            stream=False,
+        )
+    elif isinstance(channel, (discord.VoiceChannel, discord.StageChannel)):
+        deny = _VOICE_DENY
+    else:
+        deny = _TEXT_DENY
+
+    with contextlib.suppress(discord.HTTPException):
+        await channel.set_permissions(muted_role, overwrite=deny)
 
 
 async def _sync_all(
@@ -179,6 +178,8 @@ async def _run_setup(
     guild: discord.Guild,
     role: discord.Role,
     cfg: dict,
+    *,
+    msg: discord.Message | None = None,
 ) -> None:
     skip_ids: set[int] = set()
     text_ch, voice_ch, category = await _resolve_muted_channels(guild, role, cfg)
@@ -208,7 +209,12 @@ async def _run_setup(
     embed.add_field(name="Role", value=role.mention, inline=True)
     embed.add_field(name="Muted Chat", value=text_ch.mention, inline=True)
     embed.add_field(name="Muted VC", value=voice_ch.mention, inline=True)
-    await send_msg(ctx, embed=embed)
+
+    if msg:
+        with contextlib.suppress(discord.HTTPException):
+            await msg.edit(embed=embed, view=None)
+    else:
+        await send_msg(ctx, embed=embed)
 
 
 class Setup(commands.Cog):
@@ -280,10 +286,10 @@ class Setup(commands.Cog):
             )
             if msg:
                 with contextlib.suppress(discord.HTTPException):
-                    await msg.edit(embed=cancelled_embed)
+                    await msg.edit(embed=cancelled_embed, view=None)
             return
 
-        await _run_setup(ctx, self.bot, guild, role, cfg)
+        await _run_setup(ctx, self.bot, guild, role, cfg, msg=msg)
 
 
 async def setup(bot: commands.Bot) -> None:
