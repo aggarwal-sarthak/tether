@@ -1,13 +1,12 @@
-from collections import defaultdict
-
 from discord.ext import commands
 
 from src.config.env import OWNER_IDS
+from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.utils.send import defer_interaction, send_msg
-from src.core.views.help_links import HelpLinksView
+from src.core.views.help_menu import HelpMenuView, _collect_categories, _overview_embed
 
 
 class Help(commands.Cog):
@@ -43,72 +42,15 @@ class Help(commands.Cog):
 
         return None
 
-    def _build_help_embed(
-        self,
-        ctx: commands.Context,
-        *,
-        is_developer: bool,
-    ):
-        categories: dict[str, list[str]] = defaultdict(list)
-        seen: set[str] = set()
-
-        for command in self.bot.walk_commands():
-            if command.cog is None:
-                continue
-            if command.parent is not None:
-                continue
-            if command.hidden:
-                continue
-
-            name = command.name
-            if name in seen:
-                continue
-            seen.add(name)
-
-            module = command.cog.__module__
-            parts = module.split(".")
-            category = parts[2] if len(parts) >= 3 else "other"
-
-            if category == "developer" and not is_developer:
-                continue
-
-            categories[category].append(f"`{name}`")
-
+    def _build_group_embed(self, ctx: commands.Context, command: commands.Command):
         embed = request_embed(
             ctx=ctx,
-            title="Help Menu",
-            description="Available commands grouped by category.",
-        )
-
-        if self.bot.user and self.bot.user.avatar:
-            embed.set_thumbnail(url=self.bot.user.avatar.url)
-
-        for category in sorted(categories):
-            embed.add_field(
-                name=category.replace("_", " ").title(),
-                value=", ".join(sorted(categories[category])),
-                inline=False,
-            )
-
-        return embed
-
-    def _build_group_embed(
-        self,
-        ctx: commands.Context,
-        command: commands.Command,
-    ):
-        embed = request_embed(
-            ctx=ctx,
-            title=f"Help . {command.qualified_name}",
+            title=f"Help - {command.qualified_name}",
             description=command.help or command.description or "No description provided.",
         )
 
         usage = f"{ctx.clean_prefix}{command.qualified_name} <subcommand>"
-        embed.add_field(
-            name="Usage",
-            value=f"`{usage}`",
-            inline=False,
-        )
+        embed.add_field(name="Usage", value=f"`{usage}`", inline=False)
 
         subcommands = sorted(command.commands, key=lambda c: c.name)
         embed.add_field(
@@ -126,14 +68,10 @@ class Help(commands.Cog):
 
         return embed
 
-    def _build_command_embed(
-        self,
-        ctx: commands.Context,
-        command: commands.Command,
-    ):
+    def _build_command_embed(self, ctx: commands.Context, command: commands.Command):
         embed = request_embed(
             ctx=ctx,
-            title=f"Help . {command.qualified_name}",
+            title=f"Help - {command.qualified_name}",
             description=command.help or command.description or "No description provided.",
         )
 
@@ -148,11 +86,7 @@ class Help(commands.Cog):
         if command.signature:
             usage += f" {command.signature}"
 
-        embed.add_field(
-            name="Usage",
-            value=f"`{usage}`",
-            inline=False,
-        )
+        embed.add_field(name="Usage", value=f"`{usage}`", inline=False)
 
         cooldown = getattr(command.callback, "__tether_cooldown__", None)
         if cooldown:
@@ -199,17 +133,27 @@ class Help(commands.Cog):
     ) -> None:
         await defer_interaction(ctx)
 
+        is_developer = ctx.author.id in OWNER_IDS
+
         if not command_name:
-            embed = self._build_help_embed(
-                ctx=ctx,
-                is_developer=ctx.author.id in OWNER_IDS,
-            )
-            await send_msg(ctx, embed=embed, view=HelpLinksView())
+            categories = _collect_categories(self.bot, is_developer=is_developer)
+            embed = _overview_embed(ctx, self.bot, categories)
+            view = HelpMenuView(ctx, self.bot, categories, ctx.author.id)
+            msg = await send_msg(ctx, embed=embed, view=view)
+            if msg is not None:
+                view.message = msg
+            elif ctx.interaction:
+                view.message = await ctx.interaction.original_response()
             return
 
         command = self._resolve_command(command_name)
         if not command:
-            await send_msg(ctx, content=f"No command named `{command_name}` found.")
+            embed = request_embed(
+                ctx=ctx,
+                title="Command Not Found",
+                description=f"{MESSAGE_EMOJIS.failed} No command named `{command_name}` exists.",
+            )
+            await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
             return
 
         if isinstance(command, commands.GroupMixin) and command.commands:

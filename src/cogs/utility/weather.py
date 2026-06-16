@@ -3,6 +3,7 @@ from __future__ import annotations
 import aiohttp
 from discord.ext import commands
 
+from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
@@ -115,7 +116,7 @@ class Weather(commands.Cog):
                 embed = request_embed(
                     ctx=ctx,
                     title="Location Not Found",
-                    description=f"No results for `{city}`. Try a more specific name.",
+                    description=f"{MESSAGE_EMOJIS.failed} No results for `{city}`. Try a more specific location name.",
                 )
                 await send_msg(ctx, embed=embed)
                 return
@@ -128,7 +129,7 @@ class Weather(commands.Cog):
                 embed = request_embed(
                     ctx=ctx,
                     title="Weather Unavailable",
-                    description=f"`{exc}`",
+                    description=f"{MESSAGE_EMOJIS.failed} `{exc}`",
                 )
                 await send_msg(ctx, embed=embed)
                 return

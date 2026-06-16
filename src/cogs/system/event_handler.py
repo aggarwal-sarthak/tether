@@ -57,7 +57,7 @@ def _vote_required_embed() -> tuple[discord.Embed, discord.ui.View]:
         title="Vote Required",
         description=(
             "This command is only available to voters.\n\n"
-            "Vote on **Top.gg** to unlock it — votes stay active for **12 hours**."
+            "Vote on **Top.gg** to unlock it. Votes stay active for **12 hours**."
         ),
         color=discord.Color.orange(),
     )
@@ -69,6 +69,13 @@ def _vote_required_embed() -> tuple[discord.Embed, discord.ui.View]:
 async def _send_vote_required(ctx: commands.Context) -> None:
     embed, view = _vote_required_embed()
     await ctx.reply(embed=embed, view=view)
+
+
+async def _reply_interaction(interaction: discord.Interaction, content: str) -> None:
+    if interaction.response.is_done():
+        await interaction.followup.send(content=content, ephemeral=True)
+    else:
+        await interaction.response.send_message(content=content, ephemeral=True)
 
 
 async def _send_vote_required_interaction(interaction: discord.Interaction) -> None:
@@ -200,8 +207,22 @@ class ErrorHandler(commands.Cog):
         error: app_commands.AppCommandError,
     ) -> None:
         cause = getattr(error, "__cause__", None) or getattr(error, "original", None)
+
         if isinstance(error, VoteRequired) or isinstance(cause, VoteRequired):
             await _send_vote_required_interaction(interaction)
+            return
+
+        if isinstance(cause, commands.HybridCommandError):
+            cause = getattr(cause, "original", cause)
+
+        if isinstance(cause, (commands.MissingPermissions, commands.BotMissingPermissions)):
+            perm_type = "Bot" if isinstance(cause, commands.BotMissingPermissions) else "You"
+            missing = ", ".join(cause.missing_permissions)
+            await _reply_interaction(interaction, f"{MESSAGE_EMOJIS.failed} | {perm_type} lack `{missing}` permission(s).")
+            return
+
+        if isinstance(error, app_commands.CheckFailure) or isinstance(cause, (commands.CheckFailure, app_commands.CheckFailure)):
+            await _reply_interaction(interaction, f"{MESSAGE_EMOJIS.failed} | The command is disabled or you do not have permission to use it.")
             return
 
     @commands.Cog.listener()

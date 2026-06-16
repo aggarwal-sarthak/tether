@@ -26,9 +26,9 @@ class Updatelog(commands.Cog):
             ctx=ctx,
             title="Updatelog Commands",
             description=(
-                "`updatelog post` — Create or replace the active updatelog\n"
-                "`updatelog clear` — Remove the active updatelog\n"
-                "`updatelog status` — Show the current active updatelog"
+                "`updatelog post` - Create or replace the active updatelog\n"
+                "`updatelog clear` - Remove the active updatelog\n"
+                "`updatelog status` - Show the current active updatelog"
             ),
         )
         await send_msg(ctx, embed=embed, ephemeral=True)

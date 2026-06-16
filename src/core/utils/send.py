@@ -38,7 +38,14 @@ async def send_msg(
             kwargs["file"] = file
 
         if ctx.interaction.response.is_done():
-            return await ctx.interaction.followup.send(**kwargs)
+            try:
+                return await ctx.interaction.followup.send(**kwargs)
+            except discord.HTTPException:
+                pass
+            if ctx.channel and isinstance(ctx.channel, discord.abc.Messageable):
+                kwargs.pop("ephemeral", None)
+                return await ctx.channel.send(**kwargs)
+            return None
         await ctx.interaction.response.send_message(**kwargs)
         message = await ctx.interaction.original_response()
 

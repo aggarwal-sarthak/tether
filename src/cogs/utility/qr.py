@@ -7,6 +7,7 @@ import qrcode
 from discord.ext import commands
 from PIL import Image
 
+from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
@@ -51,7 +52,7 @@ class QR(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Too Long",
-                description=f"Max {_MAX_LEN} characters.",
+                description=f"{MESSAGE_EMOJIS.failed} Text must be under {_MAX_LEN} characters.",
             )
             await send_msg(ctx, embed=embed)
             return

@@ -7,6 +7,7 @@ from typing import Deque
 import discord
 from discord.ext import commands, tasks
 
+from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.bot import Tether
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
@@ -222,7 +223,7 @@ class Slowmode(commands.Cog):
                 except (discord.Forbidden, discord.HTTPException):
                     failed.append(channel.mention)
 
-            embed = request_embed(ctx=ctx, title="Slowmode Disabled")
+            embed = request_embed(ctx=ctx, title=f"{MESSAGE_EMOJIS.success} Slowmode Disabled")
 
             if success:
                 embed.add_field(
@@ -251,7 +252,7 @@ class Slowmode(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Invalid Duration",
-                description="Use `auto`, `off`, or duration like `10m`, `1h30m`.",
+                description=f"{MESSAGE_EMOJIS.failed} Use `auto`, `off`, or a duration like `10m` or `1h30m`.",
             )
 
             await send_msg(
@@ -278,7 +279,7 @@ class Slowmode(commands.Cog):
         embed = request_embed(
             ctx=ctx,
             title="Manual Slowmode Set",
-            description=f"Slowmode set to `{seconds}` seconds.",
+            description=f"{MESSAGE_EMOJIS.success} Slowmode set to `{seconds}` seconds.",
         )
 
         if success:
@@ -336,7 +337,7 @@ class Slowmode(commands.Cog):
             self.auto_channels.add(channel.id)
             success.append(channel.mention)
 
-        embed = request_embed(ctx=ctx, title="Adaptive Slowmode Updated")
+        embed = request_embed(ctx=ctx, title=f"{MESSAGE_EMOJIS.success} Adaptive Slowmode Updated")
 
         if success:
             embed.add_field(
@@ -382,7 +383,7 @@ class Slowmode(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Adaptive Slowmode",
-                description="No channels are using adaptive slowmode.",
+                description=f"{MESSAGE_EMOJIS.failed} No channels are using adaptive slowmode.",
             )
             await send_msg(
                 ctx,
@@ -397,7 +398,7 @@ class Slowmode(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Adaptive Slowmode",
-                description="All configured channels no longer exist.",
+                description=f"{MESSAGE_EMOJIS.failed} All configured channels no longer exist.",
             )
             await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
             return

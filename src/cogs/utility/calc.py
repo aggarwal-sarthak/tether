@@ -7,6 +7,7 @@ from typing import Any
 
 from discord.ext import commands
 
+from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
@@ -128,7 +129,7 @@ class Calc(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Expression Too Long",
-                description=f"Max {_MAX_EXPR_LEN} characters.",
+                description=f"{MESSAGE_EMOJIS.failed} Expression must be under {_MAX_EXPR_LEN} characters.",
             )
             await send_msg(ctx, embed=embed)
             return
@@ -140,15 +141,15 @@ class Calc(commands.Cog):
                 ctx=ctx,
                 title="Invalid Expression",
                 description=(
-                    "Could not evaluate that expression.\n\n"
-                    "**Supported:** `+ - * / // % **` · `sin cos tan sqrt log abs round floor ceil factorial gcd lcm min max sum`\n"
+                    f"{MESSAGE_EMOJIS.failed} Could not evaluate that expression.\n\n"
+                    "**Supported:** `+ - * / // % **` - `sin cos tan sqrt log abs round floor ceil factorial gcd lcm min max sum`\n"
                     "**Constants:** `pi e tau inf`"
                 ),
             )
             await send_msg(ctx, embed=embed)
             return
         except (ZeroDivisionError, ValueError, OverflowError) as exc:
-            embed = request_embed(ctx=ctx, title="Math Error", description=f"`{exc}`")
+            embed = request_embed(ctx=ctx, title="Math Error", description=f"{MESSAGE_EMOJIS.failed} `{exc}`")
             await send_msg(ctx, embed=embed)
             return
 
@@ -158,7 +159,7 @@ class Calc(commands.Cog):
 
         embed = request_embed(
             ctx=ctx,
-            title="Calculator",
+            title=f"{MESSAGE_EMOJIS.success} Calculator",
             description=f"```\n{expression}\n```\n= **{result_str}**",
         )
         await send_msg(ctx, embed=embed)

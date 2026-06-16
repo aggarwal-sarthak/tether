@@ -4,6 +4,7 @@ import aiohttp
 import discord
 from discord.ext import commands
 
+from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
@@ -40,14 +41,16 @@ class Urban(commands.Cog):
         async with aiohttp.ClientSession() as session:
             async with session.get(_URBAN_API, params={"term": term}) as resp:
                 if resp.status != 200:
-                    await send_msg(ctx, content="Urban Dictionary lookup failed")
+                    embed = request_embed(ctx=ctx, title="Lookup Failed", description=f"{MESSAGE_EMOJIS.failed} Could not reach Urban Dictionary. Try again later.")
+                    await send_msg(ctx, embed=embed, ephemeral=True)
                     return
 
                 data = await resp.json()
 
         results = data.get("list", [])
         if not results:
-            await send_msg(ctx, content="No results found")
+            embed = request_embed(ctx=ctx, title="No Results", description=f"{MESSAGE_EMOJIS.failed} No Urban Dictionary results found for **{term}**.")
+            await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
             return
 
         pages: list[discord.Embed] = []

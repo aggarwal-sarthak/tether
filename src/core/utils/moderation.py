@@ -3,6 +3,7 @@ from __future__ import annotations
 import discord
 from discord.ext import commands
 
+from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.embed.factory import request_embed
 from src.core.utils.send import send_msg
 
@@ -71,8 +72,7 @@ async def voice_mute_action(
     error_msg = f"Please provide at least one member to voice {'mute' if mute else 'unmute'}."
 
     if not members:
-        embed = request_embed(ctx=ctx, title="No Members Provided")
-        embed.add_field(name="Error", value=error_msg, inline=False)
+        embed = request_embed(ctx=ctx, title="No Members Provided", description=f"{MESSAGE_EMOJIS.failed} {error_msg}")
         await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
         return
 

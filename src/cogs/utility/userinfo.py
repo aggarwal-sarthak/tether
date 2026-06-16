@@ -6,6 +6,7 @@ _MAX_DT = datetime.datetime.max.replace(tzinfo=datetime.timezone.utc)
 from discord.ext import commands
 
 from src.constants.timezones import IST
+from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
@@ -35,7 +36,7 @@ class Userinfo(commands.Cog):
         if ctx.guild is None:
             await send_msg(
                 ctx,
-                content="This command can only be used in a server.",
+                embed=request_embed(ctx=ctx, title="Server Only", description=f"{MESSAGE_EMOJIS.failed} This command can only be used in a server."),
                 ephemeral=True,
             )
             return

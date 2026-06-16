@@ -4,6 +4,7 @@ import aiohttp
 import discord
 from discord.ext import commands
 
+from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
@@ -89,7 +90,7 @@ class Dictionary(commands.Cog):
                     embed = request_embed(
                         ctx=ctx,
                         title="Word Not Found",
-                        description=f"No definition found for `{word}`.",
+                        description=f"{MESSAGE_EMOJIS.failed} No definition found for `{word}`.",
                     )
                     await send_msg(ctx, embed=embed)
                     return
@@ -98,7 +99,7 @@ class Dictionary(commands.Cog):
                     embed = request_embed(
                         ctx=ctx,
                         title="Lookup Failed",
-                        description=f"API returned HTTP `{resp.status}`.",
+                        description=f"{MESSAGE_EMOJIS.failed} API returned HTTP `{resp.status}`.",
                     )
                     await send_msg(ctx, embed=embed)
                     return
@@ -111,7 +112,7 @@ class Dictionary(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="No Definitions",
-                description=f"Found `{word}` but no definitions available.",
+                description=f"{MESSAGE_EMOJIS.failed} Found `{word}` but no definitions are available.",
             )
             await send_msg(ctx, embed=embed)
             return

@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 import discord
 from discord.ext import commands
 
+from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
@@ -61,7 +62,7 @@ class Ghost(commands.Cog):
             return
 
         if days <= 0:
-            embed = request_embed(ctx=ctx, title="Invalid Input", description="Days must be a positive integer.")
+            embed = request_embed(ctx=ctx, title="Invalid Input", description=f"{MESSAGE_EMOJIS.failed} Days must be a positive integer.")
             await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
             return
 
@@ -78,17 +79,17 @@ class Ghost(commands.Cog):
                 continue
 
             if last_message is None:
-                inactive.append(f"{channel.mention} . never used")
+                inactive.append(f"{channel.mention} - never used")
                 continue
             if last_message.created_at < threshold:
                 delta = (now - last_message.created_at).days
-                inactive.append(f"{channel.mention} . last message {delta} days ago")
+                inactive.append(f"{channel.mention} - last message {delta} days ago")
 
         if not inactive:
             embed = request_embed(
                 ctx=ctx,
                 title="Ghost Channels",
-                description="No inactive channels found.",
+                description=f"{MESSAGE_EMOJIS.success} No inactive channels found.",
             )
             await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
             return
@@ -101,7 +102,7 @@ class Ghost(commands.Cog):
 
             embed = request_embed(
                 ctx=ctx,
-                title=f"Ghost Channels . {len(inactive)}",
+                title=f"Ghost Channels ({len(inactive)})",
                 description=description,
             )
 
@@ -130,7 +131,7 @@ class Ghost(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Ghost Roles",
-                description="No unused roles found.",
+                description=f"{MESSAGE_EMOJIS.success} No unused roles found.",
             )
             await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
             return
@@ -139,11 +140,11 @@ class Ghost(commands.Cog):
 
         for i in range(0, len(empty_roles), 20):
             chunk = empty_roles[i : i + 20]
-            description = "Roles with **zero members**:\n\n" + "\n".join(f"{role.mention} . `{role.id}`" for role in chunk)
+            description = "Roles with **zero members**:\n\n" + "\n".join(f"{role.mention} `{role.id}`" for role in chunk)
 
             embed = request_embed(
                 ctx=ctx,
-                title=f"Ghost Roles . {len(empty_roles)}",
+                title=f"Ghost Roles ({len(empty_roles)})",
                 description=description,
             )
 

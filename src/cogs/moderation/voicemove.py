@@ -10,6 +10,7 @@ log = logging.getLogger(__name__)
 import discord
 from discord.ext import commands
 
+from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
@@ -58,11 +59,8 @@ class VoiceMove(commands.Cog):
         members: Iterable[discord.Member],
     ) -> None:
         if ctx.author.voice is None or ctx.author.voice.channel is None:
-            await send_msg(
-                ctx,
-                content="You must be connected to a voice channel.",
-                ephemeral=ctx.interaction is not None,
-            )
+            embed = request_embed(ctx=ctx, title="Not in Voice", description=f"{MESSAGE_EMOJIS.failed} You must be connected to a voice channel.")
+            await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
             return
 
         target_channel = ctx.author.voice.channel
@@ -98,19 +96,13 @@ class VoiceMove(commands.Cog):
         guild_id = ctx.guild.id
 
         if guild_id in self._previous_channel:
-            await send_msg(
-                ctx,
-                content="Voice move is already active in this server.",
-                ephemeral=ctx.interaction is not None,
-            )
+            embed = request_embed(ctx=ctx, title="Already Active", description=f"{MESSAGE_EMOJIS.warning} Voice move is already active in this server.")
+            await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
             return
 
         if ctx.author.voice is None or ctx.author.voice.channel is None:
-            await send_msg(
-                ctx,
-                content="You must be connected to a voice channel.",
-                ephemeral=ctx.interaction is not None,
-            )
+            embed = request_embed(ctx=ctx, title="Not in Voice", description=f"{MESSAGE_EMOJIS.failed} You must be connected to a voice channel.")
+            await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
             return
 
         if ctx.guild.voice_client:
@@ -119,20 +111,14 @@ class VoiceMove(commands.Cog):
         channel = ctx.author.voice.channel
         try:
             await channel.connect()
-        except (discord.ClientException, asyncio.TimeoutError) as exc:
-            await send_msg(
-                ctx,
-                content=f"Failed to join voice channel: {exc}",
-                ephemeral=ctx.interaction is not None,
-            )
+        except (discord.ClientException, asyncio.TimeoutError):
+            embed = request_embed(ctx=ctx, title="Connection Failed", description=f"{MESSAGE_EMOJIS.failed} Failed to join the voice channel.")
+            await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
             return
         except Exception as exc:
             log.exception("Unexpected error joining voice channel: %s", exc)
-            await send_msg(
-                ctx,
-                content="An unexpected error occurred while joining the voice channel.",
-                ephemeral=ctx.interaction is not None,
-            )
+            embed = request_embed(ctx=ctx, title="Unexpected Error", description=f"{MESSAGE_EMOJIS.failed} An error occurred while joining the voice channel.")
+            await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
             return
 
         bot_member = ctx.guild.me
@@ -148,11 +134,12 @@ class VoiceMove(commands.Cog):
             self._failsafe_timeout(guild_id),
         )
 
-        await send_msg(
-            ctx,
-            content=("I have joined your voice channel.\nMove me to another voice channel to mass-move members."),
-            ephemeral=ctx.interaction is not None,
+        embed = request_embed(
+            ctx=ctx,
+            title="Voice Move Active",
+            description=f"{MESSAGE_EMOJIS.success} I have joined your voice channel. Move me to another channel to mass-move all members.",
         )
+        await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
 
     def _cleanup_guild(self, guild_id: int) -> commands.Context | None:
         self._previous_channel.pop(guild_id, None)

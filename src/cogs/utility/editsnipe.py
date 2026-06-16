@@ -4,6 +4,7 @@ from collections import OrderedDict
 import discord
 from discord.ext import commands
 
+from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
@@ -50,7 +51,12 @@ class EditSnipe(commands.Cog):
 
         data = self._edits.get(ctx.channel.id)
         if data is None:
-            await send_msg(ctx, content="Nothing to editsnipe.")
+            embed = request_embed(
+                ctx=ctx,
+                title="Nothing to Snipe",
+                description=f"{MESSAGE_EMOJIS.failed} No recently edited messages found in this channel.",
+            )
+            await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
             return
 
         edited_at: datetime.datetime = data["edited_at"]
@@ -65,7 +71,7 @@ class EditSnipe(commands.Cog):
         )
 
         embed.set_author(
-            name=f"{author} . {author_id}",
+            name=str(author),
             icon_url=author.display_avatar.url,
         )
 

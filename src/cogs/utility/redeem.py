@@ -136,7 +136,7 @@ class Redeem(commands.Cog):
                 title="Redemption Store",
                 description=(
                     f"{MESSAGE_EMOJIS.failed} You have no votes to spend.\n\n"
-                    f"Vote for the bot to earn votes!"
+                    f"Vote for the bot to earn votes."
                 ),
             )
             await send_msg(ctx, embed=embed, ephemeral=True)
@@ -186,7 +186,7 @@ class Redeem(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Insufficient Votes",
-                description=f"{MESSAGE_EMOJIS.failed} You no longer have enough votes.",
+                description=f"{MESSAGE_EMOJIS.failed} You no longer have enough votes to complete this purchase.",
             )
             if view.message:
                 await view.message.edit(embed=embed, view=None)
@@ -200,7 +200,7 @@ class Redeem(commands.Cog):
             ctx=ctx,
             title="Redemption Successful",
             description=(
-                f"{MESSAGE_EMOJIS.success} **{item.name}** activated for **{variant.label}**!\n\n"
+                f"{MESSAGE_EMOJIS.success} **{item.name}** activated for **{variant.label}**.\n\n"
                 f"**Expires:** <t:{int(expires_at.timestamp())}:R>\n"
                 f"**Votes spent:** {variant.cost}\n"
                 f"**Remaining balance:** {balance - variant.cost} votes"

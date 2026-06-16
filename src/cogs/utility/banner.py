@@ -1,6 +1,7 @@
 import discord
 from discord.ext import commands
 
+from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
@@ -37,7 +38,8 @@ class Banner(commands.Cog):
             user_obj = None
 
         if user_obj is None:
-            await send_msg(ctx, content="Could not resolve user.", ephemeral=True)
+            embed = request_embed(ctx=ctx, title="User Not Found", description=f"{MESSAGE_EMOJIS.failed} Could not resolve that user.")
+            await send_msg(ctx, embed=embed, ephemeral=True)
             return
 
         banner_asset: discord.Asset | None = None
@@ -48,11 +50,8 @@ class Banner(commands.Cog):
             banner_asset = user_obj.banner
 
         if banner_asset is None:
-            await send_msg(
-                ctx,
-                content="This user does not have a global or server banner.",
-                ephemeral=True,
-            )
+            embed = request_embed(ctx=ctx, title="No Banner", description=f"{MESSAGE_EMOJIS.failed} This user does not have a banner set.")
+            await send_msg(ctx, embed=embed, ephemeral=True)
             return
 
         embed = request_embed(

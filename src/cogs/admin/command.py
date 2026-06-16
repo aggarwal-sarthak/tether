@@ -1,5 +1,6 @@
 from discord.ext import commands
 
+from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
@@ -37,7 +38,7 @@ class Commands(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Invalid Command",
-                description="That command does not exist.",
+                description=f"{MESSAGE_EMOJIS.failed} That command does not exist.",
             )
             await send_msg(ctx, embed=embed)
             return
@@ -48,7 +49,7 @@ class Commands(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Protected Command",
-                description="This command cannot be disabled.",
+                description=f"{MESSAGE_EMOJIS.failed} This command cannot be disabled.",
             )
             await send_msg(ctx, embed=embed)
             return
@@ -58,7 +59,7 @@ class Commands(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Already Disabled",
-                description=f"`{qualified}` is already disabled in this server.",
+                description=f"{MESSAGE_EMOJIS.warning} `{qualified}` is already disabled in this server.",
             )
             await send_msg(ctx, embed=embed)
             return
@@ -71,7 +72,7 @@ class Commands(commands.Cog):
         embed = request_embed(
             ctx=ctx,
             title="Command Disabled",
-            description=f"`{qualified}` has been disabled in this server.",
+            description=f"{MESSAGE_EMOJIS.success} `{qualified}` has been disabled in this server.",
         )
 
         await send_msg(ctx, embed=embed)
@@ -97,7 +98,7 @@ class Commands(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Invalid Command",
-                description="That command does not exist.",
+                description=f"{MESSAGE_EMOJIS.failed} That command does not exist.",
             )
             await send_msg(ctx, embed=embed)
             return
@@ -108,7 +109,7 @@ class Commands(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Protected Command",
-                description="This command is always enabled.",
+                description=f"{MESSAGE_EMOJIS.failed} This command is always enabled.",
             )
             await send_msg(ctx, embed=embed)
             return
@@ -118,7 +119,7 @@ class Commands(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Already Enabled",
-                description=f"`{qualified}` is already enabled in this server.",
+                description=f"{MESSAGE_EMOJIS.warning} `{qualified}` is already enabled in this server.",
             )
             await send_msg(ctx, embed=embed)
             return
@@ -131,7 +132,7 @@ class Commands(commands.Cog):
         embed = request_embed(
             ctx=ctx,
             title="Command Enabled",
-            description=f"`{qualified}` has been enabled in this server.",
+            description=f"{MESSAGE_EMOJIS.success} `{qualified}` has been enabled in this server.",
         )
 
         await send_msg(ctx, embed=embed)

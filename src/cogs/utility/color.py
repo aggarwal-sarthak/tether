@@ -7,6 +7,7 @@ import discord
 from discord.ext import commands
 from PIL import Image, ImageDraw
 
+from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
@@ -108,7 +109,8 @@ class Color(commands.Cog):
                 ctx=ctx,
                 title="Invalid Color",
                 description=(
-                    "Accepted formats:\n"
+                    f"{MESSAGE_EMOJIS.failed} That color format is not recognized.\n\n"
+                    "**Accepted formats:**\n"
                     "`#ff6600`  `ff6600`  `#f60`\n"
                     "`rgb(255, 102, 0)`  `255 102 0`"
                 ),

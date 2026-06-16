@@ -42,11 +42,8 @@ class Maintenance(commands.Cog):
         await defer_interaction(ctx)
 
         if ctx.guild is None:
-            await send_msg(
-                ctx,
-                content="Guild-only command.",
-                ephemeral=True,
-            )
+            embed = request_embed(ctx=ctx, title="Server Only", description="This command can only be used in a server.")
+            await send_msg(ctx, embed=embed, ephemeral=True)
             return
 
         author_id = ctx.author.id

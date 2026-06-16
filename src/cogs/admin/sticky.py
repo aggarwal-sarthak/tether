@@ -7,6 +7,7 @@ from typing import Any
 import discord
 from discord.ext import commands
 
+from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
@@ -132,7 +133,7 @@ class Sticky(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Missing Content",
-                description="Provide sticky content.",
+                description=f"{MESSAGE_EMOJIS.failed} Provide sticky content.",
             )
             await send_msg(ctx, embed=embed)
             return
@@ -147,12 +148,12 @@ class Sticky(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Sticky Limit Reached",
-                description=f"Maximum of {MAX_STICKIES_PER_GUILD} sticky channels per server.",
+                description=f"{MESSAGE_EMOJIS.failed} Maximum of {MAX_STICKIES_PER_GUILD} sticky channels per server.",
             )
             await send_msg(ctx, embed=embed)
             return
 
-        embed = request_embed(ctx=ctx, title="Sticky Created")
+        embed = request_embed(ctx=ctx, title="Sticky Created", description=f"{MESSAGE_EMOJIS.success} The sticky message has been set for this channel.")
         await send_msg(ctx, embed=embed)
 
     @sticky.command(name="pause")
@@ -171,11 +172,11 @@ class Sticky(commands.Cog):
         )
 
         if not success:
-            embed = request_embed(ctx=ctx, title="No Sticky Found")
+            embed = request_embed(ctx=ctx, title="No Sticky Found", description=f"{MESSAGE_EMOJIS.failed} This channel does not have a sticky message.")
             await send_msg(ctx, embed=embed)
             return
 
-        embed = request_embed(ctx=ctx, title="Sticky Paused")
+        embed = request_embed(ctx=ctx, title="Sticky Paused", description=f"{MESSAGE_EMOJIS.success} The sticky message in this channel has been paused.")
         await send_msg(ctx, embed=embed)
 
     @sticky.command(name="resume")
@@ -194,11 +195,11 @@ class Sticky(commands.Cog):
         )
 
         if not success:
-            embed = request_embed(ctx=ctx, title="No Sticky Found")
+            embed = request_embed(ctx=ctx, title="No Sticky Found", description=f"{MESSAGE_EMOJIS.failed} This channel does not have a sticky message.")
             await send_msg(ctx, embed=embed)
             return
 
-        embed = request_embed(ctx=ctx, title="Sticky Resumed")
+        embed = request_embed(ctx=ctx, title="Sticky Resumed", description=f"{MESSAGE_EMOJIS.success} The sticky message in this channel is now active.")
         await send_msg(ctx, embed=embed)
 
     @sticky.command(name="remove")
@@ -216,7 +217,7 @@ class Sticky(commands.Cog):
         data = self.cache.get(guild_id, {}).get(channel_id)
 
         if not data:
-            embed = request_embed(ctx=ctx, title="No Sticky Found")
+            embed = request_embed(ctx=ctx, title="No Sticky Found", description=f"{MESSAGE_EMOJIS.failed} This channel does not have a sticky message.")
             await send_msg(ctx, embed=embed)
             return
 
@@ -227,7 +228,7 @@ class Sticky(commands.Cog):
 
         await self._remove_sticky(guild_id, channel_id)
 
-        embed = request_embed(ctx=ctx, title="Sticky Removed")
+        embed = request_embed(ctx=ctx, title="Sticky Removed", description=f"{MESSAGE_EMOJIS.success} The sticky message has been removed from this channel.")
         await send_msg(ctx, embed=embed)
 
     @sticky.command(name="list")
@@ -242,7 +243,7 @@ class Sticky(commands.Cog):
         guild_cache = self.cache.get(ctx.guild.id)
 
         if not guild_cache:
-            embed = request_embed(ctx=ctx, title="No Stickies Found")
+            embed = request_embed(ctx=ctx, title="No Stickies Found", description=f"{MESSAGE_EMOJIS.failed} This server has no active sticky messages.")
             await send_msg(ctx, embed=embed)
             return
 

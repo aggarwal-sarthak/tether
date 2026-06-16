@@ -6,6 +6,7 @@ import discord
 from discord.ext import commands
 from PIL import Image, ImageDraw, ImageFont
 
+from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
@@ -124,7 +125,7 @@ class Quote(commands.Cog):
 
         ref = ctx.message.reference
         if ref is None:
-            embed = request_embed(ctx=ctx, title="No Message Selected", description="Reply to a message to quote it.")
+            embed = request_embed(ctx=ctx, title="No Message Selected", description=f"{MESSAGE_EMOJIS.failed} Reply to a message to quote it.")
             await send_msg(ctx, embed=embed)
             return
 
@@ -133,18 +134,18 @@ class Quote(commands.Cog):
             try:
                 resolved = await ctx.channel.fetch_message(ref.message_id)
             except discord.NotFound:
-                embed = request_embed(ctx=ctx, title="Message Not Found", description="Could not fetch that message.")
+                embed = request_embed(ctx=ctx, title="Message Not Found", description=f"{MESSAGE_EMOJIS.failed} Could not fetch that message.")
                 await send_msg(ctx, embed=embed)
                 return
 
         if not isinstance(resolved, discord.Message):
-            embed = request_embed(ctx=ctx, title="Message Not Found", description="Could not fetch that message.")
+            embed = request_embed(ctx=ctx, title="Message Not Found", description=f"{MESSAGE_EMOJIS.failed} Could not fetch that message.")
             await send_msg(ctx, embed=embed)
             return
 
         text = resolved.content.strip()
         if not text:
-            embed = request_embed(ctx=ctx, title="No Text Content", description="That message has no text content to quote.")
+            embed = request_embed(ctx=ctx, title="No Text Content", description=f"{MESSAGE_EMOJIS.failed} That message has no text content to quote.")
             await send_msg(ctx, embed=embed)
             return
 

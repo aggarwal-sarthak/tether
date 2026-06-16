@@ -1,6 +1,7 @@
 from discord import Member
 from discord.ext import commands
 
+from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
@@ -29,7 +30,7 @@ class VoiceKick(commands.Cog):
         if member.voice is None or member.voice.channel is None:
             await send_msg(
                 ctx,
-                content="That member is not connected to a voice channel.",
+                embed=request_embed(ctx=ctx, title="Not in Voice", description=f"{MESSAGE_EMOJIS.failed} That member is not connected to a voice channel."),
                 ephemeral=True,
             )
             return
@@ -39,7 +40,7 @@ class VoiceKick(commands.Cog):
 
         embed = request_embed(
             ctx=ctx,
-            title="Voice Kick",
+            title=f"{MESSAGE_EMOJIS.success} Voice Kick",
         )
         embed.add_field(
             name="Member",

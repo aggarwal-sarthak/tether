@@ -7,6 +7,7 @@ from google import genai
 from google.genai.errors import ClientError
 
 from src.config.env import GEMINI_API_KEY
+from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.checks.vote import require_vote
@@ -43,7 +44,7 @@ class Summarize(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Invalid Message Count",
-                description=f"Message count must be between 1 and {MAX_MESSAGES}.",
+                description=f"{MESSAGE_EMOJIS.failed} Message count must be between 1 and {MAX_MESSAGES}.",
             )
             await send_msg(ctx, embed=embed, ephemeral=True)
             return
@@ -59,7 +60,7 @@ class Summarize(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Nothing to Summarize",
-                description="No valid messages found.",
+                description=f"{MESSAGE_EMOJIS.failed} No valid messages found in that range.",
             )
             await send_msg(ctx, embed=embed, ephemeral=True)
             return
@@ -77,7 +78,7 @@ class Summarize(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Summarization Failed",
-                description="Summarization request failed due to a client error.",
+                description=f"{MESSAGE_EMOJIS.failed} Summarization request failed. Please try again later.",
             )
             await send_msg(ctx, embed=embed, ephemeral=True)
             return
@@ -88,14 +89,14 @@ class Summarize(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Summarization Failed",
-                description="Gemini returned an empty response.",
+                description=f"{MESSAGE_EMOJIS.failed} The summarization service returned an empty response.",
             )
             await send_msg(ctx, embed=embed, ephemeral=True)
             return
 
         embed = request_embed(
             ctx=ctx,
-            title="Channel Summary",
+            title=f"{MESSAGE_EMOJIS.success} Channel Summary",
             description=summary[:4096],
         )
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 import discord
 from discord.ext import commands
 
+from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
@@ -89,7 +90,7 @@ class Duplicate(commands.Cog):
         target = channel or ctx.channel
 
         if not isinstance(target, discord.abc.GuildChannel):
-            embed = request_embed(ctx=ctx, title="Invalid Channel", description="Cannot duplicate this channel type.")
+            embed = request_embed(ctx=ctx, title="Invalid Channel", description=f"{MESSAGE_EMOJIS.failed} Cannot duplicate this channel type.")
             await send_msg(ctx, embed=embed, ephemeral=True)
             return
 
@@ -100,22 +101,21 @@ class Duplicate(commands.Cog):
             await new_channel.edit(position=target.position + 1, reason=reason)
         except discord.Forbidden:
             embed = request_embed(
-                ctx=ctx, title="Missing Permissions", description="Bot lacks permission to create channels in this category."
+                ctx=ctx, title="Missing Permissions", description=f"{MESSAGE_EMOJIS.failed} Bot lacks permission to create channels in this category."
             )
             await send_msg(ctx, embed=embed, ephemeral=True)
             return
         except discord.HTTPException as exc:
-            embed = request_embed(ctx=ctx, title="Failed", description=f"`{exc}`")
+            embed = request_embed(ctx=ctx, title="Failed", description=f"{MESSAGE_EMOJIS.failed} `{exc}`")
             await send_msg(ctx, embed=embed, ephemeral=True)
             return
 
         embed = request_embed(
             ctx=ctx,
-            title="Channel Duplicated",
-            description=f"{target.mention} > {new_channel.mention}",
+            title=f"{MESSAGE_EMOJIS.success} Channel Duplicated",
         )
-        embed.add_field(name="Original", value=f"`{target.name}` (`{target.id}`)", inline=True)
-        embed.add_field(name="Clone", value=f"`{new_channel.name}` (`{new_channel.id}`)", inline=True)
+        embed.add_field(name="Original", value=target.mention, inline=True)
+        embed.add_field(name="Clone", value=new_channel.mention, inline=True)
         embed.add_field(name="Category", value=target.category.name if target.category else "None", inline=True)
 
         await send_msg(ctx, embed=embed)

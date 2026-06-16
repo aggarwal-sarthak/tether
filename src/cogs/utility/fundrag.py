@@ -6,6 +6,7 @@ import random
 import discord
 from discord.ext import commands
 
+from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.hierarchy import require_hierarchy
 from src.core.checks.permissions import require_permissions
@@ -42,7 +43,7 @@ class FunDrag(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Invalid Count",
-                description="Count must be between 1 and 10.",
+                description=f"{MESSAGE_EMOJIS.failed} Count must be between 1 and 10.",
             )
             await send_msg(
                 ctx,
@@ -55,7 +56,7 @@ class FunDrag(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Member Not Connected",
-                description="The specified member is not connected to a voice channel.",
+                description=f"{MESSAGE_EMOJIS.failed} That member is not connected to a voice channel.",
             )
             await send_msg(
                 ctx,
@@ -80,7 +81,7 @@ class FunDrag(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Insufficient Channels",
-                description="Not enough accessible voice channels to perform this action.",
+                description=f"{MESSAGE_EMOJIS.failed} Not enough accessible voice channels to perform this action.",
             )
             await send_msg(
                 ctx,
@@ -114,7 +115,7 @@ class FunDrag(commands.Cog):
 
         embed = request_embed(
             ctx=ctx,
-            title="FunDrag Executed",
+            title=f"{MESSAGE_EMOJIS.success} FunDrag Executed",
         )
         embed.add_field(
             name="Member",

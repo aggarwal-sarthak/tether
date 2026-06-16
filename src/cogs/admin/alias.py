@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from discord.ext import commands
 
+from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
@@ -24,11 +25,10 @@ class Alias(commands.Cog):
     )
     @require_permissions(author=["manage_guild"])
     async def alias(self, ctx: commands.Context) -> None:
-        embed = request_embed(
-            ctx=ctx,
-            title="Alias Commands",
-            description=("`alias add <name> <command>`\n`alias remove <name>`\n`alias list`"),
-        )
+        embed = request_embed(ctx=ctx, title="Alias Commands")
+        embed.add_field(name="Add", value="`alias add <name> <command>`", inline=False)
+        embed.add_field(name="Remove", value="`alias remove <name>`", inline=False)
+        embed.add_field(name="List", value="`alias list`", inline=False)
         await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
 
     @alias.command(name="add")
@@ -52,7 +52,7 @@ class Alias(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Alias Creation Failed",
-                description="Alias name cannot contain spaces.",
+                description=f"{MESSAGE_EMOJIS.failed} Alias name cannot contain spaces.",
             )
             await send_msg(ctx, embed=embed, ephemeral=True)
             return
@@ -61,7 +61,7 @@ class Alias(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Alias Creation Failed",
-                description=f"Alias name must be {_MAX_ALIAS_NAME} characters or fewer.",
+                description=f"{MESSAGE_EMOJIS.failed} Alias name must be {_MAX_ALIAS_NAME} characters or fewer.",
             )
             await send_msg(ctx, embed=embed, ephemeral=True)
             return
@@ -73,7 +73,7 @@ class Alias(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Alias Creation Failed",
-                description="Alias target cannot be empty.",
+                description=f"{MESSAGE_EMOJIS.failed} Alias target cannot be empty.",
             )
             await send_msg(ctx, embed=embed, ephemeral=True)
             return
@@ -82,7 +82,7 @@ class Alias(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Alias Creation Failed",
-                description=f"Alias target must be {_MAX_ALIAS_TARGET} characters or fewer.",
+                description=f"{MESSAGE_EMOJIS.failed} Alias target must be {_MAX_ALIAS_TARGET} characters or fewer.",
             )
             await send_msg(ctx, embed=embed, ephemeral=True)
             return
@@ -91,7 +91,7 @@ class Alias(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Alias Creation Failed",
-                description=f"`{name}` conflicts with an existing command.",
+                description=f"{MESSAGE_EMOJIS.failed} `{name}` conflicts with an existing command.",
             )
             await send_msg(ctx, embed=embed, ephemeral=True)
             return
@@ -101,7 +101,7 @@ class Alias(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Invalid Target Command",
-                description=f"`{base_command}` does not exist.",
+                description=f"{MESSAGE_EMOJIS.failed} `{base_command}` does not exist.",
             )
             await send_msg(ctx, embed=embed, ephemeral=True)
             return
@@ -112,7 +112,7 @@ class Alias(commands.Cog):
         embed = request_embed(
             ctx=ctx,
             title="Alias Added",
-            description=f"`{name}` → `{target}`",
+            description=f"{MESSAGE_EMOJIS.success} `{name}` → `{target}`",
         )
         await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
 
@@ -136,7 +136,7 @@ class Alias(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Alias Not Found",
-                description=f"No alias named `{name}` exists.",
+                description=f"{MESSAGE_EMOJIS.failed} No alias named `{name}` exists.",
             )
             await send_msg(ctx, embed=embed, ephemeral=True)
             return
@@ -146,7 +146,7 @@ class Alias(commands.Cog):
         embed = request_embed(
             ctx=ctx,
             title="Alias Removed",
-            description=f"`{name}`",
+            description=f"{MESSAGE_EMOJIS.success} The alias `{name}` has been removed.",
         )
         await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
 
@@ -165,7 +165,7 @@ class Alias(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="No Aliases Configured",
-                description="This server has no custom aliases.",
+                description=f"{MESSAGE_EMOJIS.failed} This server has no custom aliases.",
             )
             await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
             return

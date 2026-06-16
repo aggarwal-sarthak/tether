@@ -12,6 +12,7 @@ from discord.ext import commands, tasks
 
 log = logging.getLogger(__name__)
 
+from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.embed.base import base_embed
 from src.core.embed.factory import request_embed
@@ -88,7 +89,7 @@ class Remind(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Invalid Duration",
-                description=str(exc),
+                description=f"{MESSAGE_EMOJIS.failed} {exc}",
             )
             await send_msg(ctx, embed=embed, ephemeral=True)
             return
@@ -97,7 +98,7 @@ class Remind(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Duration Too Long",
-                description="Reminders cannot be set more than 30 days in advance.",
+                description=f"{MESSAGE_EMOJIS.failed} Reminders cannot be set more than 30 days in advance.",
             )
             await send_msg(ctx, embed=embed, ephemeral=True)
             return
@@ -119,7 +120,7 @@ class Remind(commands.Cog):
 
         embed = request_embed(
             ctx=ctx,
-            title="Reminder Set",
+            title=f"{MESSAGE_EMOJIS.success} Reminder Set",
         )
         embed.add_field(
             name="Message",

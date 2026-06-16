@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from discord.ext import commands
 
+from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
@@ -64,7 +65,7 @@ class Prefix(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Invalid Prefix",
-                description="Prefix must be 1–10 non-whitespace characters.",
+                description=f"{MESSAGE_EMOJIS.failed} Prefix must be 1–10 non-whitespace characters.",
             )
             await send_msg(ctx, embed=embed, ephemeral=True)
             return
@@ -75,7 +76,7 @@ class Prefix(commands.Cog):
         embed = request_embed(
             ctx=ctx,
             title="Prefix Updated",
-            description=f"Server prefix set to `{prefix}`",
+            description=f"{MESSAGE_EMOJIS.success} Server prefix set to `{prefix}`",
         )
 
         await send_msg(
@@ -103,7 +104,7 @@ class Prefix(commands.Cog):
         embed = request_embed(
             ctx=ctx,
             title="Prefix Removed",
-            description="Default prefix has been restored.",
+            description=f"{MESSAGE_EMOJIS.success} Default prefix has been restored.",
         )
 
         await send_msg(

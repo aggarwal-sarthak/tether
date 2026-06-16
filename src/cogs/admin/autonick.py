@@ -427,7 +427,6 @@ class AutoNick(commands.Cog):
                 ctx,
                 f"{MESSAGE_EMOJIS.failed} Timed out waiting for file upload.",
             )
-
             return
 
         attachment = message.attachments[0]

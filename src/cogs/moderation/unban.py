@@ -3,6 +3,7 @@ from __future__ import annotations
 import discord
 from discord.ext import commands
 
+from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
@@ -36,15 +37,15 @@ class Unban(commands.Cog):
         try:
             await ctx.guild.unban(user, reason=reason)
         except discord.NotFound:
-            embed = request_embed(ctx=ctx, title="Not Banned", description=f"{user} is not banned from this server.")
+            embed = request_embed(ctx=ctx, title="Not Banned", description=f"{MESSAGE_EMOJIS.failed} {user} is not banned from this server.")
             await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
             return
         except discord.Forbidden:
-            embed = request_embed(ctx=ctx, title="Missing Permissions", description="I do not have permission to unban members.")
+            embed = request_embed(ctx=ctx, title="Missing Permissions", description=f"{MESSAGE_EMOJIS.failed} I do not have permission to unban members.")
             await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
             return
         except discord.HTTPException:
-            embed = request_embed(ctx=ctx, title="Unban Failed", description="An error occurred while unbanning this user.")
+            embed = request_embed(ctx=ctx, title="Unban Failed", description=f"{MESSAGE_EMOJIS.failed} An error occurred while unbanning this user.")
             await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
             return
 

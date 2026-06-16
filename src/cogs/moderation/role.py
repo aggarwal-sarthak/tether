@@ -6,6 +6,7 @@ from typing import Literal
 import discord
 from discord.ext import commands
 
+from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
@@ -24,10 +25,11 @@ class Role(commands.Cog):
     async def role(self, ctx: commands.Context) -> None:
         embed = request_embed(
             ctx=ctx,
-            title="Role Command",
-            description="Use subcommands: add, remove",
+            title="Role Commands",
         )
-        await send_msg(ctx, embed=embed)
+        embed.add_field(name="Add Role", value="`role add <roles> <members>`", inline=False)
+        embed.add_field(name="Remove Role", value="`role remove <roles> <members>`", inline=False)
+        await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
 
     @role.command(name="add")
     @require_permissions(author=["manage_roles"], bot=["manage_roles"])
@@ -75,21 +77,25 @@ class Role(commands.Cog):
         roles = self._resolve_roles(ctx, tokens)
 
         if not roles:
-            await send_msg(ctx, content="No valid roles provided")
+            embed = request_embed(ctx=ctx, title="No Roles Found", description=f"{MESSAGE_EMOJIS.failed} No valid roles were provided.")
+            await send_msg(ctx, embed=embed, ephemeral=True)
             return
 
         for role in roles:
             if role >= bot_member.top_role:
-                await send_msg(ctx, content=f"I cannot manage {role.mention}")
+                embed = request_embed(ctx=ctx, title="Hierarchy Error", description=f"{MESSAGE_EMOJIS.failed} I cannot manage {role.mention} as it is above my highest role.")
+                await send_msg(ctx, embed=embed, ephemeral=True)
                 return
             if ctx.author.id != guild.owner_id and role >= ctx.author.top_role:
-                await send_msg(ctx, content=f"You cannot manage {role.mention}")
+                embed = request_embed(ctx=ctx, title="Hierarchy Error", description=f"{MESSAGE_EMOJIS.failed} You cannot manage {role.mention} as it is above your highest role.")
+                await send_msg(ctx, embed=embed, ephemeral=True)
                 return
 
         members = await self._resolve_members(ctx, tokens)
 
         if not members:
-            await send_msg(ctx, content="No valid members found")
+            embed = request_embed(ctx=ctx, title="No Members Found", description=f"{MESSAGE_EMOJIS.failed} No valid members were provided.")
+            await send_msg(ctx, embed=embed, ephemeral=True)
             return
 
         targets: list[tuple[discord.Member, discord.Role]] = []
@@ -100,11 +106,8 @@ class Role(commands.Cog):
                     targets.append((member, role))
 
         if not targets:
-            await send_msg(
-                ctx,
-                content="No members required any changes",
-                ephemeral=ctx.interaction is not None,
-            )
+            embed = request_embed(ctx=ctx, title="No Changes Needed", description=f"{MESSAGE_EMOJIS.warning} All specified members already have the correct roles.")
+            await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
             return
 
         async def apply(pair: tuple[discord.Member, discord.Role]) -> bool:

@@ -1,6 +1,7 @@
 import discord
 from discord.ext import commands
 
+from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
@@ -44,13 +45,11 @@ class FirstMessage(commands.Cog):
                         embed = request_embed(
                             ctx=ctx,
                             title="First Message",
-                            description=(
-                                f"User . {target.mention}\n"
-                                f"Channel . {channel.mention}\n"
-                                f"Date . <t:{int(message.created_at.timestamp())}:F>\n\n"
-                                f"[Jump to Message]({message.jump_url})"
-                            ),
                         )
+                        embed.add_field(name="User", value=target.mention, inline=True)
+                        embed.add_field(name="Channel", value=channel.mention, inline=True)
+                        embed.add_field(name="Date", value=f"<t:{int(message.created_at.timestamp())}:F>", inline=False)
+                        embed.add_field(name="Jump", value=f"[Go to message]({message.jump_url})", inline=False)
                         await send_msg(ctx, embed=embed)
                         return
             except (discord.Forbidden, discord.HTTPException):
@@ -59,7 +58,7 @@ class FirstMessage(commands.Cog):
         embed = request_embed(
             ctx=ctx,
             title="First Message",
-            description="No message found for this user in this server",
+            description=f"{MESSAGE_EMOJIS.failed} No messages found for this user in any accessible channel.",
         )
         await send_msg(ctx, embed=embed)
 

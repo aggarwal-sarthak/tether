@@ -3,6 +3,7 @@ from __future__ import annotations
 import discord
 from discord.ext import commands
 
+from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.hierarchy import require_hierarchy
 from src.core.checks.permissions import require_permissions
@@ -38,11 +39,11 @@ class Kick(commands.Cog):
         try:
             await member.kick(reason=reason)
         except discord.Forbidden:
-            embed = request_embed(ctx=ctx, title="Missing Permissions", description="I do not have permission to kick this member.")
+            embed = request_embed(ctx=ctx, title="Missing Permissions", description=f"{MESSAGE_EMOJIS.failed} I do not have permission to kick this member.")
             await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
             return
         except discord.HTTPException:
-            embed = request_embed(ctx=ctx, title="Kick Failed", description="An error occurred while kicking this member.")
+            embed = request_embed(ctx=ctx, title="Kick Failed", description=f"{MESSAGE_EMOJIS.failed} An error occurred while kicking this member.")
             await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
             return
 

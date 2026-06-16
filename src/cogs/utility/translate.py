@@ -6,6 +6,7 @@ import aiohttp
 import discord
 from discord.ext import commands
 
+from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
@@ -195,7 +196,7 @@ class Translate(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Text Too Long",
-                description=f"Max {_MAX_TEXT} characters.",
+                description=f"{MESSAGE_EMOJIS.failed} Text must be under {_MAX_TEXT} characters.",
             )
             await send_msg(ctx, embed=embed)
             return
@@ -206,7 +207,7 @@ class Translate(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Translation Failed",
-                description=f"`{exc}`",
+                description=f"{MESSAGE_EMOJIS.failed} `{exc}`",
             )
             await send_msg(ctx, embed=embed)
             return

@@ -4,6 +4,7 @@ import discord
 from discord.ext import commands
 
 from src.constants.timezones import IST
+from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
@@ -26,16 +27,14 @@ class List(commands.Cog):
         data = [m for m in source if predicate(m)]
 
         if not data:
-            await ctx.reply(
-                "No members found",
-                ephemeral=ctx.interaction is not None,
-            )
+            embed = request_embed(ctx=ctx, title="No Results", description=f"{MESSAGE_EMOJIS.failed} No members matched this filter.")
+            await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
             return
 
         pages = self.build_pages(
             ctx,
             [f"{m.mention} `{m.id}`" for m in data],
-            f"{title} . {len(data)}",
+            f"{title} ({len(data)})",
         )
 
         await SimplePagination(pages=pages).start(
@@ -76,7 +75,7 @@ class List(commands.Cog):
         pages = self.build_pages(
             ctx,
             [f"{r.mention} `{r.id}`" for r in data],
-            f"Roles . {len(data)}",
+            f"Roles ({len(data)})",
         )
         await SimplePagination(pages=pages).start(
             ctx,
@@ -158,16 +157,14 @@ class List(commands.Cog):
         data = ctx.guild.emojis
 
         if not data:
-            await ctx.reply(
-                "No emojis found in this server",
-                ephemeral=ctx.interaction is not None,
-            )
+            embed = request_embed(ctx=ctx, title="No Emojis", description=f"{MESSAGE_EMOJIS.failed} This server has no custom emojis.")
+            await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
             return
 
         pages = self.build_pages(
             ctx,
             [f"{e} `{e.name}`" for e in data],
-            f"Emojis . {len(data)}",
+            f"Emojis ({len(data)})",
         )
 
         await SimplePagination(pages=pages).start(
@@ -183,7 +180,7 @@ class List(commands.Cog):
         pages = self.build_pages(
             ctx,
             [c.mention for c in data],
-            f"Text Channels . {len(data)}",
+            f"Text Channels ({len(data)})",
         )
         await SimplePagination(pages=pages).start(
             ctx,
@@ -198,7 +195,7 @@ class List(commands.Cog):
         pages = self.build_pages(
             ctx,
             [c.mention for c in data],
-            f"Voice Channels . {len(data)}",
+            f"Voice Channels ({len(data)})",
         )
         await SimplePagination(pages=pages).start(
             ctx,
@@ -221,7 +218,8 @@ class List(commands.Cog):
         )[:count]
 
         if not members:
-            await send_msg(ctx, content="No members found.")
+            embed = request_embed(ctx=ctx, title="No Results", description=f"{MESSAGE_EMOJIS.failed} No members matched this filter.")
+            await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
             return
 
         lines: list[str] = []

@@ -5,6 +5,7 @@ import logging
 import discord
 from discord.ext import commands
 
+from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
@@ -47,16 +48,12 @@ class Afk(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="AFK Already Active",
-            )
-            embed.add_field(
-                name="Info",
-                value="You already have an active AFK session.",
-                inline=False,
+                description=f"{MESSAGE_EMOJIS.warning} You already have an active AFK session.",
             )
             await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
             return
 
-        embed = request_embed(ctx=ctx, title="AFK Setup")
+        embed = request_embed(ctx=ctx, title=f"{MESSAGE_EMOJIS.success} AFK Setup")
         embed.add_field(
             name="Reason",
             value=reason or "No reason provided.",
@@ -127,9 +124,9 @@ class Afk(commands.Cog):
             for entry in logs[:10]:
                 link = f"https://discord.com/channels/{entry['guild_id']}/{entry['channel_id']}/{entry['message_id']}"
                 lines.append(f"<@{entry['author_id']}> in <#{entry['channel_id']}>\n[Jump to message]({link})")
-            embed.description = "\n\n".join(lines)
+            embed.description = f"{MESSAGE_EMOJIS.success} Welcome back! You had mentions while AFK:\n\n" + "\n\n".join(lines)
         else:
-            embed.description = "No mentions while you were AFK."
+            embed.description = f"{MESSAGE_EMOJIS.success} Welcome back! No mentions while you were AFK."
 
         await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
 

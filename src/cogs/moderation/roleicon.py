@@ -4,6 +4,7 @@ import aiohttp
 import discord
 from discord.ext import commands
 
+from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
@@ -36,7 +37,7 @@ class RoleIcon(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Invalid Role",
-                description="You cannot edit managed roles.",
+                description=f"{MESSAGE_EMOJIS.failed} You cannot edit managed roles.",
             )
             await send_msg(ctx, embed=embed, ephemeral=True)
             return
@@ -45,7 +46,7 @@ class RoleIcon(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Hierarchy Error",
-                description="That role is higher than my highest role.",
+                description=f"{MESSAGE_EMOJIS.failed} That role is above my highest role.",
             )
             await send_msg(ctx, embed=embed, ephemeral=True)
             return
@@ -75,14 +76,14 @@ class RoleIcon(commands.Cog):
             embed = request_embed(
                 ctx=ctx,
                 title="Failed",
-                description="Could not set role icon. Make sure the server has role icons enabled.",
+                description=f"{MESSAGE_EMOJIS.failed} Could not set role icon. Make sure the server has role icons enabled.",
             )
             await send_msg(ctx, embed=embed, ephemeral=True)
             return
 
         embed = request_embed(
             ctx=ctx,
-            title="Role Icon Updated",
+            title=f"{MESSAGE_EMOJIS.success} Role Icon Updated",
         )
         embed.add_field(
             name="Role",
