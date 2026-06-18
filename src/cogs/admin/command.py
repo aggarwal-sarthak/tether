@@ -7,34 +7,48 @@ from src.core.embed.factory import request_embed
 from src.core.utils.send import defer_interaction, send_msg
 
 _PROTECTED_COMMANDS = {
-    "enable",
-    "disable",
+    "command enable",
+    "command disable",
 }
 
 
 class Commands(commands.Cog):
+    """Enable/disable commands per server."""
+
     def __init__(self, bot: commands.Bot) -> None:
+        """Initialize cog."""
         self.bot = bot
 
-    @commands.hybrid_command(
-        name="disable",
-        description="Disable a command in this server",
+    @commands.hybrid_group(
+        name="command",
+        invoke_without_command=True,
+        description="Enable or disable commands in this server",
         ignore_extra=False,
     )
     @require_permissions(author=["administrator"])
+    async def command(self, ctx: commands.Context) -> None:
+        """Show command subcommands."""
+        embed = request_embed(ctx=ctx, title="Command Management")
+        embed.add_field(name="Disable", value="`command disable <name>`", inline=False)
+        embed.add_field(name="Enable", value="`command enable <name>`", inline=False)
+        await send_msg(ctx, embed=embed)
+
+    @command.command(name="disable", description="Disable a command in this server")
+    @require_permissions(author=["administrator"])
     @hybrid_cooldown(1, 10)
-    async def disable(
+    async def command_disable(
         self,
         ctx: commands.Context,
         command_name: str,
     ) -> None:
+        """Disable a command."""
         await defer_interaction(ctx)
 
         if ctx.guild is None:
             return
 
-        command = self.bot.get_command(command_name)
-        if command is None:
+        cmd = self.bot.get_command(command_name)
+        if cmd is None:
             embed = request_embed(
                 ctx=ctx,
                 title="Invalid Command",
@@ -43,7 +57,7 @@ class Commands(commands.Cog):
             await send_msg(ctx, embed=embed)
             return
 
-        qualified = command.qualified_name
+        qualified = cmd.qualified_name
 
         if qualified in _PROTECTED_COMMANDS:
             embed = request_embed(
@@ -64,37 +78,31 @@ class Commands(commands.Cog):
             await send_msg(ctx, embed=embed)
             return
 
-        await self.bot.guild_commands.disable(
-            ctx.guild.id,
-            qualified,
-        )
+        await self.bot.guild_commands.disable(ctx.guild.id, qualified)
 
         embed = request_embed(
             ctx=ctx,
             title="Command Disabled",
             description=f"{MESSAGE_EMOJIS.success} `{qualified}` has been disabled in this server.",
         )
-
         await send_msg(ctx, embed=embed)
 
-    @commands.hybrid_command(
-        name="enable",
-        description="Enable a command in this server",
-    )
+    @command.command(name="enable", description="Enable a command in this server")
     @require_permissions(author=["administrator"])
     @hybrid_cooldown(1, 10)
-    async def enable(
+    async def command_enable(
         self,
         ctx: commands.Context,
         command_name: str,
     ) -> None:
+        """Enable a command."""
         await defer_interaction(ctx)
 
         if ctx.guild is None:
             return
 
-        command = self.bot.get_command(command_name)
-        if command is None:
+        cmd = self.bot.get_command(command_name)
+        if cmd is None:
             embed = request_embed(
                 ctx=ctx,
                 title="Invalid Command",
@@ -103,7 +111,7 @@ class Commands(commands.Cog):
             await send_msg(ctx, embed=embed)
             return
 
-        qualified = command.qualified_name
+        qualified = cmd.qualified_name
 
         if qualified in _PROTECTED_COMMANDS:
             embed = request_embed(
@@ -124,17 +132,13 @@ class Commands(commands.Cog):
             await send_msg(ctx, embed=embed)
             return
 
-        await self.bot.guild_commands.enable(
-            ctx.guild.id,
-            qualified,
-        )
+        await self.bot.guild_commands.enable(ctx.guild.id, qualified)
 
         embed = request_embed(
             ctx=ctx,
             title="Command Enabled",
             description=f"{MESSAGE_EMOJIS.success} `{qualified}` has been enabled in this server.",
         )
-
         await send_msg(ctx, embed=embed)
 
 

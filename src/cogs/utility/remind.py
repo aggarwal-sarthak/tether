@@ -41,7 +41,11 @@ class Remind(commands.Cog):
 
     @tasks.loop(seconds=15)
     async def check_reminders(self) -> None:
-        reminders = await get_due_reminders(self.bot, limit=200)
+        try:
+            reminders = await get_due_reminders(self.bot, limit=200)
+        except Exception as exc:
+            log.warning("check_reminders: DB fetch failed, skipping tick: %s", exc)
+            return
 
         if not reminders:
             return
@@ -62,7 +66,8 @@ class Remind(commands.Cog):
                 log.debug("Failed to deliver reminder to %s: %s", reminder["user_id"], exc)
 
         await asyncio.gather(*(_deliver(r) for r in reminders), return_exceptions=True)
-        await delete_reminders_by_ids(self.bot, [r["_id"] for r in reminders])
+        with contextlib.suppress(Exception):
+            await delete_reminders_by_ids(self.bot, [r["_id"] for r in reminders])
 
     @check_reminders.before_loop
     async def before_check(self) -> None:

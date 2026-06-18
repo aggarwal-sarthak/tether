@@ -12,28 +12,33 @@ class BannerView(TetherView):
         *,
         user: discord.User,
         member: discord.Member | None,
+        server_banner: discord.Asset | None,
         owner_id: int,
     ) -> None:
         super().__init__(timeout=DEFAULT_TIMEOUT)
         self.user = user
         self.member = member
+        self.server_banner = server_banner
         self.owner_id = owner_id
 
         self.use_server_banner = False
         self.size = 1024
 
-        if not member or not member.banner:
+        if not server_banner:
             self.server_banner_button.disabled = True
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         return await self.owner_check(interaction, self.owner_id)
 
     def _banner_url(self) -> str:
-        if self.use_server_banner and self.member and self.member.banner:
-            return self.member.banner.replace(size=self.size).url
+        if self.use_server_banner and self.server_banner:
+            return self.server_banner.replace(size=self.size).url
 
         if self.user.banner:
             return self.user.banner.replace(size=self.size).url
+
+        if self.server_banner:
+            return self.server_banner.replace(size=self.size).url
 
         return ""
 

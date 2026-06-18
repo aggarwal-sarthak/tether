@@ -14,14 +14,19 @@ def require_env(name: str) -> str:
     return value
 
 
-TOKEN: str = require_env("TOKEN")
+DEV: bool = os.getenv("DEV", "false").lower() in {"1", "true", "yes"}
+
+TOKEN: str = require_env("TOKEN_DEV" if DEV else "TOKEN")
+
 
 def _parse_prefix() -> str:
-    raw = os.getenv("PREFIX", ";")
+    key = "PREFIX_DEV" if DEV else "PREFIX"
+    raw = require_env(key)
     stripped = raw.strip()
     if not stripped or len(stripped) > 10:
-        raise RuntimeError(f"[ERROR]: PREFIX must be 1–10 non-whitespace characters, got {raw!r}")
+        raise RuntimeError(f"[ERROR]: {key} must be 1–10 non-whitespace characters, got {raw!r}")
     return stripped
+
 
 PREFIX: str = _parse_prefix()
 

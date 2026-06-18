@@ -12,7 +12,10 @@ from src.core.utils.send import defer_interaction, send_msg
 
 
 class RoleIcon(commands.Cog):
+    """Set role display icons."""
+
     def __init__(self, bot: commands.Bot) -> None:
+        """Initialize cog."""
         self.bot = bot
 
     @commands.hybrid_command(
@@ -28,6 +31,7 @@ class RoleIcon(commands.Cog):
         role: discord.Role,
         emoji: str,
     ) -> None:
+        """Set role icon."""
         await defer_interaction(ctx)
 
         if ctx.guild is None:
@@ -85,18 +89,10 @@ class RoleIcon(commands.Cog):
             ctx=ctx,
             title=f"{MESSAGE_EMOJIS.success} Role Icon Updated",
         )
-        embed.add_field(
-            name="Role",
-            value=f"{role.mention} (`{role.id}`)",
-            inline=False,
-        )
+        embed.add_field(name="Role", value=f"{role.mention} (`{role.id}`)", inline=False)
 
-        await send_msg(
-            ctx,
-            embed=embed,
-            ephemeral=ctx.interaction is not None,
-        )
+        await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
 
 
-# async def setup(bot: commands.Bot) -> None:
-#     await bot.add_cog(RoleIcon(bot))
+async def setup(bot: commands.Bot) -> None:
+    await bot.add_cog(RoleIcon(bot))

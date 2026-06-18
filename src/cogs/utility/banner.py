@@ -30,8 +30,6 @@ class Banner(commands.Cog):
 
         target = user or ctx.author
 
-        member = target if isinstance(target, discord.Member) else None
-
         try:
             user_obj: discord.User | None = await self.bot.fetch_user(target.id)
         except (discord.NotFound, discord.HTTPException):
@@ -42,29 +40,48 @@ class Banner(commands.Cog):
             await send_msg(ctx, embed=embed, ephemeral=True)
             return
 
-        banner_asset: discord.Asset | None = None
+        member: discord.Member | None = None
+        if ctx.guild:
+            try:
+                member = await ctx.guild.fetch_member(target.id)
+            except (discord.NotFound, discord.HTTPException):
+                member = target if isinstance(target, discord.Member) else None
 
-        if member and member.banner:
-            banner_asset = member.banner
-        elif user_obj.banner:
-            banner_asset = user_obj.banner
+        server_banner: discord.Asset | None = None
+        if ctx.guild:
+            try:
+                raw = await self.bot.http.request(
+                    discord.http.Route("GET", f"/guilds/{ctx.guild.id}/members/{target.id}"),
+                )
+                banner_hash = raw.get("banner")
+                if banner_hash:
+                    fmt = "gif" if banner_hash.startswith("a_") else "png"
+                    server_banner = discord.Asset(
+                        self.bot._connection,
+                        url=f"https://cdn.discordapp.com/guilds/{ctx.guild.id}/users/{target.id}/banners/{banner_hash}.{fmt}",
+                        key=banner_hash,
+                    )
+            except (discord.HTTPException, discord.Forbidden):
+                pass
 
-        if banner_asset is None:
+        if user_obj.banner is None and server_banner is None:
             embed = request_embed(ctx=ctx, title="No Banner", description=f"{MESSAGE_EMOJIS.failed} This user does not have a banner set.")
             await send_msg(ctx, embed=embed, ephemeral=True)
             return
 
+        banner_asset = server_banner or user_obj.banner
         embed = request_embed(
             ctx=ctx,
             title=f"{user_obj}'s Banner",
         )
         embed.set_image(
-            url=banner_asset.replace(size=1024).url,
+            url=banner_asset.replace(size=1024).url if banner_asset else "",
         )
 
         view = BannerView(
             user=user_obj,
             member=member,
+            server_banner=server_banner,
             owner_id=ctx.author.id,
         )
 

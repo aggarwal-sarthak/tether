@@ -21,6 +21,16 @@ async def send_moderation_embed(
     embed.add_field(name="Reason", value=reason or "No reason provided.", inline=False)
     await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
 
+    if ctx.guild:
+        ctx.bot.dispatch(
+            "tether_moderation",
+            guild=ctx.guild,
+            action=title,
+            moderator=ctx.author,
+            target=user,
+            reason=reason,
+        )
+
 
 async def apply_channel_permission(
     ctx: commands.Context,

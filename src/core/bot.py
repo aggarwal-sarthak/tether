@@ -8,7 +8,7 @@ from pathlib import Path
 import aiohttp
 import aiohttp.web
 import discord
-from discord.ext import commands
+from discord.ext import commands, tasks
 
 from src.config.env import (
     BOT_USER_ID,
@@ -235,6 +235,10 @@ class Tether(commands.AutoShardedBot):
             ),
         )
 
+    @tasks.loop(minutes=5)
+    async def _refresh_status(self) -> None:
+        await self.set_activity()
+
     async def _log_dm(self, message: discord.Message) -> None:
         channel = self.get_channel(LOG_CHANNELS.DM_LOGS)
         if not isinstance(channel, discord.abc.Messageable):
@@ -278,6 +282,8 @@ class Tether(commands.AutoShardedBot):
 
     async def on_ready(self) -> None:
         await self.set_activity()
+        if not self._refresh_status.is_running():
+            self._refresh_status.start()
         await self.post_topgg_stats()
         await post_topgg_page(self, self._topgg_session)
 
