@@ -342,8 +342,16 @@ class ServerLogger(commands.Cog):
         elif before.channel is not None and after.channel is None:
             disconnector: discord.User | discord.Member | None = None
             with contextlib.suppress(discord.HTTPException, discord.Forbidden):
+                now = discord.utils.utcnow()
                 async for entry in member.guild.audit_logs(limit=5, action=discord.AuditLogAction.member_disconnect):
-                    if entry.user and entry.user.id != member.id:
+                    age = (now - entry.created_at).total_seconds()
+                    if age > 3:
+                        break
+                    if (
+                        entry.user
+                        and entry.user.id != member.id
+                        and getattr(entry.target, "id", None) == member.id
+                    ):
                         disconnector = entry.user
                         break
             ch = await self._get_channel(guild_id, "voice_leave")
