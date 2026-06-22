@@ -62,6 +62,7 @@ _TIER_ID_NAMES = [
 
 
 class NoActDataError(ValueError):
+    pass
 
 
 @dataclass

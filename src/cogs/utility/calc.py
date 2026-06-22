@@ -59,6 +59,7 @@ _SAFE_NAMES: dict[str, Any] = {
 
 
 class UnsafeExpressionError(ValueError):
+    pass
 
 
 def _eval_node(node: ast.AST) -> Any:

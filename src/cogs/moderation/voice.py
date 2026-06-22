@@ -48,9 +48,9 @@ class Voice(commands.Cog):
     async def _resolve_voice_targets(
         self,
         ctx: commands.Context,
-        args: list[str],
+        args: list[discord.Member | str],
     ) -> list[discord.Member] | None:
-        if args and args[0].lower() == "all":
+        if args and (isinstance(args[0], str) and args[0].lower() == "all"):
             if ctx.author.voice is None or ctx.author.voice.channel is None:
                 await send_msg(
                     ctx,
@@ -63,12 +63,7 @@ class Voice(commands.Cog):
                 )
                 return None
             return [m for m in ctx.author.voice.channel.members if not m.bot and m.id != ctx.author.id]
-        converter = commands.MemberConverter()
-        results = await asyncio.gather(
-            *(converter.convert(ctx, arg) for arg in args),
-            return_exceptions=True,
-        )
-        return [m for m in results if isinstance(m, discord.Member)]
+        return [m for m in args if isinstance(m, discord.Member)]
 
     @voice.command(name="mute", description="Server mute members in voice (use 'all' to mute everyone in your VC)")
     @require_permissions(author=["mute_members"], bot=["mute_members"])
@@ -76,14 +71,14 @@ class Voice(commands.Cog):
     async def voice_mute(
         self,
         ctx: commands.Context,
-        members: commands.Greedy[str],
+        members: commands.Greedy[discord.Member],
         *,
         reason: str | None = None,
     ) -> None:
         await defer_interaction(ctx)
         if ctx.guild is None:
             return
-        targets = await self._resolve_voice_targets(ctx, list(members))
+        targets = await self._resolve_voice_targets(ctx, members or ["all"])
         if targets is None:
             return
         await voice_mute_action(ctx, targets, mute=True, reason=reason)
@@ -94,18 +89,17 @@ class Voice(commands.Cog):
     async def voice_unmute(
         self,
         ctx: commands.Context,
-        members: commands.Greedy[str],
+        members: commands.Greedy[discord.Member],
         *,
         reason: str | None = None,
     ) -> None:
         await defer_interaction(ctx)
         if ctx.guild is None:
             return
-        targets = await self._resolve_voice_targets(ctx, list(members))
+        targets = await self._resolve_voice_targets(ctx, members or ["all"])
         if targets is None:
             return
         await voice_mute_action(ctx, targets, mute=False, reason=reason)
-
 
     @voice.command(name="deafen", description="Server deafen members in voice (use 'all' to deafen everyone in your VC)")
     @require_permissions(author=["deafen_members"], bot=["deafen_members"])
@@ -113,14 +107,14 @@ class Voice(commands.Cog):
     async def voice_deafen(
         self,
         ctx: commands.Context,
-        members: commands.Greedy[str],
+        members: commands.Greedy[discord.Member],
         *,
         reason: str | None = None,
     ) -> None:
         await defer_interaction(ctx)
         if ctx.guild is None:
             return
-        targets = await self._resolve_voice_targets(ctx, list(members))
+        targets = await self._resolve_voice_targets(ctx, members or ["all"])
         if targets is None:
             return
         await voice_deafen_action(ctx, targets, deafen=True, reason=reason)
@@ -131,14 +125,14 @@ class Voice(commands.Cog):
     async def voice_undeafen(
         self,
         ctx: commands.Context,
-        members: commands.Greedy[str],
+        members: commands.Greedy[discord.Member],
         *,
         reason: str | None = None,
     ) -> None:
         await defer_interaction(ctx)
         if ctx.guild is None:
             return
-        targets = await self._resolve_voice_targets(ctx, list(members))
+        targets = await self._resolve_voice_targets(ctx, members or ["all"])
         if targets is None:
             return
         await voice_deafen_action(ctx, targets, deafen=False, reason=reason)
