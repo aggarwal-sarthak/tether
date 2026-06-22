@@ -59,7 +59,6 @@ _SAFE_NAMES: dict[str, Any] = {
 
 
 class UnsafeExpressionError(ValueError):
-    """Raised when expression contains disallowed nodes."""
 
 
 def _eval_node(node: ast.AST) -> Any:

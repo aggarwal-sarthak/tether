@@ -115,16 +115,15 @@ async def _resolve_muted_channels(
     muted_role: discord.Role,
     cfg: dict,
 ) -> tuple[discord.TextChannel, discord.VoiceChannel, discord.CategoryChannel]:
-    """Return (text_channel, voice_channel), creating missing ones."""
     everyone = guild.default_role
 
     cat_id = cfg.get("category")
     text_id = cfg.get("text")
     voice_id = cfg.get("voice")
 
-    category: discord.CategoryChannel | None = guild.get_channel(cat_id) if cat_id else None  # type: ignore[assignment]
-    text_ch: discord.TextChannel | None = guild.get_channel(text_id) if text_id else None  # type: ignore[assignment]
-    voice_ch: discord.VoiceChannel | None = guild.get_channel(voice_id) if voice_id else None  # type: ignore[assignment]
+    category: discord.CategoryChannel | None = guild.get_channel(cat_id) if cat_id else None
+    text_ch: discord.TextChannel | None = guild.get_channel(text_id) if text_id else None
+    voice_ch: discord.VoiceChannel | None = guild.get_channel(voice_id) if voice_id else None
 
     cat_overwrites = {
         everyone: _EVERYONE_DENY_CAT,
@@ -255,7 +254,6 @@ class Setup(commands.Cog):
         existing_role = guild.get_role(existing_role_id) if existing_role_id else None
 
         if existing_role is not None and existing_role_id != role.id:
-            # Replacing an existing role
             description = (
                 f"{MESSAGE_EMOJIS.warning} A muted role is already configured.\n\n"
                 f"**Current role:** {existing_role.mention}\n"
@@ -264,7 +262,6 @@ class Setup(commands.Cog):
             )
             title = "Replace Muted Role"
         else:
-            # Fresh setup (or re-confirming same role)
             channel_count = len([ch for ch in guild.channels if not isinstance(ch, discord.CategoryChannel)])
             description = (
                 f"{MESSAGE_EMOJIS.warning} This will sync {role.mention} across **{channel_count} channels**, "

@@ -36,8 +36,9 @@ class Kick(commands.Cog):
         if ctx.guild is None:
             return
 
+        audit_reason = f"Kicked by {ctx.author} for {reason}" if reason else f"Kicked by {ctx.author}"
         try:
-            await member.kick(reason=reason)
+            await member.kick(reason=audit_reason)
         except discord.Forbidden:
             embed = request_embed(ctx=ctx, title="Missing Permissions", description=f"{MESSAGE_EMOJIS.failed} I do not have permission to kick this member.")
             await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)

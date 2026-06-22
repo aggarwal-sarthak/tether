@@ -140,10 +140,8 @@ async def _run_maintenance_loop(
 
 
 class Maintenance(commands.Cog):
-    """Maintenance mode cog."""
 
     def __init__(self, bot: commands.Bot) -> None:
-        """Initialize cog."""
         self.bot = bot
 
     @commands.hybrid_command(
@@ -158,7 +156,6 @@ class Maintenance(commands.Cog):
         self,
         ctx: commands.Context,
     ) -> None:
-        """Enable or disable hard maintenance mode."""
         await defer_interaction(ctx)
 
         if ctx.guild is None:

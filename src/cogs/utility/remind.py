@@ -21,7 +21,7 @@ from src.core.utils.duration import parse_duration_strict as parse_duration
 from src.core.utils.send import defer_interaction, send_msg
 from src.core.utils.users import get_or_fetch_user
 
-_MAX_REMINDER_SECONDS = 2_592_000  # 30 days — matches storage TTL
+_MAX_REMINDER_SECONDS = 2_592_000
 
 
 def _ensure_utc(dt: datetime) -> datetime:

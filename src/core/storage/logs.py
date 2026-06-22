@@ -29,6 +29,7 @@ LOG_TYPES = {
     "guild_update",
     "emoji_update",
     "member_timeout",
+    "member_prune",
     "voice_join",
     "voice_leave",
     "voice_move",

@@ -136,7 +136,6 @@ def _lang_name(code: str) -> str:
 
 
 def _resolve_lang(value: str) -> str:
-    """Return language code from a code ('es') or full name ('Spanish')."""
     v = value.strip().lower()
     if v in _LANG_NAMES:
         return v

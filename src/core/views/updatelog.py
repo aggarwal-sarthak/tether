@@ -43,7 +43,7 @@ class UpdatelogNotificationView(TetherView):
 
     @button(label="Open", style=ButtonStyle.blurple)
     async def open_callback(self, interaction: Interaction, btn: Button) -> None:
-        bot: Tether = interaction.client  # type: ignore[assignment]
+        bot: Tether = interaction.client
         await mark_guild_seen(bot, self._guild_id)
 
         embed = _updatelog_embed(self._embed_data)

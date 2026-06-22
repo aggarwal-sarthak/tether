@@ -12,7 +12,7 @@ log = logging.getLogger(__name__)
 
 _BASE_URL = "https://valorant-api.com"
 _DEFAULT_TIMEOUT = aiohttp.ClientTimeout(total=10)
-_CACHE_TTL = 21_600.0  # 6 hours — assets change only on patches
+_CACHE_TTL = 21_600.0
 _RANK_MAP_RETRY_AFTER = 60.0
 _VALID_ART_STYLES: frozenset[str] = frozenset({"smallArt", "wideArt", "largeArt"})
 
@@ -59,15 +59,12 @@ class ValorantAPIClient:
             await self._session.close()
 
     async def __aenter__(self) -> ValorantAPIClient:
-        """Return self to support async context manager usage."""
         return self
 
     async def __aexit__(self, *_: object) -> None:
-        """Close the underlying session on context manager exit."""
         await self.close()
 
     def __repr__(self) -> str:
-        """Return a debug-friendly representation of this client."""
         return (
             f"<ValorantAPIClient closed={self._session.closed}"
             f" card_cache={len(self._card_cache)}"
@@ -92,8 +89,6 @@ class ValorantAPIClient:
                     log.warning("Non-JSON response from valorant-api.com%s", endpoint)
                     return None
         except (aiohttp.ClientError, asyncio.TimeoutError) as exc:
-            # aiohttp.ClientError covers connection/response errors;
-            # asyncio.TimeoutError covers ClientTimeout expiry (not a ClientError subclass)
             log.warning("valorant-api.com request failed for %s: %s", endpoint, exc)
             return None
 
@@ -117,7 +112,7 @@ class ValorantAPIClient:
         endpoint: str,
         *field_path: str,
     ) -> str | None:
-        entry = cache.get(cache_key)  # type: ignore[arg-type]
+        entry = cache.get(cache_key)
         if entry is not None:
             value, fetched_at = entry
             if time.monotonic() - fetched_at < _CACHE_TTL:
@@ -134,7 +129,7 @@ class ValorantAPIClient:
             obj = obj.get(key)
 
         if isinstance(obj, str) and obj:
-            cache[cache_key] = (obj, time.monotonic())  # type: ignore[index]
+            cache[cache_key] = (obj, time.monotonic())
             return obj
 
         return None
@@ -155,20 +150,16 @@ class ValorantAPIClient:
             return []
         if not data:
             return []
-        # valorant-api.com returns competitive tier seasons in chronological order;
-        # the last entry is always the current season
         return data[-1].get("tiers", []) if isinstance(data[-1], dict) else []
 
     async def get_rank_map(self) -> dict[int, str]:
         if self._rank_map is not None:
             return self._rank_map
 
-        # Avoid hammering the API while it's known to be failing
         if self._rank_map_failed_at and time.monotonic() - self._rank_map_failed_at < _RANK_MAP_RETRY_AFTER:
             return {}
 
         async with self._rank_map_lock:
-            # Double-checked: another coroutine may have populated it while we waited
             if self._rank_map is not None:
                 return self._rank_map
 
@@ -183,7 +174,7 @@ class ValorantAPIClient:
                 if isinstance(t, dict)
                 and isinstance(tier := t.get("tier"), int)
                 and isinstance(icon := t.get("largeIcon"), str)
-                and icon  # exclude empty-string URLs
+                and icon
             }
 
             if not rank_map:

@@ -13,7 +13,6 @@ _USER_BUCKET = commands.BucketType.user
 
 
 def hybrid_cooldown(rate: int, per: float) -> Any:
-    """Per-user rate limit applied to both prefix and slash invocations."""
     base_cooldown = commands.Cooldown(rate, per)
     buckets: dict[int, tuple[commands.Cooldown, float]] = {}
 

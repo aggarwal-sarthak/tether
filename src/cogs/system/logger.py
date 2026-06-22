@@ -21,10 +21,8 @@ def _role(r: discord.Role) -> str:
 
 
 class ServerLogger(commands.Cog):
-    """Dispatch configurable guild event logs to per-type channels."""
 
     def __init__(self, bot: commands.Bot) -> None:
-        """Initialize cog."""
         self.bot = bot
 
     async def _get_channel(self, guild_id: int, log_type: str) -> discord.TextChannel | None:
@@ -45,11 +43,9 @@ class ServerLogger(commands.Cog):
         with contextlib.suppress(discord.HTTPException, discord.Forbidden):
             await channel.send(content, allowed_mentions=discord.AllowedMentions.none())
 
-    # ── message_delete ────────────────────────────────────────────────────────
 
     @commands.Cog.listener()
     async def on_message_delete(self, message: discord.Message) -> None:
-        """Log deleted messages."""
         if message.guild is None or message.author.bot:
             return
         ch = await self._get_channel(message.guild.id, "message_delete")
@@ -69,13 +65,12 @@ class ServerLogger(commands.Cog):
 
         by = f" by {_user(deleter)}" if deleter and deleter.id != message.author.id else ""
         preview = f"\n```{message.content[:200]}```" if message.content else ""
-        await self._send(ch, f"{_user(message.author)} message deleted{by} in {_ch(message.channel)}{preview}")
+        stickers = f"\nStickers: {', '.join(f'`{s.name}` ({s.url})' for s in message.stickers)}" if message.stickers else ""
+        await self._send(ch, f"{_user(message.author)} message deleted{by} in {_ch(message.channel)}{preview}{stickers}")
 
-    # ── message_edit ──────────────────────────────────────────────────────────
 
     @commands.Cog.listener()
     async def on_message_edit(self, before: discord.Message, after: discord.Message) -> None:
-        """Log edited messages."""
         if before.guild is None or before.author.bot or before.content == after.content:
             return
         ch = await self._get_channel(before.guild.id, "message_edit")
@@ -89,11 +84,9 @@ class ServerLogger(commands.Cog):
             f"{_user(before.author)} message edited in {_ch(before.channel)}\nBefore: ```{b}```After: ```{a}```",
         )
 
-    # ── member_join ───────────────────────────────────────────────────────────
 
     @commands.Cog.listener()
     async def on_member_join(self, member: discord.Member) -> None:
-        """Log member joins."""
         ch = await self._get_channel(member.guild.id, "member_join")
         if ch is None:
             return
@@ -101,11 +94,9 @@ class ServerLogger(commands.Cog):
         created = f"<t:{int(member.created_at.timestamp())}:R>"
         await self._send(ch, f"{_user(member)} joined the guild [created {created}]")
 
-    # ── member_leave ──────────────────────────────────────────────────────────
 
     @commands.Cog.listener()
     async def on_member_remove(self, member: discord.Member) -> None:
-        """Log member leaves and kicks."""
         joined = f"<t:{int(member.joined_at.timestamp())}:R>" if member.joined_at else "unknown"
 
         banned = await self._audit_user(member.guild, discord.AuditLogAction.ban, member.id)
@@ -123,11 +114,9 @@ class ServerLogger(commands.Cog):
         if ch:
             await self._send(ch, f"{_user(member)} left the guild [joined {joined}]")
 
-    # ── member_ban ────────────────────────────────────────────────────────────
 
     @commands.Cog.listener()
     async def on_member_ban(self, guild: discord.Guild, user: discord.User) -> None:
-        """Log bans."""
         ch = await self._get_channel(guild.id, "member_ban")
         if ch is None:
             return
@@ -136,11 +125,9 @@ class ServerLogger(commands.Cog):
         by = f" by {_user(mod)}" if mod else ""
         await self._send(ch, f"{_user(user)} was banned{by}")
 
-    # ── member_unban ──────────────────────────────────────────────────────────
 
     @commands.Cog.listener()
     async def on_member_unban(self, guild: discord.Guild, user: discord.User) -> None:
-        """Log unbans."""
         ch = await self._get_channel(guild.id, "member_unban")
         if ch is None:
             return
@@ -149,11 +136,9 @@ class ServerLogger(commands.Cog):
         by = f" by {_user(mod)}" if mod else ""
         await self._send(ch, f"{_user(user)} was unbanned{by}")
 
-    # ── role_create ───────────────────────────────────────────────────────────
 
     @commands.Cog.listener()
     async def on_guild_role_create(self, role: discord.Role) -> None:
-        """Log role creation."""
         ch = await self._get_channel(role.guild.id, "role_create")
         if ch is None:
             return
@@ -162,11 +147,9 @@ class ServerLogger(commands.Cog):
         by = f" by {_user(mod)}" if mod else ""
         await self._send(ch, f"{_role(role)} was created{by}")
 
-    # ── role_delete ───────────────────────────────────────────────────────────
 
     @commands.Cog.listener()
     async def on_guild_role_delete(self, role: discord.Role) -> None:
-        """Log role deletion."""
         ch = await self._get_channel(role.guild.id, "role_delete")
         if ch is None:
             return
@@ -175,11 +158,9 @@ class ServerLogger(commands.Cog):
         by = f" by {_user(mod)}" if mod else ""
         await self._send(ch, f"**@{role.name}** (`{role.id}`) was deleted{by}")
 
-    # ── role_update ───────────────────────────────────────────────────────────
 
     @commands.Cog.listener()
     async def on_guild_role_update(self, before: discord.Role, after: discord.Role) -> None:
-        """Log role updates."""
         ch = await self._get_channel(before.guild.id, "role_update")
         if ch is None:
             return
@@ -220,7 +201,6 @@ class ServerLogger(commands.Cog):
         action: discord.AuditLogAction,
         target_id: int,
     ) -> discord.User | discord.Member | None:
-        """Fetch the responsible user for a recent audit log entry matching target_id."""
         if not guild.me.guild_permissions.view_audit_log:
             return None
         with contextlib.suppress(discord.HTTPException, discord.Forbidden):
@@ -229,11 +209,9 @@ class ServerLogger(commands.Cog):
                     return entry.user
         return None
 
-    # ── channel_create ────────────────────────────────────────────────────────
 
     @commands.Cog.listener()
     async def on_guild_channel_create(self, channel: discord.abc.GuildChannel) -> None:
-        """Log channel creation."""
         ch = await self._get_channel(channel.guild.id, "channel_create")
         if ch is None:
             return
@@ -242,11 +220,9 @@ class ServerLogger(commands.Cog):
         by = f" by {_user(user)}" if user else ""
         await self._send(ch, f"{_ch(channel)} was created{by}")
 
-    # ── channel_delete ────────────────────────────────────────────────────────
 
     @commands.Cog.listener()
     async def on_guild_channel_delete(self, channel: discord.abc.GuildChannel) -> None:
-        """Log channel deletion."""
         ch = await self._get_channel(channel.guild.id, "channel_delete")
         if ch is None:
             return
@@ -255,7 +231,6 @@ class ServerLogger(commands.Cog):
         by = f" by {_user(user)}" if user else ""
         await self._send(ch, f"**#{channel.name}** (`{channel.id}`) was deleted{by}")
 
-    # ── channel_update ────────────────────────────────────────────────────────
 
     @commands.Cog.listener()
     async def on_guild_channel_update(
@@ -263,7 +238,6 @@ class ServerLogger(commands.Cog):
         before: discord.abc.GuildChannel,
         after: discord.abc.GuildChannel,
     ) -> None:
-        """Log channel updates."""
         ch = await self._get_channel(before.guild.id, "channel_update")
         if ch is None:
             return
@@ -285,11 +259,9 @@ class ServerLogger(commands.Cog):
         by = f" by {_user(user)}" if user else ""
         await self._send(ch, f"{_ch(after)} updated{by} -{', '.join(parts)}")
 
-    # ── nickname_change ───────────────────────────────────────────────────────
 
     @commands.Cog.listener()
     async def on_member_update(self, before: discord.Member, after: discord.Member) -> None:
-        """Log nickname, role, and timeout changes."""
         nick_changed = before.nick != after.nick
         roles_changed = before.roles != after.roles
         timeout_changed = before.timed_out_until != after.timed_out_until
@@ -324,7 +296,6 @@ class ServerLogger(commands.Cog):
                 for role in removed:
                     await self._send(ch, f"{_user(after)} role removed {_role(role)}")
 
-    # ── voice_join / voice_leave / voice_move ─────────────────────────────────
 
     @commands.Cog.listener()
     async def _voice_channel_log(
@@ -333,7 +304,6 @@ class ServerLogger(commands.Cog):
         before: discord.VoiceState,
         after: discord.VoiceState,
     ) -> None:
-        """Log join, leave, move."""
         guild_id = member.guild.id
         if before.channel is None and after.channel is not None:
             ch = await self._get_channel(guild_id, "voice_join")
@@ -373,7 +343,6 @@ class ServerLogger(commands.Cog):
         before: discord.VoiceState,
         after: discord.VoiceState,
     ) -> None:
-        """Log server mute/deafen changes."""
         guild_id = member.guild.id
         if before.mute != after.mute:
             ch = await self._get_channel(guild_id, "voice_server_mute")
@@ -397,17 +366,14 @@ class ServerLogger(commands.Cog):
         before: discord.VoiceState,
         after: discord.VoiceState,
     ) -> None:
-        """Log voice join, leave, move, mute, and deafen."""
         if member.bot:
             return
         await self._voice_channel_log(member, before, after)
         await self._voice_state_log(member, before, after)
 
-    # ── avatar / username change ──────────────────────────────────────────────
 
     @commands.Cog.listener()
     async def on_user_update(self, before: discord.User, after: discord.User) -> None:
-        """Log avatar and username changes for members in shared guilds."""
         shared_guilds = [g for g in self.bot.guilds if g.get_member(after.id)]
 
         if before.avatar != after.avatar:
@@ -423,11 +389,9 @@ class ServerLogger(commands.Cog):
                 if ch:
                     await self._send(ch, f"{_user(after)} username changed\n```Before: {before}\nAfter: {after}```")
 
-    # ── guild_update ──────────────────────────────────────────────────────────
 
     @commands.Cog.listener()
     async def on_guild_update(self, before: discord.Guild, after: discord.Guild) -> None:
-        """Log server-level changes."""
         ch = await self._get_channel(after.id, "guild_update")
         if ch is None:
             return
@@ -438,7 +402,8 @@ class ServerLogger(commands.Cog):
         if before.name != after.name:
             await self._send(ch, f"server name changed{by}\n```Before: {before.name}\nAfter: {after.name}```")
         if before.icon != after.icon:
-            await self._send(ch, f"server icon changed{by}")
+            icon_url = after.icon.url if after.icon else "removed"
+            await self._send(ch, f"server icon changed{by} {icon_url}")
         if before.description != after.description:
             b = before.description or "none"
             a = after.description or "none"
@@ -448,7 +413,6 @@ class ServerLogger(commands.Cog):
         if before.explicit_content_filter != after.explicit_content_filter:
             await self._send(ch, f"explicit content filter changed{by} - `{before.explicit_content_filter}` → `{after.explicit_content_filter}`")
 
-    # ── emoji_update ──────────────────────────────────────────────────────────
 
     @commands.Cog.listener()
     async def on_guild_emojis_update(
@@ -457,7 +421,6 @@ class ServerLogger(commands.Cog):
         before: list[discord.Emoji],
         after: list[discord.Emoji],
     ) -> None:
-        """Log emoji additions and removals."""
         ch = await self._get_channel(guild.id, "emoji_update")
         if ch is None:
             return
@@ -471,6 +434,20 @@ class ServerLogger(commands.Cog):
             await self._send(ch, f"emoji `:{emoji.name}:` (`{emoji.id}`) added")
         for emoji in removed:
             await self._send(ch, f"emoji `:{emoji.name}:` (`{emoji.id}`) removed")
+
+
+    @commands.Cog.listener()
+    async def on_audit_log_entry_create(self, entry: discord.AuditLogEntry) -> None:
+        if entry.action != discord.AuditLogAction.member_prune:
+            return
+        guild = entry.guild
+        ch = await self._get_channel(guild.id, "member_prune")
+        if ch is None:
+            return
+        by = f" by {_user(entry.user)}" if entry.user else ""
+        count = getattr(entry.extra, "members_removed", "?")
+        days = getattr(entry.extra, "delete_member_days", "?")
+        await self._send(ch, f"{count} member(s) pruned{by} - inactive for `{days}` day(s)")
 
 
 async def setup(bot: commands.Bot) -> None:

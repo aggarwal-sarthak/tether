@@ -36,8 +36,9 @@ class Ban(commands.Cog):
         if ctx.guild is None:
             return
 
+        audit_reason = f"Banned by {ctx.author} for {reason}" if reason else f"Banned by {ctx.author}"
         try:
-            await member.ban(reason=reason)
+            await member.ban(reason=audit_reason)
         except discord.Forbidden:
             embed = request_embed(ctx=ctx, title="Missing Permissions", description=f"{MESSAGE_EMOJIS.failed} I do not have permission to ban this member.")
             await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)

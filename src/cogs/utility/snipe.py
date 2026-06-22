@@ -16,15 +16,12 @@ _MAX = 500
 
 
 class Snipe(commands.Cog):
-    """Snipe deleted and edited messages."""
 
     def __init__(self, bot: commands.Bot) -> None:
-        """Initialize cog."""
         self.bot = bot
         self._snipes: OrderedDict[int, dict[str, object]] = OrderedDict()
         self._edits: OrderedDict[int, dict[str, object]] = OrderedDict()
 
-    # ── listeners ─────────────────────────────────────────────────────────────
 
     @commands.Cog.listener()
     async def on_message_delete(self, message: discord.Message) -> None:
@@ -55,7 +52,6 @@ class Snipe(commands.Cog):
         if len(self._edits) > _MAX:
             self._edits.popitem(last=False)
 
-    # ── commands ──────────────────────────────────────────────────────────────
 
     @commands.hybrid_group(
         name="snipe",
@@ -66,7 +62,6 @@ class Snipe(commands.Cog):
     @require_permissions()
     @hybrid_cooldown(1, 10)
     async def snipe(self, ctx: commands.Context) -> None:
-        """Show last deleted message."""
         await defer_interaction(ctx)
 
         if ctx.channel is None:
@@ -108,7 +103,6 @@ class Snipe(commands.Cog):
     @require_permissions()
     @hybrid_cooldown(1, 10)
     async def snipe_edit(self, ctx: commands.Context) -> None:
-        """Show last edited message."""
         await defer_interaction(ctx)
 
         data = self._edits.get(ctx.channel.id)

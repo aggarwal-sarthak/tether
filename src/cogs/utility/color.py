@@ -21,7 +21,6 @@ _BORDER      = 6
 def _parse_color(value: str) -> tuple[int, int, int] | None:
     value = value.strip()
 
-    # hex
     m = _HEX_RE.match(value)
     if m:
         h = m.group(1)
@@ -29,14 +28,12 @@ def _parse_color(value: str) -> tuple[int, int, int] | None:
             h = h[0] * 2 + h[1] * 2 + h[2] * 2
         return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
 
-    # rgb(r, g, b)
     rgb_m = re.match(r"rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)", value, re.I)
     if rgb_m:
         r, g, b = int(rgb_m.group(1)), int(rgb_m.group(2)), int(rgb_m.group(3))
         if all(0 <= v <= 255 for v in (r, g, b)):
             return r, g, b
 
-    # bare "r g b" or "r,g,b"
     parts = re.split(r"[\s,]+", value)
     if len(parts) == 3 and all(p.isdigit() for p in parts):
         r, g, b = int(parts[0]), int(parts[1]), int(parts[2])

@@ -1,4 +1,3 @@
-"""Valorant match scoreboard image rendering utilities."""
 from __future__ import annotations
 
 import asyncio
@@ -390,7 +389,6 @@ def render_scoreboard(
     icon_map: dict[str, Image.Image],
     font_cache: dict[int, ImageFont.FreeTypeFont],
 ) -> bytes:
-    """Render a match scoreboard image and return the PNG bytes."""
     total_rows = len(team_a) + len(team_b)
     height = SCORE_HEADER_HEIGHT + TABLE_HEADER_HEIGHT + 2 * TEAM_HEADER_HEIGHT + total_rows * ROW_HEIGHT + 80
 
@@ -436,7 +434,6 @@ def render_scoreboard(
 
 
 def compute_extra_stats(kills: list[dict]) -> dict[str, dict[str, int]]:
-    """Compute first kill, first death, and multi-kill counts per player puuid."""
     rounds: dict[int, list[dict]] = defaultdict(list)
     for kill in kills:
         rounds[kill["round"]].append(kill)
@@ -464,7 +461,6 @@ def extract_scoreboard(
     match_data: dict[str, Any],
     rank_icon_map: dict[int, Image.Image],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any], dict[str, Any]]:
-    """Extract and structure player/team data from raw match data."""
     players = match_data.get("players", [])
     teams = match_data.get("teams", [])
 

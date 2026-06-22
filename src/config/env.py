@@ -65,7 +65,6 @@ BOT_USER_ID: int = _parse_int_env("BOT_USER_ID")
 VOTE_TRACKER_API: str | None = os.getenv("VOTE_TRACKER_API")
 VOTE_TRACKER_INTEGRATION_ID: str | None = os.getenv("VOTE_TRACKER_INTEGRATION_ID") or None
 
-# Database collection names
 DB_NAME: str = "tether"
 AFK_COLLECTION: str = "afks"
 GUILD_COLLECTION: str = "guilds"
@@ -75,13 +74,11 @@ USER_COLLECTION: str = "users"
 REDEEMABLE_COLLECTION: str = "redeemables"
 UPDATELOG_COLLECTION: str = "updatelogs"
 
-# Bot URLs
 INVITE_URL: str = "https://discord.com/oauth2/authorize?client_id=756052319417925633&permissions=8&redirect_uri=https%3A%2F%2Fdiscord.gg%2F5UqVvZj&integration_type=0&scope=bot+applications.commands"
 SUPPORT_SERVER_URL: str = "https://discord.gg/5UqVvZj"
 VOTE_URL: str = "https://top.gg/bot/756052319417925633/vote"
 WEBAPP_URL: str | None = os.getenv("CORS_ORIGIN") or None
 
-# Log channel IDs - set these in .env
 JOIN_LOG_CHANNEL: int = _parse_int_env("JOIN_LOG_CHANNEL", 0)
 LEAVE_LOG_CHANNEL: int = _parse_int_env("LEAVE_LOG_CHANNEL", 0)
 ERROR_LOG_CHANNEL: int = _parse_int_env("ERROR_LOG_CHANNEL", 0)
@@ -89,7 +86,6 @@ UPDATE_LOG_CHANNEL: int = _parse_int_env("UPDATE_LOG_CHANNEL", 0)
 BOT_LOG_CHANNEL: int = _parse_int_env("BOT_LOG_CHANNEL", 0)
 DM_LOG_CHANNEL: int = _parse_int_env("DM_LOG_CHANNEL", 0)
 
-# Web server config
 WEB_PORT: int = _parse_int_env("PORT", 8080)
 VOTE_AUTH_MODE: str = os.getenv("VOTE_AUTH_MODE", "AUTH_HEADER").upper()
 if VOTE_AUTH_MODE not in {"SIGNATURE", "AUTH_HEADER"}:

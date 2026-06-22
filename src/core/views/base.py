@@ -25,7 +25,6 @@ class TetherView(discord.ui.View):
         *,
         message: str = "This interaction is not for you.",
     ) -> bool:
-        """Return True if interaction.user matches owner_id, otherwise deny and return False."""
         if interaction.user.id != owner_id:
             await interaction.response.send_message(message, ephemeral=True)
             return False

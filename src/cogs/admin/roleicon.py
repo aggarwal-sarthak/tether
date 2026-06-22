@@ -12,10 +12,8 @@ from src.core.utils.send import defer_interaction, send_msg
 
 
 class RoleIcon(commands.Cog):
-    """Set role display icons."""
 
     def __init__(self, bot: commands.Bot) -> None:
-        """Initialize cog."""
         self.bot = bot
 
     @commands.hybrid_command(
@@ -31,7 +29,6 @@ class RoleIcon(commands.Cog):
         role: discord.Role,
         emoji: str,
     ) -> None:
-        """Set role icon."""
         await defer_interaction(ctx)
 
         if ctx.guild is None:

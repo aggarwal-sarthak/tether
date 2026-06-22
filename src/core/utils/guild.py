@@ -7,10 +7,6 @@ async def fetch_guild_owner(
     bot: discord.Client,
     guild: discord.Guild,
 ) -> discord.Member | discord.User | None:
-    """Return the guild owner as a Member if cached, falling back to a User fetch.
-
-    Returns None if the owner cannot be resolved.
-    """
     owner = guild.owner
     if owner is not None:
         return owner

@@ -13,5 +13,5 @@ def setup_logging() -> None:
     logging.getLogger("discord").setLevel(logging.WARNING)
     logging.getLogger("aiohttp").setLevel(logging.WARNING)
     logging.getLogger("motor").setLevel(logging.WARNING)
-    logging.getLogger("pymongo").setLevel(logging.WARNING)
+    logging.getLogger("pymongo").setLevel(logging.CRITICAL)
     logging.getLogger("pyngrok").setLevel(logging.WARNING)

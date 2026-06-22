@@ -71,6 +71,51 @@ async def apply_channel_permission(
     await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
 
 
+async def voice_deafen_action(
+    ctx: commands.Context,
+    members: list[discord.Member],
+    deafen: bool,
+    reason: str | None,
+) -> None:
+    action_label = "Deafened" if deafen else "Undeafened"
+    title = f"Member(s) Voice {action_label}"
+    error_msg = f"Please provide at least one member to voice {'deafen' if deafen else 'undeafen'}."
+
+    if not members:
+        embed = request_embed(ctx=ctx, title="No Members Provided", description=f"{MESSAGE_EMOJIS.failed} {error_msg}")
+        await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
+        return
+
+    actioned: list[str] = []
+    skipped_voice: list[str] = []
+    skipped_perm: list[str] = []
+
+    for member in members:
+        if member.voice is None:
+            skipped_voice.append(f"{member} (`{member.id}`)")
+            continue
+        try:
+            await member.edit(deafen=deafen, reason=reason)
+            actioned.append(f"{member} (`{member.id}`)")
+        except (discord.Forbidden, discord.HTTPException):
+            skipped_perm.append(f"{member} (`{member.id}`)")
+
+    embed = request_embed(ctx=ctx, title=title)
+    embed.add_field(name="Moderator", value=f"{ctx.author} (`{ctx.author.id}`)", inline=False)
+    embed.add_field(name="Reason", value=reason or "No reason provided.", inline=False)
+    if actioned:
+        v = "\n".join(actioned)
+        embed.add_field(name=f"{action_label} ({len(actioned)})", value=v[:1021] + "..." if len(v) > 1024 else v, inline=False)
+    if skipped_voice:
+        v = "\n".join(skipped_voice)
+        embed.add_field(name=f"Skipped: Not in Voice ({len(skipped_voice)})", value=v[:1021] + "..." if len(v) > 1024 else v, inline=False)
+    if skipped_perm:
+        v = "\n".join(skipped_perm)
+        embed.add_field(name=f"Skipped: No Permission ({len(skipped_perm)})", value=v[:1021] + "..." if len(v) > 1024 else v, inline=False)
+
+    await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
+
+
 async def voice_mute_action(
     ctx: commands.Context,
     members: list[discord.Member],

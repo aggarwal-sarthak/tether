@@ -2,10 +2,8 @@ from __future__ import annotations
 
 import re
 
-# Matches patterns like "1h30m", "2d", "90s"
 _FLEXIBLE_PATTERN = re.compile(r"(\d+)([smhd])")
 
-# Matches strict hour/minute/second format like "1h30m", "90s", or bare digit
 _STRICT_PATTERN = re.compile(r"(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$")
 
 _MULTIPLIERS: dict[str, int] = {
@@ -17,11 +15,6 @@ _MULTIPLIERS: dict[str, int] = {
 
 
 def parse_duration_strict(duration: str) -> int:
-    """Parse a duration string like '1h30m', '2d', '90s' into total seconds.
-
-    Raises ValueError if the format is invalid or the total is zero.
-    Used by: remind.py
-    """
     pairs = _FLEXIBLE_PATTERN.findall(duration.lower())
     if not pairs:
         raise ValueError("Invalid duration format. Use combinations like 1h30m, 2d, 90s.")
@@ -35,11 +28,6 @@ def parse_duration_strict(duration: str) -> int:
 
 
 def parse_duration_lenient(value: str) -> int | None:
-    """Parse a duration string or bare integer into seconds.
-
-    Returns None if the format is unrecognised.
-    Used by: slowmode.py
-    """
     if value.isdigit():
         return int(value)
 

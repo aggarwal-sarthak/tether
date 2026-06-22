@@ -12,7 +12,7 @@ from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
-from src.core.utils.moderation import voice_mute_action
+from src.core.utils.moderation import voice_deafen_action, voice_mute_action
 from src.core.utils.send import defer_interaction, send_msg
 
 log = logging.getLogger(__name__)
@@ -21,10 +21,8 @@ _FAILSAFE_TIMEOUT = 60
 
 
 class Voice(commands.Cog):
-    """Voice channel moderation commands."""
 
     def __init__(self, bot: commands.Bot) -> None:
-        """Initialize cog."""
         self.bot = bot
         self._previous_channel: dict[int, int] = {}
         self._ctx: dict[int, commands.Context] = {}
@@ -39,7 +37,6 @@ class Voice(commands.Cog):
     )
     @require_permissions(author=["move_members"])
     async def voice(self, ctx: commands.Context) -> None:
-        """Show voice subcommands."""
         embed = request_embed(ctx=ctx, title="Voice Commands")
         embed.add_field(name="Mute", value="`voice mute <members...>`", inline=False)
         embed.add_field(name="Unmute", value="`voice unmute <members...>`", inline=False)
@@ -47,43 +44,104 @@ class Voice(commands.Cog):
         embed.add_field(name="Move", value="`voice move [members...]`", inline=False)
         await send_msg(ctx, embed=embed)
 
-    # ── mute ──────────────────────────────────────────────────────────────────
 
-    @voice.command(name="mute", description="Server mute one or more members in voice channels")
+    async def _resolve_voice_targets(
+        self,
+        ctx: commands.Context,
+        args: list[str],
+    ) -> list[discord.Member] | None:
+        if args and args[0].lower() == "all":
+            if ctx.author.voice is None or ctx.author.voice.channel is None:
+                await send_msg(
+                    ctx,
+                    embed=request_embed(
+                        ctx=ctx,
+                        title="Not in Voice",
+                        description=f"{MESSAGE_EMOJIS.failed} You must be in a voice channel to use `all`.",
+                    ),
+                    ephemeral=True,
+                )
+                return None
+            return [m for m in ctx.author.voice.channel.members if not m.bot and m.id != ctx.author.id]
+        converter = commands.MemberConverter()
+        results = await asyncio.gather(
+            *(converter.convert(ctx, arg) for arg in args),
+            return_exceptions=True,
+        )
+        return [m for m in results if isinstance(m, discord.Member)]
+
+    @voice.command(name="mute", description="Server mute members in voice (use 'all' to mute everyone in your VC)")
     @require_permissions(author=["mute_members"], bot=["mute_members"])
     @hybrid_cooldown(1, 10)
     async def voice_mute(
         self,
         ctx: commands.Context,
-        members: commands.Greedy[commands.MemberConverter],
+        members: commands.Greedy[str],
         *,
         reason: str | None = None,
     ) -> None:
-        """Server mute members."""
         await defer_interaction(ctx)
         if ctx.guild is None:
             return
-        await voice_mute_action(ctx, list(members), mute=True, reason=reason)
+        targets = await self._resolve_voice_targets(ctx, list(members))
+        if targets is None:
+            return
+        await voice_mute_action(ctx, targets, mute=True, reason=reason)
 
-    # ── unmute ────────────────────────────────────────────────────────────────
-
-    @voice.command(name="unmute", description="Remove the server mute from one or more members in voice channels")
+    @voice.command(name="unmute", description="Remove server mute from members in voice (use 'all' to unmute everyone in your VC)")
     @require_permissions(author=["mute_members"], bot=["mute_members"])
     @hybrid_cooldown(1, 10)
     async def voice_unmute(
         self,
         ctx: commands.Context,
-        members: commands.Greedy[commands.MemberConverter],
+        members: commands.Greedy[str],
         *,
         reason: str | None = None,
     ) -> None:
-        """Remove server mute from members."""
         await defer_interaction(ctx)
         if ctx.guild is None:
             return
-        await voice_mute_action(ctx, list(members), mute=False, reason=reason)
+        targets = await self._resolve_voice_targets(ctx, list(members))
+        if targets is None:
+            return
+        await voice_mute_action(ctx, targets, mute=False, reason=reason)
 
-    # ── kick ──────────────────────────────────────────────────────────────────
+
+    @voice.command(name="deafen", description="Server deafen members in voice (use 'all' to deafen everyone in your VC)")
+    @require_permissions(author=["deafen_members"], bot=["deafen_members"])
+    @hybrid_cooldown(1, 10)
+    async def voice_deafen(
+        self,
+        ctx: commands.Context,
+        members: commands.Greedy[str],
+        *,
+        reason: str | None = None,
+    ) -> None:
+        await defer_interaction(ctx)
+        if ctx.guild is None:
+            return
+        targets = await self._resolve_voice_targets(ctx, list(members))
+        if targets is None:
+            return
+        await voice_deafen_action(ctx, targets, deafen=True, reason=reason)
+
+    @voice.command(name="undeafen", description="Remove server deafen from members in voice (use 'all' to undeafen everyone in your VC)")
+    @require_permissions(author=["deafen_members"], bot=["deafen_members"])
+    @hybrid_cooldown(1, 10)
+    async def voice_undeafen(
+        self,
+        ctx: commands.Context,
+        members: commands.Greedy[str],
+        *,
+        reason: str | None = None,
+    ) -> None:
+        await defer_interaction(ctx)
+        if ctx.guild is None:
+            return
+        targets = await self._resolve_voice_targets(ctx, list(members))
+        if targets is None:
+            return
+        await voice_deafen_action(ctx, targets, deafen=False, reason=reason)
 
     @voice.command(name="kick", description="Disconnect a member from their voice channel")
     @require_permissions(author=["move_members"], bot=["move_members"])
@@ -93,7 +151,6 @@ class Voice(commands.Cog):
         ctx: commands.Context,
         member: discord.Member,
     ) -> None:
-        """Disconnect a member from voice."""
         await defer_interaction(ctx)
 
         if member.voice is None or member.voice.channel is None:
@@ -116,7 +173,6 @@ class Voice(commands.Cog):
         embed.add_field(name="Channel", value=channel.name, inline=True)
         await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
 
-    # ── move ──────────────────────────────────────────────────────────────────
 
     @voice.command(
         name="move",
@@ -132,7 +188,6 @@ class Voice(commands.Cog):
         ctx: commands.Context,
         members: commands.Greedy[discord.Member] = (),
     ) -> None:
-        """Move members between voice channels."""
         await defer_interaction(ctx)
 
         if ctx.guild is None:
@@ -258,7 +313,6 @@ class Voice(commands.Cog):
         before: discord.VoiceState,
         after: discord.VoiceState,
     ) -> None:
-        """Handle drag-mode voice moves."""
         if not self.bot.user or member.id != self.bot.user.id:
             return
 

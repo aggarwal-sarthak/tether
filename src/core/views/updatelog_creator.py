@@ -68,7 +68,7 @@ class UpdatelogCreator(TetherView):
 
     @button(label="Save", style=ButtonStyle.green, row=1)
     async def save_callback(self, interaction: Interaction, btn: Button) -> None:
-        bot: Tether = interaction.client  # type: ignore[assignment]
+        bot: Tether = interaction.client
         embed_data = self.embed.to_dict()
         await set_active_updatelog(bot, embed_data)
         self.saved = True

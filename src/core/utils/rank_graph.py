@@ -62,12 +62,10 @@ _TIER_ID_NAMES = [
 
 
 class NoActDataError(ValueError):
-    """Raised when no act data is available to render the rank graph."""
 
 
 @dataclass
 class TitleInfo:
-    """Data for rendering the title bar of the rank graph."""
 
     player_name: str
     act_count: int
@@ -78,7 +76,6 @@ class TitleInfo:
 
 @dataclass
 class PointData:
-    """Per-act data points used when drawing rank icons and drop lines."""
 
     x_vals: np.ndarray
     y_vals: np.ndarray

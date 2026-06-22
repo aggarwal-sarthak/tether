@@ -78,7 +78,6 @@ class Tether(commands.AutoShardedBot):
             webhooks=False,
             invites=True,
             voice_states=True,
-            # presences=True,
             guild_messages=True,
             dm_messages=True,
             guild_reactions=True,
@@ -133,8 +132,8 @@ class Tether(commands.AutoShardedBot):
 
     async def _start_tunnel(self) -> None:
         try:
-            from pyngrok import ngrok  # type: ignore[import]  # noqa: PLC0415
-            from pyngrok.exception import PyngrokNgrokHTTPError  # type: ignore[import]  # noqa: PLC0415
+            from pyngrok import ngrok
+            from pyngrok.exception import PyngrokNgrokHTTPError
 
             if NGROK_AUTH_TOKEN:
                 ngrok.set_auth_token(NGROK_AUTH_TOKEN)
@@ -176,11 +175,9 @@ class Tether(commands.AutoShardedBot):
             log.exception("[%s]: Failed to warm cache", SYSTEM_EMOJIS.failed)
 
     def invalidate_prefix(self, guild_id: int) -> None:
-        """Call this after updating a guild's prefix so the cache stays fresh."""
         self.prefix_cache.pop(guild_id, None)
 
     def invalidate_aliases(self, guild_id: int) -> None:
-        """Call this after updating a guild's aliases so the cache stays fresh."""
         self.alias_cache.pop(guild_id, None)
 
     async def post_topgg_stats(self) -> None:

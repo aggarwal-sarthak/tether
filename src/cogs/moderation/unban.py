@@ -34,8 +34,9 @@ class Unban(commands.Cog):
         if ctx.guild is None:
             return
 
+        audit_reason = f"Unbanned by {ctx.author} for {reason}" if reason else f"Unbanned by {ctx.author}"
         try:
-            await ctx.guild.unban(user, reason=reason)
+            await ctx.guild.unban(user, reason=audit_reason)
         except discord.NotFound:
             embed = request_embed(ctx=ctx, title="Not Banned", description=f"{MESSAGE_EMOJIS.failed} {user} is not banned from this server.")
             await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)

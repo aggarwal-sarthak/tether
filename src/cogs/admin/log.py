@@ -26,6 +26,7 @@ _TYPE_LABELS: dict[str, str] = {
     "member_unban": "Member Unban",
     "member_kick": "Member Kick",
     "member_timeout": "Member Timeout",
+    "member_prune": "Member Prune",
     "nickname_change": "Nickname Change",
     "avatar_change": "Avatar Change",
     "username_change": "Username Change",
@@ -46,7 +47,7 @@ _TYPE_LABELS: dict[str, str] = {
 
 _CATEGORIES: dict[str, list[str]] = {
     "Messages": ["message_delete", "message_edit"],
-    "Members": ["member_join", "member_leave", "member_ban", "member_unban", "member_kick", "member_timeout"],
+    "Members": ["member_join", "member_leave", "member_ban", "member_unban", "member_kick", "member_timeout", "member_prune"],
     "Profiles": ["nickname_change", "avatar_change", "username_change"],
     "Roles": ["role_create", "role_delete", "role_update"],
     "Channels": ["channel_create", "channel_delete", "channel_update"],
@@ -62,7 +63,6 @@ _CATEGORY_OPTIONS = [
 
 class _LogSetView(TetherView):
     def __init__(self, *, author_id: int, bot: commands.Bot, guild_id: int) -> None:
-        """Initialize view."""
         super().__init__()
         self.author_id = author_id
         self.bot = bot
@@ -71,11 +71,9 @@ class _LogSetView(TetherView):
         self.selected_channel: discord.TextChannel | None = None
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        """Restrict to command author."""
         return await self.owner_check(interaction, self.author_id)
 
     def _build_event_select(self, category: str) -> None:
-        """Swap the event select options to match the chosen category."""
         types = _CATEGORIES.get(category, [])
         options = [
             discord.SelectOption(label=_TYPE_LABELS.get(t, t), value=t)
@@ -98,7 +96,6 @@ class _LogSetView(TetherView):
         interaction: discord.Interaction,
         select: discord.ui.Select,
     ) -> None:
-        """Handle category selection — populate event select."""
         self._build_event_select(select.values[0])
         self.selected_types = []
         await interaction.response.edit_message(view=self)
@@ -117,7 +114,6 @@ class _LogSetView(TetherView):
         interaction: discord.Interaction,
         select: discord.ui.Select,
     ) -> None:
-        """Handle event type selection."""
         self.selected_types = select.values
         await interaction.response.defer()
 
@@ -134,7 +130,6 @@ class _LogSetView(TetherView):
         interaction: discord.Interaction,
         select: discord.ui.ChannelSelect,
     ) -> None:
-        """Handle channel selection."""
         self.selected_channel = select.values[0]
         await interaction.response.defer()
 
@@ -144,7 +139,6 @@ class _LogSetView(TetherView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
-        """Save selected log types to the chosen channel."""
         if not self.selected_types:
             await interaction.response.send_message(
                 f"{MESSAGE_EMOJIS.warning} Select at least one event type.",
@@ -163,9 +157,9 @@ class _LogSetView(TetherView):
             guild = interaction.guild
             if guild:
                 resolved = guild.get_channel(channel.id)
-                channel = resolved if isinstance(resolved, discord.TextChannel) else None  # type: ignore[assignment]
+                channel = resolved if isinstance(resolved, discord.TextChannel) else None
 
-        if channel is None or not channel.permissions_for(interaction.guild.me).send_messages:  # type: ignore[union-attr]
+        if channel is None or not channel.permissions_for(interaction.guild.me).send_messages:
             await interaction.response.send_message(
                 f"{MESSAGE_EMOJIS.failed} Cannot send messages in that channel.",
                 ephemeral=True,
@@ -191,17 +185,14 @@ class _LogSetView(TetherView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
-        """Cancel without saving."""
         await self._disable_all()
         await interaction.response.edit_message(view=self)
         self.stop()
 
 
 class Log(commands.Cog):
-    """Configure server-side logging channels."""
 
     def __init__(self, bot: commands.Bot) -> None:
-        """Initialize cog."""
         self.bot = bot
 
     @commands.hybrid_group(
@@ -212,7 +203,6 @@ class Log(commands.Cog):
     )
     @require_permissions(author=["manage_guild"])
     async def log(self, ctx: commands.Context) -> None:
-        """Show log subcommands."""
         embed = request_embed(ctx=ctx, title="Log Commands")
         embed.add_field(name="Set", value="`log set` - interactive dropdown", inline=False)
         embed.add_field(name="Remove", value="`log remove <type>`", inline=False)
@@ -224,7 +214,6 @@ class Log(commands.Cog):
     @require_permissions(author=["manage_guild"])
     @hybrid_cooldown(1, 5)
     async def log_set(self, ctx: commands.Context) -> None:
-        """Open interactive dropdowns to set log channels."""
         if ctx.guild is None:
             return
 
@@ -244,7 +233,6 @@ class Log(commands.Cog):
         ctx: commands.Context,
         log_type: str,
     ) -> None:
-        """Unmap a log type."""
         await defer_interaction(ctx)
 
         if ctx.guild is None:
@@ -285,7 +273,6 @@ class Log(commands.Cog):
     @require_permissions(author=["manage_guild"])
     @hybrid_cooldown(1, 5)
     async def log_list(self, ctx: commands.Context) -> None:
-        """List configured log channels."""
         await defer_interaction(ctx)
 
         if ctx.guild is None:
@@ -318,7 +305,6 @@ class Log(commands.Cog):
     @require_permissions(author=["manage_guild"])
     @hybrid_cooldown(1, 30)
     async def log_clear(self, ctx: commands.Context) -> None:
-        """Clear all log config."""
         await defer_interaction(ctx)
 
         if ctx.guild is None:
@@ -345,5 +331,4 @@ class Log(commands.Cog):
 
 
 async def setup(bot: commands.Bot) -> None:
-    """Load the Log cog."""
     await bot.add_cog(Log(bot))

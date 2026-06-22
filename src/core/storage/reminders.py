@@ -17,7 +17,6 @@ def _col(bot: "Tether") -> "AsyncIOMotorCollection":
 
 async def ensure_reminder_indexes(bot: "Tether") -> None:
     col = _col(bot)
-    # Drop legacy plain index so we can replace it with the TTL variant on same key.
     try:
         await col.drop_index("run_at_1")
     except Exception:

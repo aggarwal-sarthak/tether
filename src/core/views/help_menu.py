@@ -103,7 +103,6 @@ def _category_embed(
         description=f"`{len(sorted_cmds)}` commands  •  `{ctx.clean_prefix}help <command>` for details",
     )
 
-    # Split into two columns of command names
     mid = (len(sorted_cmds) + 1) // 2
     left = sorted_cmds[:mid]
     right = sorted_cmds[mid:]

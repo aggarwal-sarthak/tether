@@ -5,7 +5,6 @@ from src.core.checks.permissions import require_permissions
 from src.core.utils.send import defer_interaction, send_msg
 
 _SUPERSCRIPT_MAP: dict[str, str] = {
-    # digits
     "0": "⁰",
     "1": "¹",
     "2": "²",
@@ -16,13 +15,11 @@ _SUPERSCRIPT_MAP: dict[str, str] = {
     "7": "⁷",
     "8": "⁸",
     "9": "⁹",
-    # symbols
     "+": "⁺",
     "-": "⁻",
     "=": "⁼",
     "(": "⁽",
     ")": "⁾",
-    # lowercase
     "a": "ᵃ",
     "b": "ᵇ",
     "c": "ᶜ",
@@ -48,7 +45,6 @@ _SUPERSCRIPT_MAP: dict[str, str] = {
     "x": "ˣ",
     "y": "ʸ",
     "z": "ᶻ",
-    # uppercase
     "A": "ᴬ",
     "B": "ᴮ",
     "C": "ᶜ",

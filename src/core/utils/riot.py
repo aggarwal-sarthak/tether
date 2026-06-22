@@ -62,11 +62,6 @@ async def resolve_valorant_account(
     bot: "Tether",
     riot: str | None,
 ) -> dict[str, Any] | None:
-    """Resolve a Valorant account from a Riot ID string or the author's linked account.
-
-    Returns the raw Henrik account response dict on success, or None if the
-    account could not be resolved (an error embed is sent automatically).
-    """
     if not riot:
         valorant = await get_user_valorant(bot, ctx.author.id)
         if not valorant or not valorant.get("puuid"):

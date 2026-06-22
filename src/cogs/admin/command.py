@@ -13,10 +13,8 @@ _PROTECTED_COMMANDS = {
 
 
 class Commands(commands.Cog):
-    """Enable/disable commands per server."""
 
     def __init__(self, bot: commands.Bot) -> None:
-        """Initialize cog."""
         self.bot = bot
 
     @commands.hybrid_group(
@@ -27,7 +25,6 @@ class Commands(commands.Cog):
     )
     @require_permissions(author=["administrator"])
     async def command(self, ctx: commands.Context) -> None:
-        """Show command subcommands."""
         embed = request_embed(ctx=ctx, title="Command Management")
         embed.add_field(name="Disable", value="`command disable <name>`", inline=False)
         embed.add_field(name="Enable", value="`command enable <name>`", inline=False)
@@ -41,7 +38,6 @@ class Commands(commands.Cog):
         ctx: commands.Context,
         command_name: str,
     ) -> None:
-        """Disable a command."""
         await defer_interaction(ctx)
 
         if ctx.guild is None:
@@ -95,7 +91,6 @@ class Commands(commands.Cog):
         ctx: commands.Context,
         command_name: str,
     ) -> None:
-        """Enable a command."""
         await defer_interaction(ctx)
 
         if ctx.guild is None:

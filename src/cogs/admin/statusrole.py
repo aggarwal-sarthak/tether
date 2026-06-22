@@ -342,5 +342,3 @@ class StatusRole(commands.Cog):
             pass
 
 
-# async def setup(bot: commands.Bot) -> None:
-#     await bot.add_cog(StatusRole(bot))

@@ -55,7 +55,6 @@ async def set_user_noprefix(bot: "Tether", user_id: int, *, enabled: bool) -> No
 
 
 async def get_user_vote_balance(bot: "Tether", user_id: int) -> tuple[int, int]:
-    """Return (vote_count, used_votes). Balance = vote_count - used_votes."""
     doc = await _col(bot).find_one({"_id": user_id}, {"vote_count": 1, "used_votes": 1})
     if not doc:
         return 0, 0
@@ -63,7 +62,6 @@ async def get_user_vote_balance(bot: "Tether", user_id: int) -> tuple[int, int]:
 
 
 async def spend_votes(bot: "Tether", user_id: int, amount: int) -> bool:
-    """Atomically spend votes. Returns False if insufficient balance."""
     result = await _col(bot).update_one(
         {"_id": user_id, "$expr": {"$gte": [{"$subtract": [{"$ifNull": ["$vote_count", 0]}, {"$ifNull": ["$used_votes", 0]}]}, amount]}},
         {"$inc": {"used_votes": amount}},
