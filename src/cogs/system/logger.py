@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import asyncio
 import contextlib
 
 import discord
 from discord.ext import commands
 
 from src.core.storage.logs import get_log_config
+
+_AUDIT_MAX_AGE = 5  # seconds
 
 
 def _user(u: discord.User | discord.Member) -> str:
@@ -52,9 +55,14 @@ class ServerLogger(commands.Cog):
         if ch is None:
             return
 
+        await asyncio.sleep(1)
         deleter: discord.User | discord.Member | None = None
+        now = discord.utils.utcnow()
         with contextlib.suppress(discord.HTTPException, discord.Forbidden):
             async for entry in message.guild.audit_logs(limit=5, action=discord.AuditLogAction.message_delete):
+                age = (now - entry.created_at).total_seconds()
+                if age > _AUDIT_MAX_AGE:
+                    break
                 if (
                     entry.target
                     and getattr(entry.target, "id", None) == message.author.id
@@ -203,8 +211,12 @@ class ServerLogger(commands.Cog):
     ) -> discord.User | discord.Member | None:
         if not guild.me.guild_permissions.view_audit_log:
             return None
+        now = discord.utils.utcnow()
         with contextlib.suppress(discord.HTTPException, discord.Forbidden):
             async for entry in guild.audit_logs(limit=5, action=action):
+                age = (now - entry.created_at).total_seconds()
+                if age > _AUDIT_MAX_AGE:
+                    break
                 if entry.target and getattr(entry.target, "id", None) == target_id:
                     return entry.user
         return None
