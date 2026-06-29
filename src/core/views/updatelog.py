@@ -8,6 +8,7 @@ from discord import ButtonStyle, Embed, Interaction
 from discord.ui import Button, button
 
 from src.config.env import UPDATELOG_COLLECTION
+from src.constants.channels import LOG_CHANNELS
 from src.core.embed.base import base_embed
 from src.core.storage.updatelog import has_guild_seen, mark_guild_seen
 from src.core.views.base import TetherView
@@ -52,6 +53,18 @@ class UpdatelogNotificationView(TetherView):
 
         with suppress(discord.HTTPException):
             await interaction.response.edit_message(embed=embed, view=self)
+
+        if LOG_CHANNELS.UPDATE_LOGS:
+            log_channel = bot.get_channel(LOG_CHANNELS.UPDATE_LOGS)
+            if log_channel is not None:
+                guild = bot.get_guild(self._guild_id)
+                guild_name = guild.name if guild else f"Guild {self._guild_id}"
+                log_embed = base_embed(
+                    description=f"**{interaction.user}** (`{interaction.user.id}`) opened the update log in **{guild_name}** (`{self._guild_id}`)",
+                )
+                with suppress(discord.HTTPException):
+                    await log_channel.send(embed=log_embed)
+
         self.stop()
 
     @button(label="Dismiss", style=ButtonStyle.grey)

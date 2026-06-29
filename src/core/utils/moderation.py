@@ -8,6 +8,36 @@ from src.core.embed.factory import request_embed
 from src.core.utils.send import send_msg
 
 
+async def check_hierarchy(ctx: commands.Context, target: discord.Member) -> bool:
+    """Check role hierarchy after converters have run. Returns False and sends error if blocked."""
+    guild = ctx.guild
+    if guild is None:
+        return False
+
+    if target.id == guild.owner_id:
+        embed = request_embed(ctx=ctx, title="Cannot Act", description=f"{MESSAGE_EMOJIS.failed} You cannot act on the server owner.")
+        await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
+        return False
+
+    if target.id == ctx.author.id:
+        embed = request_embed(ctx=ctx, title="Cannot Act", description=f"{MESSAGE_EMOJIS.failed} You cannot target yourself.")
+        await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
+        return False
+
+    author = ctx.author if isinstance(ctx.author, discord.Member) else None
+    if author and target.top_role >= author.top_role:
+        embed = request_embed(ctx=ctx, title="Cannot Act", description=f"{MESSAGE_EMOJIS.failed} Target has equal or higher role than you.")
+        await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
+        return False
+
+    if target.top_role >= guild.me.top_role:
+        embed = request_embed(ctx=ctx, title="Cannot Act", description=f"{MESSAGE_EMOJIS.failed} Target has equal or higher role than me.")
+        await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
+        return False
+
+    return True
+
+
 async def send_moderation_embed(
     ctx: commands.Context,
     *,

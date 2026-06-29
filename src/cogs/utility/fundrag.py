@@ -8,9 +8,9 @@ from discord.ext import commands
 
 from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
-from src.core.checks.hierarchy import require_hierarchy
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
+from src.core.utils.moderation import check_hierarchy
 from src.core.utils.send import defer_interaction, send_msg
 
 
@@ -25,7 +25,6 @@ class FunDrag(commands.Cog):
     )
     @require_permissions(author=["move_members"], bot=["move_members"])
     @hybrid_cooldown(1, 300)
-    @require_hierarchy("member")
     async def fundrag(
         self,
         ctx: commands.Context,
@@ -35,6 +34,9 @@ class FunDrag(commands.Cog):
         await defer_interaction(ctx)
 
         if ctx.guild is None:
+            return
+
+        if not await check_hierarchy(ctx, member):
             return
 
         count = 10 if count is None else count

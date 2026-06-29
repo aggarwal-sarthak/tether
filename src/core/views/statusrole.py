@@ -3,7 +3,6 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import re
-from typing import Protocol
 
 import discord
 from discord.ext import commands
@@ -14,13 +13,6 @@ from src.core.views.base import TetherView
 
 ROLE_ID_PATTERN = re.compile(r"<@&(\d+)>|(\d+)")
 CHANNEL_ID_PATTERN = re.compile(r"<#(\d+)>|(\d+)")
-
-
-class StatusRoleLike(Protocol):
-    bot: commands.Bot
-
-    async def update_cache(self, guild_id: int, config: dict | None) -> None:
-        ...
 
 
 def _role_from_text(guild: discord.Guild, content: str) -> discord.Role | None:
@@ -129,7 +121,7 @@ class ConditionModal(discord.ui.Modal, title="Status Condition"):
 
 
 class SetupView(TetherView):
-    def __init__(self, cog: StatusRoleLike, ctx: commands.Context) -> None:
+    def __init__(self, cog: commands.Cog, ctx: commands.Context) -> None:
         super().__init__(timeout=120)
         self.cog = cog
         self.ctx = ctx

@@ -5,10 +5,9 @@ from discord.ext import commands
 
 from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
-from src.core.checks.hierarchy import require_hierarchy
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
-from src.core.utils.moderation import send_moderation_embed
+from src.core.utils.moderation import check_hierarchy, send_moderation_embed
 from src.core.utils.send import defer_interaction, send_msg
 
 
@@ -23,7 +22,6 @@ class Ban(commands.Cog):
     )
     @require_permissions(author=["ban_members"], bot=["ban_members"])
     @hybrid_cooldown(1, 10)
-    @require_hierarchy("member")
     async def ban(
         self,
         ctx: commands.Context,
@@ -34,6 +32,9 @@ class Ban(commands.Cog):
         await defer_interaction(ctx)
 
         if ctx.guild is None:
+            return
+
+        if not await check_hierarchy(ctx, member):
             return
 
         audit_reason = f"Banned by {ctx.author} for {reason}" if reason else f"Banned by {ctx.author}"

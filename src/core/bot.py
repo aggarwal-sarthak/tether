@@ -11,24 +11,22 @@ import discord
 from discord.ext import commands, tasks
 
 from src.config.env import (
-    BOT_USER_ID,
     DB_NAME,
     GUILD_COLLECTION,
     MONGO_URI,
     NGROK_AUTH_TOKEN,
     OWNER_IDS,
     PREFIX,
-    TOPGG_TOKEN,
     VOTE_TRACKER_INTEGRATION_ID,
     WEB_PORT,
 )
 from src.constants.channels import LOG_CHANNELS
 from src.constants.emojis import SYSTEM_EMOJIS
 from src.core.checks.command import guild_command_gate
+from src.core.listings.registry import ListingRegistry, build_registry
 from src.core.mongo import Mongo
 from src.core.services.henrik import HenrikClient
 from src.core.services.rengar import RengarClient
-from src.core.services.topgg import post_topgg_page
 from src.core.services.valorant import ValorantAPIClient
 from src.core.services.votetracker import VoteTrackerClient
 from src.core.storage.alias import get_guild_aliases
@@ -97,6 +95,7 @@ class Tether(commands.AutoShardedBot):
         self.prefix_cache: dict[int, str] = {}
         self.alias_cache: dict[int, dict[str, str]] = {}
         self.web_app: aiohttp.web.Application | None = None
+        self.listings: ListingRegistry = build_registry()
 
         super().__init__(
             command_prefix=resolve_prefix,
@@ -115,7 +114,6 @@ class Tether(commands.AutoShardedBot):
         self.rengar = RengarClient()
         self.valorant_api = ValorantAPIClient()
         self.votetracker = VoteTrackerClient(integration_id=VOTE_TRACKER_INTEGRATION_ID)
-        self._topgg_session = aiohttp.ClientSession()
 
         self.add_check(guild_command_gate)
         await ensure_user_indexes(self)
@@ -180,44 +178,16 @@ class Tether(commands.AutoShardedBot):
     def invalidate_aliases(self, guild_id: int) -> None:
         self.alias_cache.pop(guild_id, None)
 
-    async def post_topgg_stats(self) -> None:
-        if not TOPGG_TOKEN:
-            return
-
-        if not self.user:
-            return
-
-        if self.user.id != BOT_USER_ID:
-            return
-
-        url = f"https://top.gg/api/bots/{self.user.id}/stats"
-
-        payload = {
-            "server_count": len(self.guilds),
-            "shard_count": self.shard_count,
-        }
-
-        headers = {
-            "Authorization": TOPGG_TOKEN,
-            "Content-Type": "application/json",
-        }
-
-        try:
-            async with self._topgg_session.post(url, json=payload, headers=headers) as resp:
-                if resp.status != 200:
-                    log.error("[%s]: Top.gg post failed: %s", SYSTEM_EMOJIS.failed, await resp.text())
-                else:
-                    log.info("[%s]: Top.gg stats posted successfully", SYSTEM_EMOJIS.success)
-        except aiohttp.ClientError as exc:
-            log.exception("Top.gg request error: %s", exc)
+    async def post_listing_stats(self) -> None:
+        await self.listings.post_stats(self)
 
     async def on_guild_join(self, guild: discord.Guild) -> None:
-        await self.post_topgg_stats()
+        await self.post_listing_stats()
 
     async def on_guild_remove(self, guild: discord.Guild) -> None:
         self.prefix_cache.pop(guild.id, None)
         self.alias_cache.pop(guild.id, None)
-        await self.post_topgg_stats()
+        await self.post_listing_stats()
 
     async def refresh_global_noprefix_users(self) -> None:
         self.global_noprefix_users.clear()
@@ -281,8 +251,8 @@ class Tether(commands.AutoShardedBot):
         await self.set_activity()
         if not self._refresh_status.is_running():
             self._refresh_status.start()
-        await self.post_topgg_stats()
-        await post_topgg_page(self, self._topgg_session)
+        await self.post_listing_stats()
+        await self.listings.update_pages(self)
 
         if self.user:
             log.info(
@@ -302,8 +272,8 @@ class Tether(commands.AutoShardedBot):
             await self.valorant_api.close()
         if hasattr(self, "votetracker"):
             await self.votetracker.close()
-        if hasattr(self, "_topgg_session"):
-            await self._topgg_session.close()
+        if hasattr(self, "listings"):
+            await self.listings.close()
         if hasattr(self, "mongo"):
             await self.mongo.close()
 

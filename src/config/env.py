@@ -60,8 +60,16 @@ MONGO_URI: str = require_env("MONGO_URI")
 RAPID_TOKEN: str | None = os.getenv("RAPID_TOKEN")
 GEMINI_API_KEY: str | None = os.getenv("GEMINI_API_KEY")
 HENRIK_API_KEY: str | None = os.getenv("HENRIK_API_KEY")
+
 TOPGG_TOKEN: str | None = os.getenv("TOPGG_TOKEN")
+DISCORDBOTLIST_TOKEN: str | None = os.getenv("DISCORDBOTLIST_TOKEN")
+DISCORDBOTSGG_TOKEN: str | None = os.getenv("DISCORDBOTSGG_TOKEN")
+BOTLISTME_TOKEN: str | None = os.getenv("BOTLISTME_TOKEN")
+CYBRALIST_TOKEN: str | None = os.getenv("CYBRALIST_TOKEN")
+STELLARBOTLIST_TOKEN: str | None = os.getenv("STELLARBOTLIST_TOKEN")
+DISCORDSCOM_TOKEN: str | None = os.getenv("DISCORDSCOM_TOKEN")
 BOT_USER_ID: int = _parse_int_env("BOT_USER_ID")
+
 VOTE_TRACKER_API: str | None = os.getenv("VOTE_TRACKER_API")
 VOTE_TRACKER_INTEGRATION_ID: str | None = os.getenv("VOTE_TRACKER_INTEGRATION_ID") or None
 
@@ -95,8 +103,12 @@ VOTE_AUTH_HEADER: str | None = os.getenv("VOTE_AUTH_HEADER") or None
 NGROK_AUTH_TOKEN: str = os.getenv("NGROK_AUTH_TOKEN", "")
 
 if VOTE_AUTH_MODE == "AUTH_HEADER" and not VOTE_AUTH_HEADER:
-    warnings.warn("[CONFIG]: VOTE_AUTH_MODE=AUTH_HEADER but VOTE_AUTH_HEADER is empty — webhook auth is disabled", RuntimeWarning, stacklevel=1)
+    warnings.warn(
+        "[CONFIG]: VOTE_AUTH_MODE=AUTH_HEADER but VOTE_AUTH_HEADER is empty — webhook auth is disabled", RuntimeWarning, stacklevel=1
+    )
 if VOTE_AUTH_MODE == "SIGNATURE" and not VOTE_TRACKER_SIGNATURE:
-    warnings.warn("[CONFIG]: VOTE_AUTH_MODE=SIGNATURE but VOTE_TRACKER_SIGNATURE is empty — webhook auth is disabled", RuntimeWarning, stacklevel=1)
+    warnings.warn(
+        "[CONFIG]: VOTE_AUTH_MODE=SIGNATURE but VOTE_TRACKER_SIGNATURE is empty — webhook auth is disabled", RuntimeWarning, stacklevel=1
+    )
 if VOTE_TRACKER_API and not VOTE_TRACKER_INTEGRATION_ID:
     warnings.warn("[CONFIG]: VOTE_TRACKER_INTEGRATION_ID is empty — vote tracking will not function", RuntimeWarning, stacklevel=1)

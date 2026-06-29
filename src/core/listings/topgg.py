@@ -4,19 +4,18 @@ import logging
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-import aiohttp
-
-from src.config.env import BOT_USER_ID, TOPGG_TOKEN
 from src.constants.emojis import SYSTEM_EMOJIS
+from src.core.listings.base import BotListing
 
 if TYPE_CHECKING:
     from src.core.bot import Tether
 
 log = logging.getLogger(__name__)
 
-_TOPGG_API = "https://top.gg/api/v1"
+_API = "https://top.gg/api/v1"
+_STATS_API = "https://top.gg/api/bots/{bot_id}/stats"
 
-_CATEGORY_META: dict[str, tuple[str, str]] = {
+_CATEGORY_META: dict[str, tuple[str, str, str]] = {
     "admin": ("⚙️", "i-admin", "Admin"),
     "moderation": ("🛡️", "i-mod", "Moderation"),
     "utility": ("🔧", "i-util", "Utility"),
@@ -61,7 +60,7 @@ _CSS = """
 """
 
 
-def _build_commands(bot: "Tether") -> dict[str, list]:
+def _build_commands(bot: Tether) -> dict[str, list]:
     by_cat: dict[str, list] = defaultdict(list)
     seen: set[str] = set()
 
@@ -117,7 +116,7 @@ def _section_html(cat: str, commands: list) -> str:
     )
 
 
-def build_page_content(bot: "Tether") -> str:
+def _build_page_content(bot: Tether) -> str:
     guild_count = len(bot.guilds)
     member_count = sum(g.member_count or 0 for g in bot.guilds)
     by_cat = _build_commands(bot)
@@ -153,38 +152,47 @@ def build_page_content(bot: "Tether") -> str:
 </div>"""
 
 
-async def post_topgg_page(bot: "Tether", session: aiohttp.ClientSession) -> None:
-    if not TOPGG_TOKEN:
-        return
-    if not bot.user or bot.user.id != BOT_USER_ID:
-        return
+class TopGGListing(BotListing):
+    name = "top.gg"
 
-    content = build_page_content(bot)
-    payload = {
-        "page_content": {"en": content},
-    }
-    headers = {
-        "Authorization": f"Bearer {TOPGG_TOKEN}",
-        "Content-Type": "application/json",
-    }
+    def __init__(self, token: str, bot_user_id: int) -> None:
+        super().__init__()
+        self._token = token
+        self._bot_user_id = bot_user_id
 
-    try:
-        async with session.patch(
-            f"{_TOPGG_API}/projects/@me",
-            json=payload,
-            headers=headers,
-        ) as resp:
-            if resp.status in (200, 204):
-                log.info(
-                    "[%s]: Top.gg page updated (%d commands, %d guilds)",
-                    SYSTEM_EMOJIS.success,
-                    len({
-                        c.qualified_name for c in bot.walk_commands()
-                        if not c.hidden and (c.cog is None or "developer" not in c.cog.__module__)
-                    }),
-                    len(bot.guilds),
-                )
-            else:
-                log.error("[%s]: Top.gg page update failed %s: %s", SYSTEM_EMOJIS.failed, resp.status, await resp.text())
-    except aiohttp.ClientError:
-        log.exception("[%s]: Top.gg page request error", SYSTEM_EMOJIS.failed)
+    async def post_stats(self, bot: Tether) -> None:
+        if not bot.user or bot.user.id != self._bot_user_id:
+            return
+
+        url = _STATS_API.format(bot_id=bot.user.id)
+        payload = {"server_count": len(bot.guilds), "shard_count": bot.shard_count}
+        headers = {"Authorization": self._token, "Content-Type": "application/json"}
+
+        try:
+            async with self.session.post(url, json=payload, headers=headers) as resp:
+                if resp.status != 200:
+                    log.error("[%s]: top.gg stats failed: %s", SYSTEM_EMOJIS.failed, await resp.text())
+                else:
+                    log.info("[%s]: top.gg stats posted", SYSTEM_EMOJIS.success)
+        except Exception:
+            log.exception("[%s]: top.gg stats request error", SYSTEM_EMOJIS.failed)
+
+    async def update_page(self, bot: Tether) -> None:
+        if not bot.user or bot.user.id != self._bot_user_id:
+            return
+
+        content = _build_page_content(bot)
+        headers = {"Authorization": f"Bearer {self._token}", "Content-Type": "application/json"}
+
+        try:
+            async with self.session.patch(
+                f"{_API}/projects/@me",
+                json={"page_content": {"en": content}},
+                headers=headers,
+            ) as resp:
+                if resp.status in (200, 204):
+                    log.info("[%s]: top.gg page updated", SYSTEM_EMOJIS.success)
+                else:
+                    log.error("[%s]: top.gg page update failed %s: %s", SYSTEM_EMOJIS.failed, resp.status, await resp.text())
+        except Exception:
+            log.exception("[%s]: top.gg page request error", SYSTEM_EMOJIS.failed)

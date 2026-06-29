@@ -1,15 +1,9 @@
 from __future__ import annotations
 
-from typing import Protocol
-
 import discord
+from discord.ext import commands
 
 from src.core.embed.factory import request_embed
-
-
-class StickyLike(Protocol):
-    async def _set_sticky(self, guild_id: int, channel_id: int, content: str) -> bool:
-        ...
 
 
 class StickyCreateModal(discord.ui.Modal, title="Create Sticky Message"):
@@ -19,7 +13,7 @@ class StickyCreateModal(discord.ui.Modal, title="Create Sticky Message"):
         max_length=2000,
     )
 
-    def __init__(self, cog: StickyLike, max_stickies_per_guild: int) -> None:
+    def __init__(self, cog: commands.Cog, max_stickies_per_guild: int) -> None:
         super().__init__()
         self._cog = cog
         self._max_stickies_per_guild = max_stickies_per_guild

@@ -5,11 +5,10 @@ from discord.ext import commands
 
 from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
-from src.core.checks.hierarchy import require_hierarchy
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.storage.muted import get_muted_config
-from src.core.utils.moderation import send_moderation_embed
+from src.core.utils.moderation import check_hierarchy, send_moderation_embed
 from src.core.utils.send import defer_interaction, send_msg
 
 
@@ -24,7 +23,6 @@ class Mute(commands.Cog):
     )
     @require_permissions(author=["manage_roles"], bot=["manage_roles"])
     @hybrid_cooldown(1, 10)
-    @require_hierarchy("member")
     async def mute(
         self,
         ctx: commands.Context,
@@ -35,6 +33,9 @@ class Mute(commands.Cog):
         await defer_interaction(ctx)
 
         if ctx.guild is None:
+            return
+
+        if not await check_hierarchy(ctx, member):
             return
 
         cfg = await get_muted_config(self.bot, ctx.guild.id)
@@ -103,7 +104,6 @@ class Mute(commands.Cog):
     )
     @require_permissions(author=["manage_roles"], bot=["manage_roles"])
     @hybrid_cooldown(1, 10)
-    @require_hierarchy("member")
     async def unmute(
         self,
         ctx: commands.Context,
@@ -114,6 +114,9 @@ class Mute(commands.Cog):
         await defer_interaction(ctx)
 
         if ctx.guild is None:
+            return
+
+        if not await check_hierarchy(ctx, member):
             return
 
         cfg = await get_muted_config(self.bot, ctx.guild.id)
