@@ -1,3 +1,4 @@
+import discord
 from discord.ext import commands
 
 from src.constants.emojis import MESSAGE_EMOJIS
@@ -15,22 +16,23 @@ class Purge(commands.Cog):
         name="purge",
         invoke_without_command=True,
         description="Delete messages from the current channel",
-        ignore_extra=False,
     )
     @require_permissions(author=["manage_messages"], bot=["manage_messages"])
     @hybrid_cooldown(1, 10)
     async def purge(
         self,
         ctx: commands.Context,
+        member: discord.Member | None = None,
         amount: commands.Range[int, 1, 100] | None = None,
     ) -> None:
         await defer_interaction(ctx)
-        if amount is None:
+        if amount is None and member is None:
             embed = request_embed(
                 ctx=ctx,
                 title="Purge Commands",
             )
             embed.add_field(name="Messages", value="`purge <amount>`", inline=False)
+            embed.add_field(name="User", value="`purge @user <amount>`", inline=False)
             embed.add_field(name="Bots", value="`purge bots <amount>`", inline=False)
             embed.add_field(name="Humans", value="`purge humans <amount>`", inline=False)
             embed.add_field(name="Embeds", value="`purge embeds <amount>`", inline=False)
@@ -39,7 +41,14 @@ class Purge(commands.Cog):
             await send_msg(ctx, embed=embed)
             return
 
-        await self._purge(ctx, amount, lambda m: not m.pinned)
+        if member is not None and amount is None:
+            await send_msg(ctx, content="Please provide an amount to delete.", ephemeral=True)
+            return
+
+        if member is not None:
+            await self._purge(ctx, amount, lambda m: not m.pinned and m.author.id == member.id)
+        else:
+            await self._purge(ctx, amount, lambda m: not m.pinned)
 
     @purge.command(name="bots", description="Delete bot messages")
     @require_permissions(author=["manage_messages"], bot=["manage_messages"])
