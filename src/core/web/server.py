@@ -12,6 +12,7 @@ from aiohttp import web
 
 from src.config.env import VOTE_AUTH_HEADER, VOTE_AUTH_MODE, VOTE_TRACKER_SIGNATURE, WEB_PORT
 from src.constants.emojis import SYSTEM_EMOJIS
+from src.core.storage.updatelog import get_active_updatelog
 from src.core.storage.votes import apply_webhook_vote, mark_webhook_processed
 
 if TYPE_CHECKING:
@@ -54,6 +55,25 @@ def _auth_ok(request: web.Request, raw_body: bytes) -> bool:
 
 async def health(_: web.Request) -> web.Response:
     return web.Response(text="Tether OK!")
+
+
+async def updatelog(request: web.Request) -> web.Response:
+    bot = request.app["bot"]
+
+    doc = await get_active_updatelog(bot)
+    if doc is None:
+        return web.json_response(None)
+
+    embed_data = doc.get("embed_data", {})
+    return web.json_response(
+        {
+            "title": embed_data.get("title"),
+            "description": embed_data.get("description"),
+            "fields": embed_data.get("fields", []),
+            "color": embed_data.get("color"),
+            "timestamp": embed_data.get("timestamp"),
+        }
+    )
 
 
 async def stats(request: web.Request) -> web.Response:
@@ -265,6 +285,7 @@ async def start_web_server(bot) -> None:
 
     app.router.add_get("/", health)
     app.router.add_get("/stats", stats)
+    app.router.add_get("/updatelog", updatelog)
     app.router.add_get("/commands", commands_list)
     app.router.add_get("/favicon.ico", favicon)
     app.router.add_post("/vote", votetracker_webhook)

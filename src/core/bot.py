@@ -3,18 +3,24 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import platform
+import shutil
+import subprocess
 from pathlib import Path
 
 import aiohttp
 import aiohttp.web
 import discord
 from discord.ext import commands, tasks
+from pyngrok import ngrok
+from pyngrok.exception import PyngrokNgrokHTTPError
 
 from src.config.env import (
     DB_NAME,
     GUILD_COLLECTION,
     MONGO_URI,
     NGROK_AUTH_TOKEN,
+    NGROK_DOMAIN,
     OWNER_IDS,
     PREFIX,
     VOTE_TRACKER_INTEGRATION_ID,
@@ -130,27 +136,46 @@ class Tether(commands.AutoShardedBot):
 
     async def _start_tunnel(self) -> None:
         try:
-            from pyngrok import ngrok
-            from pyngrok.exception import PyngrokNgrokHTTPError
+            if platform.system() == "Windows":
+                taskkill = shutil.which("taskkill")
+                if taskkill:
+                    with contextlib.suppress(Exception):
+                        await asyncio.get_running_loop().run_in_executor(
+                            None,
+                            lambda: subprocess.run(
+                                [taskkill, "/F", "/IM", "ngrok.exe"],
+                                capture_output=True,
+                                check=False,
+                            ),
+                        )
 
             if NGROK_AUTH_TOKEN:
                 ngrok.set_auth_token(NGROK_AUTH_TOKEN)
 
+            await asyncio.get_running_loop().run_in_executor(None, ngrok.kill)
+
             try:
+                connect_kwargs = {"domain": NGROK_DOMAIN} if NGROK_DOMAIN else {}
                 tunnel = await asyncio.get_running_loop().run_in_executor(
                     None,
-                    lambda: ngrok.connect(WEB_PORT, "http"),
+                    lambda: ngrok.connect(WEB_PORT, "http", **connect_kwargs),
                 )
-                log.info("[%s]: Tunnel URL: %s", SYSTEM_EMOJIS.success, tunnel.public_url)
+                log.info(
+                    "[%s]: Tunnel URL: %s", SYSTEM_EMOJIS.success, tunnel.public_url
+                )
             except PyngrokNgrokHTTPError as exc:
                 if "ERR_NGROK_334" in str(exc):
                     tunnels = ngrok.get_tunnels()
                     url = tunnels[0].public_url if tunnels else "already online"
-                    log.warning("[%s]: Tunnel already online: %s", SYSTEM_EMOJIS.warning, url)
+                    log.warning(
+                        "[%s]: Tunnel already online: %s", SYSTEM_EMOJIS.warning, url
+                    )
                 else:
                     raise
         except ImportError:
-            log.warning("[%s]: pyngrok not installed, tunnel not started", SYSTEM_EMOJIS.warning)
+            log.warning(
+                "[%s]: pyngrok not installed, tunnel not started", SYSTEM_EMOJIS.warning
+            )
         except Exception:
             log.exception("[%s]: Tunnel failed to start", SYSTEM_EMOJIS.failed)
 
@@ -187,6 +212,7 @@ class Tether(commands.AutoShardedBot):
     async def on_guild_remove(self, guild: discord.Guild) -> None:
         self.prefix_cache.pop(guild.id, None)
         self.alias_cache.pop(guild.id, None)
+        await self.mongo.collection(GUILD_COLLECTION).delete_one({"_id": guild.id})
         await self.post_listing_stats()
 
     async def refresh_global_noprefix_users(self) -> None:
@@ -198,13 +224,16 @@ class Tether(commands.AutoShardedBot):
             status=discord.Status.online,
             activity=discord.Activity(
                 type=discord.ActivityType.watching,
-                name=(f"{len(self.guilds)} servers | {sum(g.member_count or 0 for g in self.guilds)} members"),
+                name=(
+                    f"{len(self.guilds)} servers | {sum(g.member_count or 0 for g in self.guilds)} members"
+                ),
             ),
         )
 
     @tasks.loop(minutes=5)
     async def _refresh_status(self) -> None:
         await self.set_activity()
+        await self.listings.heartbeat(self)
 
     async def _log_dm(self, message: discord.Message) -> None:
         channel = self.get_channel(LOG_CHANNELS.DM_LOGS)
@@ -221,7 +250,9 @@ class Tether(commands.AutoShardedBot):
             parts.append(f"Content: `{message.content}`")
 
         if message.attachments:
-            attachments = [f"{a.filename} ({a.size} bytes) {a.url}" for a in message.attachments]
+            attachments = [
+                f"{a.filename} ({a.size} bytes) {a.url}" for a in message.attachments
+            ]
             parts.append("Attachments:\n" + "\n".join(attachments))
 
         if message.stickers:

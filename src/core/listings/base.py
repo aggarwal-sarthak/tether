@@ -26,6 +26,9 @@ class BotListing(ABC):
     async def post_stats(self, bot: Tether) -> None:
         """Post server/shard count. Override if platform supports it."""
 
+    async def heartbeat(self, bot: Tether) -> None:
+        """Send a liveness ping. Override if platform supports it."""
+
     async def update_page(self, bot: Tether) -> None:
         """Update bot page content. Override if platform supports it."""
 

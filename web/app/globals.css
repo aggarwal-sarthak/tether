@@ -1,0 +1,110 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  scroll-behavior: smooth;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+body {
+  position: relative;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #09090b;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #3f3f46;
+  border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #52525b;
+}
+
+::placeholder {
+  color: #71717a;
+  opacity: 1;
+}
+
+::selection {
+  background: rgba(251, 124, 4, 0.3);
+  color: #fff;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@layer components {
+  /* Solid and precise, no gradients or shine sweep. Hover is a brightness/tone shift, not a light show. */
+  .btn-primary {
+    @apply bg-brand text-black font-medium transition-colors duration-150;
+  }
+
+  .btn-primary:hover {
+    @apply bg-brand-light;
+  }
+
+  .btn-secondary {
+    @apply bg-transparent border border-zinc-800 text-zinc-100 font-medium transition-colors duration-150;
+  }
+
+  .btn-secondary:hover {
+    @apply border-zinc-600 bg-zinc-900;
+  }
+
+  /* Thin hairline surface, the base unit of this design instead of glassy gradient cards */
+  .surface {
+    @apply bg-zinc-950 border border-zinc-800 transition-colors duration-200;
+  }
+
+  .surface:hover {
+    @apply border-zinc-700;
+  }
+
+  .eyebrow {
+    @apply text-brand text-xs font-semibold tracking-[0.16em] uppercase mb-3;
+  }
+
+  .reveal {
+    @apply opacity-0 translate-y-3 transition-all duration-500 ease-out;
+  }
+
+  .reveal.is-visible {
+    @apply opacity-100 translate-y-0;
+  }
+}

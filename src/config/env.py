@@ -68,6 +68,7 @@ BOTLISTME_TOKEN: str | None = os.getenv("BOTLISTME_TOKEN")
 CYBRALIST_TOKEN: str | None = os.getenv("CYBRALIST_TOKEN")
 STELLARBOTLIST_TOKEN: str | None = os.getenv("STELLARBOTLIST_TOKEN")
 DISCORDSCOM_TOKEN: str | None = os.getenv("DISCORDSCOM_TOKEN")
+DISCORDFORGEORG_TOKEN: str | None = os.getenv("DISCORDFORGEORG_TOKEN")
 BOT_USER_ID: int = _parse_int_env("BOT_USER_ID")
 
 VOTE_TRACKER_API: str | None = os.getenv("VOTE_TRACKER_API")
@@ -101,6 +102,7 @@ if VOTE_AUTH_MODE not in {"SIGNATURE", "AUTH_HEADER"}:
 VOTE_TRACKER_SIGNATURE: str | None = os.getenv("VOTE_TRACKER_SIGNATURE") or None
 VOTE_AUTH_HEADER: str | None = os.getenv("VOTE_AUTH_HEADER") or None
 NGROK_AUTH_TOKEN: str = os.getenv("NGROK_AUTH_TOKEN", "")
+NGROK_DOMAIN: str | None = os.getenv("NGROK_DOMAIN")
 
 if VOTE_AUTH_MODE == "AUTH_HEADER" and not VOTE_AUTH_HEADER:
     warnings.warn(
