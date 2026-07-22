@@ -97,7 +97,7 @@ export default function TermsPage() {
             <div className="mt-16 pt-8 border-t border-zinc-800/60">
               <p className="text-zinc-400">
                 Questions about these terms? Ask in the{" "}
-                <a href="https://discord.gg/5UqVvZj" className="text-brand hover:underline">
+                <a href="https://discord.gg/5UqVvZj" className="text-brand underline hover:text-brand-light">
                   support server
                 </a>
                 .

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Palette, Calculator, QrCode, BookOpenText } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import Reveal from "../components/Reveal";
@@ -9,6 +10,13 @@ import DiscordPreview from "../components/DiscordPreview";
 import CommandPalette from "../components/CommandPalette";
 import LatestUpdate from "../components/LatestUpdate";
 import { API_BASE, API_FETCH_OPTIONS, INVITE_URL } from "../lib/api";
+
+const TOOLS = [
+  { href: "/color", icon: Palette, label: "Color Preview" },
+  { href: "/calc", icon: Calculator, label: "Calculator" },
+  { href: "/qr", icon: QrCode, label: "QR Generator" },
+  { href: "/define", icon: BookOpenText, label: "Dictionary" },
+];
 
 const VERIFIED_BY = [
   { name: "top.gg", url: "https://top.gg/bot/756052319417925633" },
@@ -88,6 +96,17 @@ const MODULES = [
       { name: "/val stats", desc: "K/D, ACS, ADR, headshot percentage" },
       { name: "/val store", desc: "Today's featured skins and bundles" },
       { name: "/val link", desc: "Connect a Riot account permanently" },
+    ],
+  },
+  {
+    eyebrow: "Information",
+    title: "Answers, without leaving Discord.",
+    desc: "Latency, uptime, member counts, and a searchable help menu. Everything you need to know about the bot or your server, on demand.",
+    commands: [
+      { name: "/help", desc: "Browse every command by category" },
+      { name: "/stats", desc: "Uptime, latency, memory, and shard info" },
+      { name: "/membercount", desc: "Total, human, and bot member counts" },
+      { name: "/ping", desc: "API and WebSocket latency" },
     ],
   },
 ];
@@ -183,7 +202,7 @@ export default function Home() {
       <section className="py-20 px-4 sm:px-6 lg:px-8 border-t border-zinc-800/60">
         <div className="max-w-6xl mx-auto">
           <Reveal className="text-center mb-14">
-            <p className="text-xs text-zinc-400 uppercase tracking-wide mb-4">Verified by</p>
+            <p className="eyebrow">Verified by</p>
             <div className="flex flex-wrap justify-center gap-x-8 gap-y-3 text-sm text-zinc-400">
               {VERIFIED_BY.map(({ name, url }) => (
                 <a key={name} href={url} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
@@ -213,7 +232,7 @@ export default function Home() {
         <div className="max-w-6xl mx-auto">
           <Reveal className="max-w-lg mb-20">
             <p className="eyebrow">Modules</p>
-            <h2 className="text-3xl md:text-4xl font-semibold text-white mb-3">Four modules. Independently toggleable.</h2>
+            <h2 className="text-3xl md:text-4xl font-semibold text-white mb-3">Five modules. Independently toggleable.</h2>
             <p className="text-zinc-400">Turn off what you don't need, per server.</p>
           </Reveal>
 
@@ -233,6 +252,29 @@ export default function Home() {
             ))}
           </div>
         </div>
+      </section>
+
+      {/* Free tools teaser */}
+      <section className="py-20 px-4 sm:px-6 lg:px-8 border-t border-zinc-800/60">
+        <Reveal as="div" className="max-w-6xl mx-auto text-center">
+          <p className="eyebrow">Free tools</p>
+          <h2 className="text-3xl md:text-4xl font-semibold text-white mb-3">Try it before you add it.</h2>
+          <p className="text-zinc-400 mb-10 max-w-lg mx-auto">
+            Four of Tether&apos;s commands run right here in your browser, no bot required.
+          </p>
+          <div className="flex flex-wrap justify-center gap-3">
+            {TOOLS.map((tool) => (
+              <a
+                key={tool.href}
+                href={tool.href}
+                className="btn-secondary px-5 py-2.5 rounded-md text-sm font-medium inline-flex items-center gap-2"
+              >
+                <tool.icon className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
+                {tool.label}
+              </a>
+            ))}
+          </div>
+        </Reveal>
       </section>
 
       <LatestUpdate update={update} />

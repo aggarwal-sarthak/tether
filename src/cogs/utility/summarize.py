@@ -67,11 +67,14 @@ class Summarize(commands.Cog):
 
         lines.reverse()
 
-        prompt = "Summarize the following Discord conversation concisely. Focus on key points and decisions.\n\n" + "\n".join(lines)
+        prompt = (
+            "Summarize the following Discord conversation concisely. Focus on key points and decisions.\n\n"
+            + "\n".join(lines)
+        )
 
         try:
             response = await self.client.aio.models.generate_content(
-                model="gemini-3-flash-preview",
+                model="gemini-3.5-flash-lite",
                 contents=prompt,
             )
         except ClientError:

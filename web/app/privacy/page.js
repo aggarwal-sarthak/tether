@@ -37,6 +37,13 @@ const SECTIONS = [
     ],
   },
   {
+    title: "This website's free tools",
+    body: [
+      "The Color, Calculator, and QR tools on this site run entirely in your browser. Nothing you type into them is sent anywhere.",
+      "The Define tool is different: it sends the word you look up directly from your browser to dictionaryapi.dev, a free public dictionary API, to fetch the definition. This is separate from the bot itself and happens only when you use that specific tool.",
+    ],
+  },
+  {
     title: "Deletion",
     body: [
       "Removing Tether from a server deletes that server's stored settings automatically.",
@@ -77,7 +84,7 @@ export default function PrivacyPage() {
             <div className="mt-16 pt-8 border-t border-zinc-800/60">
               <p className="text-zinc-400">
                 Questions about this policy or your data? Ask in the{" "}
-                <a href="https://discord.gg/5UqVvZj" className="text-brand hover:underline">
+                <a href="https://discord.gg/5UqVvZj" className="text-brand underline hover:text-brand-light">
                   support server
                 </a>
                 .

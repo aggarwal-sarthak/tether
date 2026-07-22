@@ -6,6 +6,7 @@ import { INVITE_URL } from "../lib/api";
 const LINKS = [
   { key: "modules", href: "/#modules", label: "Modules" },
   { key: "commands", href: "/commands", label: "Commands" },
+  { key: "tools", href: "/tools", label: "Tools" },
   { key: "stats", href: "/#stats", label: "Stats" },
 ];
 

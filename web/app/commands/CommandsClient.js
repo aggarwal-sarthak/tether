@@ -171,15 +171,37 @@ export default function CommandsClient() {
                           ))}
                         </div>
                       )}
-                      {cmd.permissions?.length > 0 ? (
-                        <span className="mt-3 inline-block text-xs px-2 py-1 rounded text-amber-400 bg-amber-500/10 border border-amber-500/20">
-                          Requires: {cmd.permissions.join(", ")}
-                        </span>
-                      ) : (
-                        <span className="mt-3 inline-block text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-1 rounded">
-                          Public
-                        </span>
-                      )}
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        {cmd.permissions?.length > 0 ? (
+                          <span className="inline-block text-xs px-2 py-1 rounded text-amber-400 bg-amber-500/10 border border-amber-500/20">
+                            Requires: {cmd.permissions.join(", ")}
+                          </span>
+                        ) : (
+                          <span className="inline-block text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-1 rounded">
+                            Public
+                          </span>
+                        )}
+                        {cmd.name === "color" && (
+                          <a href="/color" className="text-xs text-brand hover:underline">
+                            Try it in-browser →
+                          </a>
+                        )}
+                        {cmd.name === "calc" && (
+                          <a href="/calc" className="text-xs text-brand hover:underline">
+                            Try it in-browser →
+                          </a>
+                        )}
+                        {cmd.name === "qr" && (
+                          <a href="/qr" className="text-xs text-brand hover:underline">
+                            Try it in-browser →
+                          </a>
+                        )}
+                        {cmd.name === "define" && (
+                          <a href="/define" className="text-xs text-brand hover:underline">
+                            Try it in-browser →
+                          </a>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>

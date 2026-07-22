@@ -263,7 +263,7 @@ async def commands_list(request: web.Request) -> web.Response:
 
         module = command.cog.__module__
         parts = module.split(".")
-        category = parts[2] if len(parts) >= 3 else "other"
+        category = parts[2].lower() if len(parts) >= 3 else "other"
 
         if category == "developer":
             continue
