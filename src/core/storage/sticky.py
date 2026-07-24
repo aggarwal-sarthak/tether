@@ -9,6 +9,9 @@ if TYPE_CHECKING:
     from src.core.bot import Tether
 
 
+MAX_STICKIES_PER_GUILD = 5
+
+
 def _col(bot: "Tether"):
     return bot.mongo.collection(GUILD_COLLECTION)
 

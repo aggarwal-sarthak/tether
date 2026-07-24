@@ -11,7 +11,7 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-# NOTE: docs show "api.cyrbalist" but likely typo — using "api.cybralist.com"
+# NOTE: docs show "api.cyrbalist" but likely typo - using "api.cybralist.com"
 _STATS_API = "https://api.cybralist.com/post/stats"
 
 
@@ -45,4 +45,6 @@ class CybralistListing(BotListing):
                         await resp.text(),
                     )
         except Exception:
-            log.exception("[%s]: cybralist.com stats request error", SYSTEM_EMOJIS.failed)
+            log.exception(
+                "[%s]: cybralist.com stats request error", SYSTEM_EMOJIS.failed
+            )

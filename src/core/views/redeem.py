@@ -43,7 +43,7 @@ class VariantSelect(discord.ui.Select):
         view.selected_item = self.item
 
         embed = base_embed(
-            title=f"Confirm — {self.item.name}",
+            title=f"Confirm - {self.item.name}",
             description=(
                 f"**Duration:** {variant.label}\n"
                 f"**Cost:** {variant.cost} vote{'s' if variant.cost != 1 else ''}\n"
@@ -185,13 +185,14 @@ class StoreView(TetherView):
         lines = []
         for item in self.store_items:
             variants_str = " · ".join(f"{v.label} ({v.cost}v)" for v in item.variants)
-            lines.append(f"{item.emoji} **{item.name}** — {variants_str}\n{item.description}")
+            lines.append(
+                f"{item.emoji} **{item.name}** - {variants_str}\n{item.description}"
+            )
 
         embed = base_embed(
             title="Redemption Store",
             description=(
-                f"Your balance: **{self.balance} votes**\n\n"
-                + "\n\n".join(lines)
+                f"Your balance: **{self.balance} votes**\n\n" + "\n\n".join(lines)
             ),
         )
         return embed

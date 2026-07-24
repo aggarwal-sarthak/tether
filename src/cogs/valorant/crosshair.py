@@ -71,7 +71,9 @@ def _hex_to_rgba(hex_color: str) -> tuple[int, int, int, int]:
     return 255, 255, 255, 255
 
 
-def _apply_opacity(base: tuple[int, int, int, int], opacity: float) -> tuple[int, int, int, int]:
+def _apply_opacity(
+    base: tuple[int, int, int, int], opacity: float
+) -> tuple[int, int, int, int]:
     r, g, b, a = base
     return r, g, b, max(0, min(255, int(a * opacity)))
 
@@ -201,7 +203,12 @@ def parse_crosshair_code(code: str) -> CrosshairSettings:
     s.inner_vertical_length = _int_or_none("0v")
     s.inner_offset = _int("0o", 3)
     s.inner_opacity = _float("0a", 1.0)
-    s.inner_show = bool(_INNER_DIM_KEYS & kv.keys()) and s.has_crosshair and s.inner_length > 0 and s.inner_thickness > 0
+    s.inner_show = (
+        bool(_INNER_DIM_KEYS & kv.keys())
+        and s.has_crosshair
+        and s.inner_length > 0
+        and s.inner_thickness > 0
+    )
     s.inner_firing_error = "0f" not in kv
     s.inner_firing_error_multiplier = _float("0e", 0.0)
     s.inner_movement_error = "0s" not in kv
@@ -212,7 +219,12 @@ def parse_crosshair_code(code: str) -> CrosshairSettings:
     s.outer_vertical_length = _int_or_none("1v")
     s.outer_offset = _int("1o", 10)
     s.outer_opacity = _float("1a", 1.0)
-    s.outer_show = bool(_OUTER_DIM_KEYS & kv.keys()) and s.has_crosshair and s.outer_length > 0 and s.outer_thickness > 0
+    s.outer_show = (
+        bool(_OUTER_DIM_KEYS & kv.keys())
+        and s.has_crosshair
+        and s.outer_length > 0
+        and s.outer_thickness > 0
+    )
     s.outer_firing_error = "1f" not in kv
     s.outer_firing_error_multiplier = _float("1e", 0.0)
     s.outer_movement_error = "1s" not in kv
@@ -267,7 +279,9 @@ def build_settings_fields(s: CrosshairSettings) -> list[tuple[str, str, bool]]:
             f"**Center Dot Opacity:** `{_fmt_opacity(s.center_dot_opacity)}`",
             f"**Center Dot Thickness:** `{s.center_dot_size}`",
         ]
-    general_lines.append(f"**Override Firing Error Offset With Crosshair Offset:** {status(s.override_firing_error)}")
+    general_lines.append(
+        f"**Override Firing Error Offset With Crosshair Offset:** {status(s.override_firing_error)}"
+    )
     fields.append(("General", "\n".join(general_lines), False))
 
     if s.inner_show:
@@ -350,9 +364,16 @@ def _draw_rects(draw: ImageDraw.ImageDraw, rects: list[_Rect]) -> None:
             draw.rectangle([x0, y0, x1, y1], fill=fill)
 
 
-def _draw_outlines(draw: ImageDraw.ImageDraw, rects: list[_Rect], border: int, outline_rgba: tuple[int, int, int, int]) -> None:
+def _draw_outlines(
+    draw: ImageDraw.ImageDraw,
+    rects: list[_Rect],
+    border: int,
+    outline_rgba: tuple[int, int, int, int],
+) -> None:
     for x0, y0, x1, y1, _ in rects:
-        draw.rectangle([x0 - border, y0 - border, x1 + border, y1 + border], fill=outline_rgba)
+        draw.rectangle(
+            [x0 - border, y0 - border, x1 + border, y1 + border], fill=outline_rgba
+        )
         draw.rectangle([x0, y0, x1, y1], fill=(0, 0, 0, 0))
 
 
@@ -412,12 +433,23 @@ def render_crosshair_on_image(bg_img: Image.Image, s: CrosshairSettings) -> Imag
     outline_dot_layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
 
     if s.outline:
-        _draw_outlines(ImageDraw.Draw(outline_inner_layer), inner_rects, border, outline_rgba)
-        _draw_outlines(ImageDraw.Draw(outline_outer_layer), outer_rects, border, outline_rgba)
-        _draw_outlines(ImageDraw.Draw(outline_dot_layer), dot_rects, border, outline_rgba)
+        _draw_outlines(
+            ImageDraw.Draw(outline_inner_layer), inner_rects, border, outline_rgba
+        )
+        _draw_outlines(
+            ImageDraw.Draw(outline_outer_layer), outer_rects, border, outline_rgba
+        )
+        _draw_outlines(
+            ImageDraw.Draw(outline_dot_layer), dot_rects, border, outline_rgba
+        )
 
     result = bg.copy()
-    for layer in (fill_layer, outline_inner_layer, outline_outer_layer, outline_dot_layer):
+    for layer in (
+        fill_layer,
+        outline_inner_layer,
+        outline_outer_layer,
+        outline_dot_layer,
+    ):
         layer = layer.resize((cell_w, cell_h), Image.LANCZOS)
         result.paste(layer, (0, 0), layer)
 
@@ -450,12 +482,18 @@ _bg_images_lock: asyncio.Lock | None = None
 
 async def _get_bg_images() -> list[Image.Image]:
     global _bg_images_cache
-    assert _bg_images_lock is not None, "_bg_images_lock not initialized — call from cog_load first"
+    assert (
+        _bg_images_lock is not None
+    ), "_bg_images_lock not initialized - call from cog_load first"
     async with _bg_images_lock:
         if _bg_images_cache is not None:
             return _bg_images_cache
         async with aiohttp.ClientSession() as session:
-            images = list(await asyncio.gather(*[_fetch_image(session, url) for _, url in BACKGROUNDS]))
+            images = list(
+                await asyncio.gather(
+                    *[_fetch_image(session, url) for _, url in BACKGROUNDS]
+                )
+            )
         _bg_images_cache = images
         return _bg_images_cache
 
@@ -465,7 +503,9 @@ async def build_crosshair_grid(code: str) -> tuple[io.BytesIO, CrosshairSettings
 
     bg_images = await _get_bg_images()
 
-    cells = await asyncio.get_running_loop().run_in_executor(None, lambda: [render_crosshair_on_image(bg, settings) for bg in bg_images])
+    cells = await asyncio.get_running_loop().run_in_executor(
+        None, lambda: [render_crosshair_on_image(bg, settings) for bg in bg_images]
+    )
 
     grid = build_grid(cells)
     buf = io.BytesIO()
@@ -502,7 +542,9 @@ class VCrosshair(commands.Cog):
             return
         except Exception:
             embed = request_embed(ctx=ctx, title="Error")
-            embed.description = "Failed to fetch backgrounds or render the crosshair. Try again later."
+            embed.description = (
+                "Failed to fetch backgrounds or render the crosshair. Try again later."
+            )
             await send_msg(ctx, embed=embed, ephemeral=ctx.interaction is not None)
             return
 

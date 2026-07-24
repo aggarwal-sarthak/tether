@@ -7,8 +7,10 @@ from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
+from src.core.storage.logs import CATEGORIES as _CATEGORIES
+from src.core.storage.logs import LOG_TYPES
+from src.core.storage.logs import TYPE_LABELS as _TYPE_LABELS
 from src.core.storage.logs import (
-    LOG_TYPES,
     clear_log_config,
     get_log_config,
     remove_log_channel,
@@ -16,44 +18,6 @@ from src.core.storage.logs import (
 )
 from src.core.utils.send import defer_interaction, send_msg
 from src.core.views.base import TetherView
-
-_TYPE_LABELS: dict[str, str] = {
-    "message_delete": "Message Delete",
-    "message_edit": "Message Edit",
-    "member_join": "Member Join",
-    "member_leave": "Member Leave",
-    "member_ban": "Member Ban",
-    "member_unban": "Member Unban",
-    "member_kick": "Member Kick",
-    "member_timeout": "Member Timeout",
-    "member_prune": "Member Prune",
-    "nickname_change": "Nickname Change",
-    "avatar_change": "Avatar Change",
-    "username_change": "Username Change",
-    "role_create": "Role Create",
-    "role_delete": "Role Delete",
-    "role_update": "Role Update",
-    "channel_create": "Channel Create",
-    "channel_delete": "Channel Delete",
-    "channel_update": "Channel Update",
-    "guild_update": "Server Update",
-    "emoji_update": "Emoji Update",
-    "voice_join": "Voice Join",
-    "voice_leave": "Voice Leave",
-    "voice_move": "Voice Move",
-    "voice_server_mute": "Voice Server Mute",
-    "voice_server_deafen": "Voice Server Deafen",
-}
-
-_CATEGORIES: dict[str, list[str]] = {
-    "Messages": ["message_delete", "message_edit"],
-    "Members": ["member_join", "member_leave", "member_ban", "member_unban", "member_kick", "member_timeout", "member_prune"],
-    "Profiles": ["nickname_change", "avatar_change", "username_change"],
-    "Roles": ["role_create", "role_delete", "role_update"],
-    "Channels": ["channel_create", "channel_delete", "channel_update"],
-    "Server": ["guild_update", "emoji_update"],
-    "Voice": ["voice_join", "voice_leave", "voice_move", "voice_server_mute", "voice_server_deafen"],
-}
 
 _CATEGORY_OPTIONS = [
     discord.SelectOption(label=name, value=name)

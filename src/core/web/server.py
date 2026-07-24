@@ -5,20 +5,45 @@ import hmac
 import json
 import logging
 import time
+from email.utils import format_datetime
 from typing import TYPE_CHECKING
+from xml.sax.saxutils import escape
 
 import aiohttp
 from aiohttp import web
 
 from src.config.env import VOTE_AUTH_HEADER, VOTE_AUTH_MODE, VOTE_TRACKER_SIGNATURE, WEB_PORT
 from src.constants.emojis import SYSTEM_EMOJIS
-from src.core.storage.updatelog import get_active_updatelog
+from src.core.storage.updatelog import get_active_updatelog, get_updatelog_history
 from src.core.storage.votes import apply_webhook_vote, mark_webhook_processed
+from src.core.web.catalog import build_command_catalog
+from src.core.web.dashboard import (
+    dashboard_alias_config,
+    dashboard_alias_config_update,
+    dashboard_autonick_config,
+    dashboard_autonick_config_update,
+    dashboard_guild_config,
+    dashboard_guild_config_update,
+    dashboard_guilds,
+    dashboard_log_config,
+    dashboard_log_config_update,
+    dashboard_prefix_config,
+    dashboard_prefix_config_update,
+    dashboard_slowmode_config,
+    dashboard_slowmode_config_update,
+    dashboard_statusrole_config,
+    dashboard_statusrole_config_update,
+    dashboard_sticky_config,
+    dashboard_sticky_config_update,
+    oauth_token,
+)
 
 if TYPE_CHECKING:
     from src.core.bot import Tether
 
 log = logging.getLogger(__name__)
+
+SITE_URL = "https://tetherbot.pages.dev"
 
 _favicon_cache: bytes | None = None
 _favicon_content_type: str = "image/png"
@@ -74,6 +99,57 @@ async def updatelog(request: web.Request) -> web.Response:
             "timestamp": embed_data.get("timestamp"),
         }
     )
+
+
+async def updatelog_history(request: web.Request) -> web.Response:
+    bot = request.app["bot"]
+
+    docs = await get_updatelog_history(bot)
+    return web.json_response(
+        [
+            {
+                "title": doc["embed_data"].get("title"),
+                "description": doc["embed_data"].get("description"),
+                "fields": doc["embed_data"].get("fields", []),
+                "color": doc["embed_data"].get("color"),
+                "timestamp": doc["posted_at"].isoformat(),
+            }
+            for doc in docs
+        ]
+    )
+
+
+async def updatelog_rss(request: web.Request) -> web.Response:
+    bot = request.app["bot"]
+
+    docs = await get_updatelog_history(bot)
+    items = []
+    for doc in docs:
+        embed_data = doc["embed_data"]
+        title = escape(embed_data.get("title") or "Update")
+        # ponytail: description is Discord markdown, not HTML; RSS readers get
+        # the raw markdown text rather than a rendered version. Good enough
+        # for a feed meant to notify, not to fully replace the changelog page.
+        description = escape(embed_data.get("description") or "")
+        pub_date = format_datetime(doc["posted_at"])
+        guid = escape(f"{SITE_URL}/changelog#{doc['posted_at'].isoformat()}")
+        items.append(
+            f"<item><title>{title}</title><description>{description}</description>"
+            f"<link>{SITE_URL}/changelog</link><guid isPermaLink=\"false\">{guid}</guid>"
+            f"<pubDate>{pub_date}</pubDate></item>"
+        )
+
+    body = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<rss version="2.0"><channel>'
+        "<title>Tether Changelog</title>"
+        f"<link>{SITE_URL}/changelog</link>"
+        "<description>Every update posted for Tether, in order.</description>"
+        "<language>en-us</language>"
+        f"{''.join(items)}"
+        "</channel></rss>"
+    )
+    return web.Response(text=body, content_type="application/rss+xml")
 
 
 async def stats(request: web.Request) -> web.Response:
@@ -213,70 +289,23 @@ async def cors_middleware(request: web.Request, handler) -> web.Response:
     if request.method == "OPTIONS":
         response = web.Response(status=200)
     else:
-        response = await handler(request)
+        try:
+            response = await handler(request)
+        except web.HTTPException as exc:
+            # ponytail: HTTPException raised inside a handler propagates as an
+            # exception, not a return value, so it must be caught here too or
+            # error responses (401/403/etc.) go out without CORS headers and
+            # the browser reports them as an opaque "Failed to fetch".
+            response = exc
     response.headers["Access-Control-Allow-Origin"] = "*"
     response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
     response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization, ngrok-skip-browser-warning"
     return response
 
 
-_DEFAULT_PERMS = {"send_messages", "view_channel", "embed_links"}
-
-
-def _get_command_permissions(command) -> list[str]:
-    perms = getattr(command.callback, "__tether_permissions__", None)
-    if not perms:
-        return []
-    return [
-        n.replace("_", " ").title()
-        for n, r in perms.get("author", {}).items()
-        if r and n not in _DEFAULT_PERMS
-    ]
-
-
-def _serialize_command(command, category: str) -> dict:
-    subs = []
-    if hasattr(command, "commands"):
-        subs = sorted(c.name for c in command.commands)
-
-    return {
-        "name": command.qualified_name,
-        "description": command.description or command.help or "",
-        "category": category,
-        "subcommands": subs,
-        "permissions": _get_command_permissions(command),
-    }
-
-
 async def commands_list(request: web.Request) -> web.Response:
     bot = request.app["bot"]
-    result: list[dict] = []
-    seen: set[str] = set()
-
-    for command in bot.walk_commands():
-        if command.hidden:
-            continue
-        if command.parent is not None:
-            continue
-        if command.cog is None:
-            continue
-
-        module = command.cog.__module__
-        parts = module.split(".")
-        category = parts[2].lower() if len(parts) >= 3 else "other"
-
-        if category == "developer":
-            continue
-
-        name = command.qualified_name
-        if name in seen:
-            continue
-        seen.add(name)
-
-        result.append(_serialize_command(command, category))
-
-    result.sort(key=lambda c: (c["category"], c["name"]))
-    return web.json_response(result)
+    return web.json_response(build_command_catalog(bot))
 
 
 async def start_web_server(bot) -> None:
@@ -286,9 +315,29 @@ async def start_web_server(bot) -> None:
     app.router.add_get("/", health)
     app.router.add_get("/stats", stats)
     app.router.add_get("/updatelog", updatelog)
+    app.router.add_get("/updatelog/history", updatelog_history)
+    app.router.add_get("/updatelog/rss.xml", updatelog_rss)
     app.router.add_get("/commands", commands_list)
     app.router.add_get("/favicon.ico", favicon)
     app.router.add_post("/vote", votetracker_webhook)
+    app.router.add_post("/oauth/token", oauth_token)
+    app.router.add_get("/dashboard/guilds", dashboard_guilds)
+    app.router.add_get("/dashboard/guilds/{guild_id}/config", dashboard_guild_config)
+    app.router.add_post("/dashboard/guilds/{guild_id}/config", dashboard_guild_config_update)
+    app.router.add_get("/dashboard/guilds/{guild_id}/log-config", dashboard_log_config)
+    app.router.add_post("/dashboard/guilds/{guild_id}/log-config", dashboard_log_config_update)
+    app.router.add_get("/dashboard/guilds/{guild_id}/alias-config", dashboard_alias_config)
+    app.router.add_post("/dashboard/guilds/{guild_id}/alias-config", dashboard_alias_config_update)
+    app.router.add_get("/dashboard/guilds/{guild_id}/prefix-config", dashboard_prefix_config)
+    app.router.add_post("/dashboard/guilds/{guild_id}/prefix-config", dashboard_prefix_config_update)
+    app.router.add_get("/dashboard/guilds/{guild_id}/sticky-config", dashboard_sticky_config)
+    app.router.add_post("/dashboard/guilds/{guild_id}/sticky-config", dashboard_sticky_config_update)
+    app.router.add_get("/dashboard/guilds/{guild_id}/autonick-config", dashboard_autonick_config)
+    app.router.add_post("/dashboard/guilds/{guild_id}/autonick-config", dashboard_autonick_config_update)
+    app.router.add_get("/dashboard/guilds/{guild_id}/statusrole-config", dashboard_statusrole_config)
+    app.router.add_post("/dashboard/guilds/{guild_id}/statusrole-config", dashboard_statusrole_config_update)
+    app.router.add_get("/dashboard/guilds/{guild_id}/slowmode-config", dashboard_slowmode_config)
+    app.router.add_post("/dashboard/guilds/{guild_id}/slowmode-config", dashboard_slowmode_config_update)
 
     runner = web.AppRunner(app)
     await runner.setup()

@@ -1,70 +1,4 @@
-function renderInline(text, keyPrefix) {
-  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
-  return parts.map((part, i) => {
-    const bold = part.match(/^\*\*([^*]+)\*\*$/);
-    if (bold) {
-      return (
-        <strong key={`${keyPrefix}-${i}`} className="text-white font-semibold">
-          {bold[1]}
-        </strong>
-      );
-    }
-    const code = part.match(/^`([^`]+)`$/);
-    if (code) {
-      return (
-        <code key={`${keyPrefix}-${i}`} className="text-xs bg-zinc-800 text-zinc-300 px-1 py-0.5 rounded">
-          {code[1]}
-        </code>
-      );
-    }
-    return <span key={`${keyPrefix}-${i}`}>{part}</span>;
-  });
-}
-
-function renderMarkdown(text) {
-  const blocks = [];
-  let listBuffer = [];
-
-  const flushList = () => {
-    if (listBuffer.length) {
-      blocks.push(
-        <ul key={`list-${blocks.length}`} className="list-disc list-inside space-y-0.5">
-          {listBuffer}
-        </ul>
-      );
-      listBuffer = [];
-    }
-  };
-
-  text.split("\n").forEach((line, i) => {
-    const heading = line.match(/^#{1,3}\s+(.*)/);
-    const bullet = line.match(/^[-*]\s+(.*)/);
-
-    if (heading) {
-      flushList();
-      blocks.push(
-        <p key={`h-${i}`} className="text-white font-semibold text-sm mt-3 first:mt-0 mb-1">
-          {renderInline(heading[1], `h-${i}`)}
-        </p>
-      );
-    } else if (bullet) {
-      listBuffer.push(
-        <li key={`li-${i}`} className="text-zinc-400">
-          {renderInline(bullet[1], `li-${i}`)}
-        </li>
-      );
-    } else if (line.trim()) {
-      flushList();
-      blocks.push(
-        <p key={`p-${i}`} className="text-zinc-400">
-          {renderInline(line, `p-${i}`)}
-        </p>
-      );
-    }
-  });
-  flushList();
-  return blocks;
-}
+import { renderMarkdown } from "../lib/markdown";
 
 export default function LatestUpdate({ update }) {
   if (!update || (!update.title && !update.description)) return null;
@@ -77,7 +11,12 @@ export default function LatestUpdate({ update }) {
   return (
     <section className="py-20 px-4 sm:px-6 lg:px-8 border-t border-zinc-800/60">
       <div className="max-w-2xl mx-auto">
-        <p className="eyebrow">Latest update</p>
+        <div className="flex items-center justify-between gap-4 mb-3">
+          <p className="eyebrow mb-0">Latest update</p>
+          <a href="/changelog" className="text-sm text-zinc-400 hover:text-white transition-colors">
+            Full changelog
+          </a>
+        </div>
         <div className="surface rounded-xl overflow-hidden flex">
           <div className="w-1 shrink-0" style={{ background: accent }} />
           <div className="flex-1 p-6">

@@ -78,7 +78,13 @@ def _build_commands(bot: Tether) -> dict[str, list]:
         seen.add(name)
 
         subs = sorted(c.name for c in cmd.commands) if hasattr(cmd, "commands") else []
-        by_cat[cat].append({"name": name, "description": cmd.description or cmd.help or "", "subs": subs})
+        by_cat[cat].append(
+            {
+                "name": name,
+                "description": cmd.description or cmd.help or "",
+                "subs": subs,
+            }
+        )
 
     for cat in by_cat:
         by_cat[cat].sort(key=lambda c: c["name"])
@@ -120,12 +126,17 @@ def _build_page_content(bot: Tether) -> str:
     guild_count = len(bot.guilds)
     member_count = sum(g.member_count or 0 for g in bot.guilds)
     by_cat = _build_commands(bot)
-    cmd_count = len({
-        c.qualified_name for c in bot.walk_commands()
-        if not c.hidden and (c.cog is None or "developer" not in c.cog.__module__)
-    })
+    cmd_count = len(
+        {
+            c.qualified_name
+            for c in bot.walk_commands()
+            if not c.hidden and (c.cog is None or "developer" not in c.cog.__module__)
+        }
+    )
 
-    member_display = f"{member_count / 1000:.1f}K" if member_count >= 1000 else str(member_count)
+    member_display = (
+        f"{member_count / 1000:.1f}K" if member_count >= 1000 else str(member_count)
+    )
 
     order = ["admin", "moderation", "utility", "valorant", "information"]
     cats = [*[c for c in order if c in by_cat], *[c for c in by_cat if c not in order]]
@@ -135,7 +146,7 @@ def _build_page_content(bot: Tether) -> str:
 <div class="t-hero">
   <div class="t-badge"><span class="t-dot"></span> Actively Maintained</div>
   <h1 class="t-title">Tether<span>.</span></h1>
-  <p class="t-sub">Server management, moderation, utility tools, and Valorant stats — all wired into one bot. Clean commands, reliable uptime, zero bloat.</p>
+  <p class="t-sub">Server management, moderation, utility tools, and Valorant stats - all wired into one bot. Clean commands, reliable uptime, zero bloat.</p>
   <div class="t-stats">
     <div class="t-stat"><div class="t-stat-num">{cmd_count}+</div><div class="t-stat-label">Commands</div></div>
     <div class="t-divider-v"></div>
@@ -171,7 +182,11 @@ class TopGGListing(BotListing):
         try:
             async with self.session.post(url, json=payload, headers=headers) as resp:
                 if resp.status != 200:
-                    log.error("[%s]: top.gg stats failed: %s", SYSTEM_EMOJIS.failed, await resp.text())
+                    log.error(
+                        "[%s]: top.gg stats failed: %s",
+                        SYSTEM_EMOJIS.failed,
+                        await resp.text(),
+                    )
                 else:
                     log.info("[%s]: top.gg stats posted", SYSTEM_EMOJIS.success)
         except Exception:
@@ -182,7 +197,10 @@ class TopGGListing(BotListing):
             return
 
         content = _build_page_content(bot)
-        headers = {"Authorization": f"Bearer {self._token}", "Content-Type": "application/json"}
+        headers = {
+            "Authorization": f"Bearer {self._token}",
+            "Content-Type": "application/json",
+        }
 
         try:
             async with self.session.patch(
@@ -193,6 +211,11 @@ class TopGGListing(BotListing):
                 if resp.status in (200, 204):
                     log.info("[%s]: top.gg page updated", SYSTEM_EMOJIS.success)
                 else:
-                    log.error("[%s]: top.gg page update failed %s: %s", SYSTEM_EMOJIS.failed, resp.status, await resp.text())
+                    log.error(
+                        "[%s]: top.gg page update failed %s: %s",
+                        SYSTEM_EMOJIS.failed,
+                        resp.status,
+                        await resp.text(),
+                    )
         except Exception:
             log.exception("[%s]: top.gg page request error", SYSTEM_EMOJIS.failed)

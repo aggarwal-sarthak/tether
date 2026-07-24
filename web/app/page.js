@@ -9,6 +9,7 @@ import StatCounter from "../components/StatCounter";
 import DiscordPreview from "../components/DiscordPreview";
 import CommandPalette from "../components/CommandPalette";
 import LatestUpdate from "../components/LatestUpdate";
+import SupportWidget from "../components/SupportWidget";
 import { API_BASE, API_FETCH_OPTIONS, INVITE_URL } from "../lib/api";
 
 const TOOLS = [
@@ -153,8 +154,8 @@ export default function Home() {
           <div className="text-center lg:text-left">
             <div className="inline-flex items-center gap-2 text-xs text-zinc-400 mb-6">
               <span className="relative flex h-1.5 w-1.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />
-                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand opacity-75" />
+                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-brand" />
               </span>
               Free · {stats?.guilds != null ? `${stats.guilds.toLocaleString()}+ servers` : "actively maintained"}
             </div>
@@ -229,7 +230,7 @@ export default function Home() {
 
       {/* Modules, alternating rows */}
       <section id="modules" className="py-24 px-4 sm:px-6 lg:px-8 border-t border-zinc-800/60">
-        <div className="max-w-6xl mx-auto">
+        <div className="max-w-7xl mx-auto">
           <Reveal className="max-w-lg mb-20">
             <p className="eyebrow">Modules</p>
             <h2 className="text-3xl md:text-4xl font-semibold text-white mb-3">Five modules. Independently toggleable.</h2>
@@ -359,6 +360,9 @@ export default function Home() {
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <a href={INVITE_URL} className="btn-primary px-6 py-3 rounded-md font-medium">Add to Discord</a>
             <a href="https://discord.gg/5UqVvZj" className="btn-secondary px-6 py-3 rounded-md font-medium">Support Server</a>
+          </div>
+          <div className="mt-10 flex justify-center">
+            <SupportWidget />
           </div>
         </Reveal>
       </section>

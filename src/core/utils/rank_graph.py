@@ -12,33 +12,33 @@ from matplotlib.offsetbox import AnnotationBbox, OffsetImage
 from PIL import Image
 
 BACKGROUND = "#0a0c10"
-SURFACE    = "#0f1318"
-ACCENT     = "#00d4ff"
+SURFACE = "#0f1318"
+ACCENT = "#00d4ff"
 GRID_COLOR = "#1a1f2e"
 TEXT_COLOR = "#f0f4ff"
-SUBTEXT    = "#5a6478"
-BORDER     = "#1e2433"
+SUBTEXT = "#5a6478"
+BORDER = "#1e2433"
 
 MAX_TIER_ID = 27
 
 TIER_COLORS: list[tuple[str, str]] = [
-    ("Unrated",   "#6b7280"),
-    ("Iron",      "#6b7a6b"),
-    ("Bronze",    "#cd9b6b"),
-    ("Silver",    "#c8d0d0"),
-    ("Gold",      "#f5d06a"),
-    ("Platinum",  "#6abfd4"),
-    ("Diamond",   "#c084e8"),
+    ("Unrated", "#6b7280"),
+    ("Iron", "#6b7a6b"),
+    ("Bronze", "#cd9b6b"),
+    ("Silver", "#c8d0d0"),
+    ("Gold", "#f5d06a"),
+    ("Platinum", "#6abfd4"),
+    ("Diamond", "#c084e8"),
     ("Ascendant", "#7af0b8"),
-    ("Immortal",  "#e8507a"),
-    ("Radiant",   "#fff5a0"),
+    ("Immortal", "#e8507a"),
+    ("Radiant", "#fff5a0"),
 ]
 
 _BAND_GROUPS: list[tuple[int, int, str]] = [
-    (0,  1,  "#6b7280"),
-    (1,  4,  "#6b7a6b"),
-    (4,  7,  "#cd9b6b"),
-    (7,  10, "#c8d0d0"),
+    (0, 1, "#6b7280"),
+    (1, 4, "#6b7a6b"),
+    (4, 7, "#cd9b6b"),
+    (7, 10, "#c8d0d0"),
     (10, 13, "#f5d06a"),
     (13, 16, "#6abfd4"),
     (16, 19, "#c084e8"),
@@ -49,14 +49,30 @@ _BAND_GROUPS: list[tuple[int, int, str]] = [
 
 _TIER_ID_NAMES = [
     "Unrated",
-    "Iron 1", "Iron 2", "Iron 3",
-    "Bronze 1", "Bronze 2", "Bronze 3",
-    "Silver 1", "Silver 2", "Silver 3",
-    "Gold 1", "Gold 2", "Gold 3",
-    "Platinum 1", "Platinum 2", "Platinum 3",
-    "Diamond 1", "Diamond 2", "Diamond 3",
-    "Ascendant 1", "Ascendant 2", "Ascendant 3",
-    "Immortal 1", "Immortal 2", "Immortal 3",
+    "Iron 1",
+    "Iron 2",
+    "Iron 3",
+    "Bronze 1",
+    "Bronze 2",
+    "Bronze 3",
+    "Silver 1",
+    "Silver 2",
+    "Silver 3",
+    "Gold 1",
+    "Gold 2",
+    "Gold 3",
+    "Platinum 1",
+    "Platinum 2",
+    "Platinum 3",
+    "Diamond 1",
+    "Diamond 2",
+    "Diamond 3",
+    "Ascendant 1",
+    "Ascendant 2",
+    "Ascendant 3",
+    "Immortal 1",
+    "Immortal 2",
+    "Immortal 3",
     "Radiant",
 ]
 
@@ -112,7 +128,9 @@ def _tier_color(tier_name: str) -> str:
     return "#888888"
 
 
-def _smooth(x: np.ndarray, y: np.ndarray, points: int = 500) -> tuple[np.ndarray, np.ndarray]:
+def _smooth(
+    x: np.ndarray, y: np.ndarray, points: int = 500
+) -> tuple[np.ndarray, np.ndarray]:
     if len(x) < 2:
         return x, y
     x_new = np.linspace(x[0], x[-1], points)
@@ -120,33 +138,84 @@ def _smooth(x: np.ndarray, y: np.ndarray, points: int = 500) -> tuple[np.ndarray
 
 
 def _draw_title(fig: plt.Figure, info: TitleInfo) -> None:
-    delta_str = (f"+{info.delta}" if info.delta > 0 else str(info.delta)) if info.delta != 0 else "—"
-    delta_color = "#3ddc84" if info.delta > 0 else ("#f85149" if info.delta < 0 else SUBTEXT)
+    delta_str = (
+        (f"+{info.delta}" if info.delta > 0 else str(info.delta))
+        if info.delta != 0
+        else "-"
+    )
+    delta_color = (
+        "#3ddc84" if info.delta > 0 else ("#f85149" if info.delta < 0 else SUBTEXT)
+    )
 
     tax = fig.add_axes([0, 0.88, 1, 0.12], facecolor=BACKGROUND)
     tax.set_axis_off()
     t = tax.transAxes
-    tax.text(0.03, 0.72, info.player_name, color=TEXT_COLOR, fontsize=18,
-             fontweight="bold", fontfamily="monospace", va="center", transform=t)
-    tax.text(0.03, 0.22, f"Competitive Rank History  ·  {info.act_count} acts",
-             color=SUBTEXT, fontsize=9, fontfamily="monospace", va="center", transform=t)
-    tax.text(0.97, 0.72, f"{info.current_tier}  ·  {info.current_rr} RR",
-             color=TEXT_COLOR, fontsize=13, fontweight="bold",
-             fontfamily="monospace", ha="right", va="center", transform=t)
-    tax.text(0.97, 0.22, f"{delta_str} tiers across career",
-             color=delta_color, fontsize=9, fontfamily="monospace",
-             ha="right", va="center", transform=t)
+    tax.text(
+        0.03,
+        0.72,
+        info.player_name,
+        color=TEXT_COLOR,
+        fontsize=18,
+        fontweight="bold",
+        fontfamily="monospace",
+        va="center",
+        transform=t,
+    )
+    tax.text(
+        0.03,
+        0.22,
+        f"Competitive Rank History  ·  {info.act_count} acts",
+        color=SUBTEXT,
+        fontsize=9,
+        fontfamily="monospace",
+        va="center",
+        transform=t,
+    )
+    tax.text(
+        0.97,
+        0.72,
+        f"{info.current_tier}  ·  {info.current_rr} RR",
+        color=TEXT_COLOR,
+        fontsize=13,
+        fontweight="bold",
+        fontfamily="monospace",
+        ha="right",
+        va="center",
+        transform=t,
+    )
+    tax.text(
+        0.97,
+        0.22,
+        f"{delta_str} tiers across career",
+        color=delta_color,
+        fontsize=9,
+        fontfamily="monospace",
+        ha="right",
+        va="center",
+        transform=t,
+    )
     tax.axhline(0.02, color=BORDER, linewidth=1, alpha=0.8)
 
 
 def _draw_points(ax: plt.Axes, data: PointData) -> None:
     y_min = ax.get_ylim()[0]
     for xi, yi, tname, tid in zip(
-        data.x_vals, data.y_vals, data.tier_names, data.tier_ids, strict=True,
+        data.x_vals,
+        data.y_vals,
+        data.tier_names,
+        data.tier_ids,
+        strict=True,
     ):
         col = _tier_color(tname)
-        ax.plot([xi, xi], [y_min, yi], color=col, linewidth=0.7,
-                linestyle=(0, (2, 4)), alpha=0.22, zorder=3)
+        ax.plot(
+            [xi, xi],
+            [y_min, yi],
+            color=col,
+            linewidth=0.7,
+            linestyle=(0, (2, 4)),
+            alpha=0.22,
+            zorder=3,
+        )
         ax.scatter(xi, yi, s=420, color=col, alpha=0.08, zorder=9, linewidths=0)
         ax.scatter(xi, yi, s=180, color=col, alpha=0.15, zorder=10, linewidths=0)
         icon = data.rank_icon_map.get(tid)
@@ -156,7 +225,9 @@ def _draw_points(ax: plt.Axes, data: PointData) -> None:
             oi.image.axes = ax
             ax.add_artist(AnnotationBbox(oi, (xi, yi), frameon=False, zorder=12, pad=0))
         else:
-            ax.scatter(xi, yi, color=col, s=60, zorder=12, edgecolors="white", linewidths=1.0)
+            ax.scatter(
+                xi, yi, color=col, s=60, zorder=12, edgecolors="white", linewidths=1.0
+            )
 
 
 def render_rank_graph(
@@ -176,7 +247,9 @@ def render_rank_graph(
     delta = int(y_vals[-1] - y_vals[0]) if len(y_vals) > 1 else 0
 
     fig = plt.figure(figsize=(16, 7), facecolor=BACKGROUND, dpi=150)
-    _draw_title(fig, TitleInfo(player_name, len(act_labels), current_tier, current_rr, delta))
+    _draw_title(
+        fig, TitleInfo(player_name, len(act_labels), current_tier, current_rr, delta)
+    )
 
     ax = fig.add_axes([0.07, 0.12, 0.91, 0.74], facecolor=SURFACE)
     for spine in ax.spines.values():
@@ -190,26 +263,59 @@ def render_rank_graph(
 
     for band_start, band_end, color in _BAND_GROUPS:
         if band_end >= y_min and band_start <= y_max:
-            ax.axhspan(max(band_start, y_min), min(band_end, y_max), alpha=0.055, color=color, zorder=0)
+            ax.axhspan(
+                max(band_start, y_min),
+                min(band_end, y_max),
+                alpha=0.055,
+                color=color,
+                zorder=0,
+            )
 
     for boundary in range(0, MAX_TIER_ID + 1, 3):
         if y_min <= boundary <= y_max:
-            ax.axhline(boundary, color=BORDER, linewidth=0.8, linestyle="--", alpha=0.5, zorder=1)
+            ax.axhline(
+                boundary,
+                color=BORDER,
+                linewidth=0.8,
+                linestyle="--",
+                alpha=0.5,
+                zorder=1,
+            )
 
     visible = [v for v in range(0, MAX_TIER_ID + 1, 3) if y_min <= v <= y_max]
     ax.set_yticks(visible)
-    ax.set_yticklabels([_tier_name_for_value(v) for v in visible], color=SUBTEXT, fontsize=7, fontfamily="monospace")
+    ax.set_yticklabels(
+        [_tier_name_for_value(v) for v in visible],
+        color=SUBTEXT,
+        fontsize=7,
+        fontfamily="monospace",
+    )
     ax.tick_params(axis="y", length=0, pad=6)
     ax.set_xticks(x_vals)
-    ax.set_xticklabels(act_labels, color=SUBTEXT, fontsize=8, fontfamily="monospace", rotation=40, ha="right")
+    ax.set_xticklabels(
+        act_labels,
+        color=SUBTEXT,
+        fontsize=8,
+        fontfamily="monospace",
+        rotation=40,
+        ha="right",
+    )
     ax.tick_params(axis="x", length=0, pad=4)
     ax.grid(axis="y", color=GRID_COLOR, linewidth=0.5, alpha=0.4, zorder=0)
 
     x_s, y_s = _smooth(x_vals, y_vals)
     ax.fill_between(x_s, y_min, y_s, alpha=0.12, color=ACCENT, zorder=2)
     for lw, alpha in [(12, 0.03), (7, 0.07), (3.5, 0.25), (1.8, 0.9)]:
-        ax.plot(x_s, y_s, color=ACCENT, linewidth=lw, alpha=alpha,
-                zorder=4 + lw, solid_capstyle="round", solid_joinstyle="round")
+        ax.plot(
+            x_s,
+            y_s,
+            color=ACCENT,
+            linewidth=lw,
+            alpha=alpha,
+            zorder=4 + lw,
+            solid_capstyle="round",
+            solid_joinstyle="round",
+        )
 
     _draw_points(ax, PointData(x_vals, y_vals, tier_names, tier_ids, rank_icon_map))
 

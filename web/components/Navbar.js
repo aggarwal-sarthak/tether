@@ -7,6 +7,7 @@ const LINKS = [
   { key: "modules", href: "/#modules", label: "Modules" },
   { key: "commands", href: "/commands", label: "Commands" },
   { key: "tools", href: "/tools", label: "Tools" },
+  { key: "dashboard", href: "/dashboard", label: "Dashboard" },
   { key: "stats", href: "/#stats", label: "Stats" },
 ];
 

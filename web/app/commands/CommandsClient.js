@@ -1,25 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Settings, Shield, Wrench, Gamepad2, Info, Package } from "lucide-react";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
 import Reveal from "../../components/Reveal";
 import { API_BASE, API_FETCH_OPTIONS, INVITE_URL } from "../../lib/api";
-
-const CATEGORY_META = {
-  admin: { icon: Settings, label: "Admin" },
-  moderation: { icon: Shield, label: "Moderation" },
-  utility: { icon: Wrench, label: "Utility" },
-  valorant: { icon: Gamepad2, label: "Valorant" },
-  information: { icon: Info, label: "Information" },
-  system: { icon: Settings, label: "System" },
-};
-const CATEGORY_ORDER = ["admin", "moderation", "utility", "valorant", "information"];
-
-function categoryMeta(cat) {
-  return CATEGORY_META[cat] || { icon: Package, label: cat.charAt(0).toUpperCase() + cat.slice(1) };
-}
+import { CATEGORY_ORDER, categoryMeta } from "../../lib/categories";
 
 export default function CommandsClient() {
   const [stats, setStats] = useState(null);

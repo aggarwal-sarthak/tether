@@ -15,6 +15,7 @@ export default function Footer({ avatarUrl }) {
         <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-zinc-400">
           <a href="/commands" className="hover:text-white transition-colors">Commands</a>
           <a href="/tools" className="hover:text-white transition-colors">Tools</a>
+          <a href="/changelog" className="hover:text-white transition-colors">Changelog</a>
           <a href="https://top.gg/bot/756052319417925633/vote" className="hover:text-white transition-colors">Vote on Top.gg</a>
           <a href="https://discord.gg/5UqVvZj" className="hover:text-white transition-colors">Support</a>
           <a href="/privacy" className="hover:text-white transition-colors">Privacy</a>

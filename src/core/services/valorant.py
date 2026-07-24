@@ -101,7 +101,11 @@ class ValorantAPIClient:
             log.warning("valorant-api.com %s: missing 'data' key", endpoint)
             return []
         if not isinstance(data, list):
-            log.warning("valorant-api.com %s: 'data' is %s, expected list", endpoint, type(data).__name__)
+            log.warning(
+                "valorant-api.com %s: 'data' is %s, expected list",
+                endpoint,
+                type(data).__name__,
+            )
             return []
         return data
 
@@ -156,7 +160,10 @@ class ValorantAPIClient:
         if self._rank_map is not None:
             return self._rank_map
 
-        if self._rank_map_failed_at and time.monotonic() - self._rank_map_failed_at < _RANK_MAP_RETRY_AFTER:
+        if (
+            self._rank_map_failed_at
+            and time.monotonic() - self._rank_map_failed_at < _RANK_MAP_RETRY_AFTER
+        ):
             return {}
 
         async with self._rank_map_lock:
@@ -179,7 +186,7 @@ class ValorantAPIClient:
 
             if not rank_map:
                 log.warning(
-                    "Built empty rank map from %d tiers — API schema may have changed",
+                    "Built empty rank map from %d tiers - API schema may have changed",
                     len(tiers),
                 )
                 self._rank_map_failed_at = time.monotonic()
@@ -224,7 +231,10 @@ class ValorantAPIClient:
         )
 
     async def get_agents(self) -> list[dict[str, Any]]:
-        if self._agents_cache is not None and time.monotonic() - self._agents_fetched_at < _CACHE_TTL:
+        if (
+            self._agents_cache is not None
+            and time.monotonic() - self._agents_fetched_at < _CACHE_TTL
+        ):
             return self._agents_cache
         data = await self._get_list("/v1/agents")
         if data:
@@ -233,7 +243,10 @@ class ValorantAPIClient:
         return data
 
     async def get_maps(self) -> list[dict[str, Any]]:
-        if self._maps_cache is not None and time.monotonic() - self._maps_fetched_at < _CACHE_TTL:
+        if (
+            self._maps_cache is not None
+            and time.monotonic() - self._maps_fetched_at < _CACHE_TTL
+        ):
             return self._maps_cache
         data = await self._get_list("/v1/maps")
         if data:

@@ -1,9 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Navbar from "./Navbar";
-import Footer from "./Footer";
-import { INVITE_URL } from "../lib/api";
+import ToolPage from "./ToolPage";
 
 function parseColor(input) {
   const s = input.trim();
@@ -59,63 +57,47 @@ export default function ColorTool() {
   const hsl = color ? rgbToHsl(color) : null;
 
   return (
-    <>
-      <Navbar />
-      <main>
-        <section className="pt-32 pb-24 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-lg mx-auto">
-            <p className="eyebrow">Free tool</p>
-            <h1 className="text-4xl md:text-5xl font-semibold text-white mb-4">Color Preview</h1>
-            <p className="text-zinc-400 mb-10">
-              Paste a hex or rgb() value to preview it. The same tool runs as{" "}
-              <code className="text-brand">/color</code> in Discord.
-            </p>
+    <ToolPage
+      title="Color Preview"
+      description={
+        <>Paste a hex or rgb() value to preview it. The same tool runs as{" "}
+          <code className="text-brand">/color</code> in Discord.</>
+      }
+    >
+      <label htmlFor="color-input" className="sr-only">Color value</label>
+      <input
+        id="color-input"
+        type="text"
+        value={input}
+        onChange={(e) => setInput(e.target.value)}
+        placeholder="#FB7C04 or rgb(251, 124, 4)"
+        spellCheck={false}
+        className="w-full bg-zinc-950 border border-zinc-800 text-white rounded-md px-4 py-3 text-sm font-mono focus:outline-none focus:border-zinc-600 transition-colors"
+      />
 
-            <label htmlFor="color-input" className="sr-only">Color value</label>
-            <input
-              id="color-input"
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="#FB7C04 or rgb(251, 124, 4)"
-              spellCheck={false}
-              className="w-full bg-zinc-950 border border-zinc-800 text-white rounded-md px-4 py-3 text-sm font-mono focus:outline-none focus:border-zinc-600 transition-colors"
-            />
-
-            {color ? (
-              <div className="surface rounded-xl mt-6 overflow-hidden">
-                <div className="h-32" style={{ backgroundColor: hex }} />
-                <div className="grid grid-cols-3 divide-x divide-zinc-800 text-center">
-                  <div className="p-4">
-                    <p className="text-xs text-zinc-400 uppercase tracking-wide mb-1">Hex</p>
-                    <p className="text-sm font-mono text-white">{hex}</p>
-                  </div>
-                  <div className="p-4">
-                    <p className="text-xs text-zinc-400 uppercase tracking-wide mb-1">RGB</p>
-                    <p className="text-sm font-mono text-white">{color.r}, {color.g}, {color.b}</p>
-                  </div>
-                  <div className="p-4">
-                    <p className="text-xs text-zinc-400 uppercase tracking-wide mb-1">HSL</p>
-                    <p className="text-sm font-mono text-white">{hsl.h}, {hsl.s}%, {hsl.l}%</p>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <p className="mt-6 text-sm text-red-400">
-                Couldn't read that as a color. Try a hex code like #FB7C04 or rgb(251, 124, 4).
-              </p>
-            )}
-
-            <div className="mt-16 pt-8 border-t border-zinc-800/60 text-center">
-              <p className="text-zinc-400 mb-5">Want this without leaving Discord?</p>
-              <a href={INVITE_URL} className="btn-primary px-6 py-3 rounded-md font-medium inline-block">
-                Add to Discord
-              </a>
+      {color ? (
+        <div className="surface rounded-xl mt-6 overflow-hidden">
+          <div className="h-32" style={{ backgroundColor: hex }} />
+          <div className="grid grid-cols-3 divide-x divide-zinc-800 text-center">
+            <div className="p-4">
+              <p className="text-xs text-zinc-400 uppercase tracking-wide mb-1">Hex</p>
+              <p className="text-sm font-mono text-white">{hex}</p>
+            </div>
+            <div className="p-4">
+              <p className="text-xs text-zinc-400 uppercase tracking-wide mb-1">RGB</p>
+              <p className="text-sm font-mono text-white">{color.r}, {color.g}, {color.b}</p>
+            </div>
+            <div className="p-4">
+              <p className="text-xs text-zinc-400 uppercase tracking-wide mb-1">HSL</p>
+              <p className="text-sm font-mono text-white">{hsl.h}, {hsl.s}%, {hsl.l}%</p>
             </div>
           </div>
-        </section>
-      </main>
-      <Footer />
-    </>
+        </div>
+      ) : (
+        <p className="mt-6 text-sm text-red-400">
+          Couldn't read that as a color. Try a hex code like #FB7C04 or rgb(251, 124, 4).
+        </p>
+      )}
+    </ToolPage>
   );
 }

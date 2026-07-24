@@ -11,11 +11,15 @@ from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
-from src.core.storage.sticky import iter_sticky_documents, remove_sticky, save_sticky, set_sticky_active
+from src.core.storage.sticky import (
+    MAX_STICKIES_PER_GUILD,
+    iter_sticky_documents,
+    remove_sticky,
+    save_sticky,
+    set_sticky_active,
+)
 from src.core.utils.send import defer_interaction, send_msg
 from src.core.views.sticky import StickyCreateModal
-
-MAX_STICKIES_PER_GUILD = 5
 
 
 class Sticky(commands.Cog):
