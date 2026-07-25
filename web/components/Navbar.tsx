@@ -1,0 +1,110 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { INVITE_URL, SUPPORT_INVITE_URL } from "../lib/api";
+
+interface NavbarProps {
+  active?: string;
+  avatarUrl?: string | null;
+}
+
+const LINKS = [
+  { key: "modules", href: "/#modules", label: "Modules" },
+  { key: "commands", href: "/commands", label: "Commands" },
+  { key: "tools", href: "/tools", label: "Tools" },
+  { key: "dashboard", href: "/dashboard", label: "Dashboard" },
+  { key: "stats", href: "/#stats", label: "Stats" },
+];
+
+export default function Navbar({ active, avatarUrl }: NavbarProps) {
+  const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const isHome = active === "home";
+  const close = () => setOpen(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const linkClass = (key: string) =>
+    active === key ? "text-white" : "text-zinc-400 hover:text-white transition-colors";
+
+  return (
+    <nav
+      className={`fixed w-full top-0 z-50 backdrop-blur-md border-b transition-colors duration-300 ${
+        scrolled ? "bg-black/80 border-zinc-800" : "bg-black/20 border-transparent"
+      }`}
+    >
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex justify-between items-center h-14">
+          <a href="/" className="flex items-center gap-2">
+            {avatarUrl ? (
+              <img src={avatarUrl} alt="Tether" className="w-6 h-6 rounded object-cover" />
+            ) : (
+              <img src="/typhonbot.png" alt="Tether" className="w-6 h-6 object-contain" />
+            )}
+            <span className="text-[15px] font-semibold text-white">Tether</span>
+          </a>
+
+          <div className="hidden md:flex items-center gap-7 text-sm">
+            {!isHome && (
+              <a href="/" className={linkClass("home")}>Home</a>
+            )}
+            {LINKS.map((link) => (
+              <a key={link.key} href={link.href} className={linkClass(link.key)}>
+                {link.label}
+              </a>
+            ))}
+          </div>
+
+          <div className="hidden md:flex items-center gap-3">
+            <a href={SUPPORT_INVITE_URL} className="text-sm text-zinc-400 hover:text-white transition-colors">
+              Support
+            </a>
+            <a href={INVITE_URL} className="btn-primary px-4 py-1.5 rounded-md text-sm">
+              Add to Discord
+            </a>
+          </div>
+
+          <button
+            className="md:hidden text-zinc-400 hover:text-white"
+            onClick={() => setOpen(!open)}
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-expanded={open}
+            aria-controls="mobile-menu"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+        </div>
+
+        {open && (
+          <div className="md:hidden border-t border-zinc-800" id="mobile-menu">
+            <div className="px-1 pt-3 pb-4 space-y-1">
+              {!isHome && (
+                <a href="/" className="block px-2 py-2 text-sm text-zinc-400 hover:text-white" onClick={close}>Home</a>
+              )}
+              {LINKS.map((link) => (
+                <a
+                  key={link.key}
+                  href={link.href}
+                  className={`block px-2 py-2 text-sm ${active === link.key ? "text-white" : "text-zinc-400 hover:text-white"}`}
+                  onClick={close}
+                >
+                  {link.label}
+                </a>
+              ))}
+              <a href={INVITE_URL} className="btn-primary block mt-2 px-4 py-2 rounded-md text-sm text-center" onClick={close}>
+                Add to Discord
+              </a>
+            </div>
+          </div>
+        )}
+      </div>
+    </nav>
+  );
+}

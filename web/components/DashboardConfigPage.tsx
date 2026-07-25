@@ -1,0 +1,58 @@
+import type { ReactNode } from "react";
+import Navbar from "./Navbar";
+import Footer from "./Footer";
+import type { Session } from "../lib/types";
+
+interface DashboardConfigPageProps {
+  title: string;
+  description: ReactNode;
+  guildId: string | null;
+  session: Session | null | undefined;
+  error: string | null;
+  loading: boolean;
+  maxWidth?: string;
+  children: ReactNode;
+}
+
+export default function DashboardConfigPage({
+  title,
+  description,
+  guildId,
+  session,
+  error,
+  loading,
+  maxWidth = "max-w-2xl",
+  children,
+}: DashboardConfigPageProps) {
+  return (
+    <>
+      <Navbar />
+      <main>
+        <section className="pt-32 pb-24 px-4 sm:px-6 lg:px-8">
+          <div className={`${maxWidth} mx-auto`}>
+            <a
+              href={`/dashboard/guild?id=${guildId}`}
+              className="text-sm text-zinc-400 hover:text-white transition-colors inline-flex items-center gap-1.5 mb-6"
+            >
+              &larr; Back to server config
+            </a>
+            <p className="eyebrow">Dashboard</p>
+            <h1 className="text-4xl md:text-5xl font-semibold text-white mb-4">{title}</h1>
+            <p className="text-zinc-400 mb-10">{description}</p>
+
+            {session === null && (
+              <p className="text-sm text-zinc-400">
+                <a href="/dashboard" className="text-brand hover:underline">Sign in</a> to manage this server.
+              </p>
+            )}
+            {error && <p className="text-sm text-red-400 mb-6">{error}</p>}
+            {session?.token && loading && !error && <p className="text-sm text-zinc-400">Loading...</p>}
+
+            {children}
+          </div>
+        </section>
+      </main>
+      <Footer />
+    </>
+  );
+}

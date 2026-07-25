@@ -37,7 +37,7 @@ body {
 }
 
 ::selection {
-  background: rgba(251, 124, 4, 0.3);
+  background: theme("colors.brand.DEFAULT / 30%");
   color: #fff;
 }
 
