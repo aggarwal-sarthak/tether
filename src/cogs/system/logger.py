@@ -209,7 +209,7 @@ class ServerLogger(commands.Cog):
         action: discord.AuditLogAction,
         target_id: int,
     ) -> discord.User | discord.Member | None:
-        if not guild.me.guild_permissions.view_audit_log:
+        if guild.me is None or not guild.me.guild_permissions.view_audit_log:
             return None
         now = discord.utils.utcnow()
         with contextlib.suppress(discord.HTTPException, discord.Forbidden):
