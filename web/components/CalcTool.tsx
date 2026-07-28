@@ -32,7 +32,7 @@ export default function CalcTool() {
         onChange={(e) => setInput(e.target.value)}
         placeholder="sin(pi / 2) * 10"
         spellCheck={false}
-        className="w-full bg-zinc-950 border border-zinc-800 text-white rounded-md px-4 py-3 text-sm font-mono focus:outline-none focus:border-zinc-600 transition-colors"
+        className="w-full bg-zinc-950 border border-zinc-800 text-white rounded-md px-4 py-3 text-sm font-mono focus:outline-none focus:border-zinc-700 transition-colors"
       />
 
       {error ? (
@@ -47,11 +47,11 @@ export default function CalcTool() {
       <div className="mt-8 pt-6 border-t border-zinc-800/60">
         <p className="text-xs text-zinc-400 uppercase tracking-wide mb-2">Supported</p>
         <p className="text-sm text-zinc-400">
-          <code className="text-zinc-300">+ - * / // % **</code> and{" "}
-          <code className="text-zinc-300">
+          <code className="text-zinc-400">+ - * / // % **</code> and{" "}
+          <code className="text-zinc-400">
             sin cos tan sqrt log abs round floor ceil factorial gcd lcm min max sum
           </code>
-          . Constants: <code className="text-zinc-300">pi e tau inf</code>.
+          . Constants: <code className="text-zinc-400">pi e tau inf</code>.
         </p>
       </div>
     </ToolPage>

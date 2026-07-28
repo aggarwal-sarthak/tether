@@ -73,9 +73,9 @@ export default function DefineTool() {
           onChange={(e) => setWord(e.target.value)}
           placeholder="serendipity"
           spellCheck={false}
-          className="flex-1 bg-zinc-950 border border-zinc-800 text-white rounded-md px-4 py-3 text-sm focus:outline-none focus:border-zinc-600 transition-colors"
+          className="flex-1 bg-zinc-950 border border-zinc-800 text-white rounded-md px-4 py-3 text-sm focus:outline-none focus:border-zinc-700 transition-colors"
         />
-        <button type="submit" className="btn-primary px-5 rounded-md font-medium text-sm shrink-0">
+        <button type="submit" className="btn-primary px-5 font-medium text-sm shrink-0">
           Look up
         </button>
       </form>
@@ -104,7 +104,7 @@ export default function DefineTool() {
                     <p className="text-xs text-brand uppercase tracking-wide mb-2">{meaning.partOfSpeech}</p>
                     <ol className="space-y-1.5 list-decimal list-inside">
                       {meaning.definitions?.slice(0, 4).map((def, di) => (
-                        <li key={di} className="text-sm text-zinc-300">
+                        <li key={di} className="text-sm text-zinc-400">
                           {def.definition}
                           {def.example && (
                             <span className="block text-zinc-500 italic mt-0.5 ml-5">&ldquo;{def.example}&rdquo;</span>
@@ -114,13 +114,13 @@ export default function DefineTool() {
                     </ol>
                     {meaning.synonyms && meaning.synonyms.length > 0 && (
                       <p className="text-xs text-zinc-400 mt-3">
-                        <span className="text-zinc-300">Synonyms:</span>{" "}
+                        <span className="text-zinc-400">Synonyms:</span>{" "}
                         {meaning.synonyms.slice(0, 8).join(", ")}
                       </p>
                     )}
                     {meaning.antonyms && meaning.antonyms.length > 0 && (
                       <p className="text-xs text-zinc-400 mt-1">
-                        <span className="text-zinc-300">Antonyms:</span>{" "}
+                        <span className="text-zinc-400">Antonyms:</span>{" "}
                         {meaning.antonyms.slice(0, 8).join(", ")}
                       </p>
                     )}

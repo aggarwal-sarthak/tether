@@ -68,12 +68,12 @@ export default function DashboardPrefixClient() {
               placeholder={data.default_prefix}
               maxLength={10}
               spellCheck={false}
-              className="flex-1 min-w-0 bg-zinc-950 border border-zinc-800 text-white rounded-md px-4 py-3 text-sm font-mono focus:outline-none focus:border-zinc-600 transition-colors"
+              className="flex-1 min-w-0 bg-zinc-950 border border-zinc-800 text-white rounded-md px-4 py-3 text-sm font-mono focus:outline-none focus:border-zinc-700 transition-colors"
             />
             <button
               onClick={() => save(input)}
               disabled={saving || !input.trim()}
-              className="btn-primary px-5 rounded-md font-medium text-sm shrink-0 disabled:opacity-50"
+              className="btn-primary px-5 font-medium text-sm shrink-0 disabled:opacity-50"
             >
               Save
             </button>

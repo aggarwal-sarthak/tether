@@ -58,21 +58,21 @@ export default function DashboardLogClient() {
           {data.categories.map((cat) => (
             <div key={cat.name}>
               <div className="flex items-center gap-2 mb-3">
-                <span className="text-sm font-medium text-zinc-300">{cat.name}</span>
+                <span className="text-sm font-medium text-zinc-400">{cat.name}</span>
                 <div className="h-px flex-1 bg-zinc-900 ml-2" />
               </div>
               <div className="space-y-2">
                 {cat.types.map((t) => (
                   <div
                     key={t.type}
-                    className="surface rounded-lg px-4 py-3 flex items-center justify-between gap-4"
+                    className="list-row"
                   >
                     <span className="text-sm text-white truncate min-w-0 flex-1">{t.label}</span>
                     <select
                       value={t.channel_id ?? ""}
                       disabled={pending === t.type}
                       onChange={(e) => setChannel(t.type, e.target.value)}
-                      className="bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-1.5 text-sm focus:outline-none focus:border-zinc-600 disabled:opacity-50 shrink-0 max-w-[180px]"
+                      className="bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-1.5 text-sm focus:outline-none focus:border-zinc-700 disabled:opacity-50 shrink-0 max-w-[180px]"
                     >
                       <option value="">Not set</option>
                       {data.channels.map((c) => (

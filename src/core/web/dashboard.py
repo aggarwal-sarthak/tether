@@ -446,7 +446,7 @@ async def dashboard_sticky_config(request: web.Request) -> web.Response:
 
     stickies = []
     for channel_id, data in cog.cache.get(guild.id, {}).items():
-        channel = guild.get_channel(channel_id)
+        channel = guild.get_channel_or_thread(channel_id)
         stickies.append(
             {
                 "channel_id": str(channel_id),
@@ -489,12 +489,34 @@ async def dashboard_sticky_config_update(request: web.Request) -> web.Response:
 
     if action == "remove":
         data = cog.cache.get(guild.id, {}).get(channel_id)
-        channel = guild.get_channel(channel_id)
+        channel = guild.get_channel_or_thread(channel_id)
         if data and data.get("last_message_id") and channel:
             with contextlib.suppress(discord.HTTPException):
                 msg = await channel.fetch_message(data["last_message_id"])
                 await msg.delete()
         await cog._remove_sticky(guild.id, channel_id)
+        return web.json_response({"ok": True})
+
+    if action == "move":
+        try:
+            new_channel_id = int(body.get("new_channel_id"))
+        except (TypeError, ValueError):
+            raise web.HTTPBadRequest(text="new_channel_id is required") from None
+
+        new_channel = guild.get_channel(new_channel_id)
+        if not isinstance(new_channel, discord.TextChannel) or not new_channel.permissions_for(guild.me).send_messages:
+            raise web.HTTPBadRequest(text="Cannot send messages in that channel")
+
+        old_data = cog.cache.get(guild.id, {}).get(channel_id)
+        old_channel = guild.get_channel_or_thread(channel_id)
+        if old_data and old_data.get("last_message_id") and old_channel:
+            with contextlib.suppress(discord.HTTPException):
+                msg = await old_channel.fetch_message(old_data["last_message_id"])
+                await msg.delete()
+
+        success = await cog._move_sticky(guild.id, channel_id, new_channel_id)
+        if not success:
+            raise web.HTTPBadRequest(text="That channel already has a sticky message, or the sticky no longer exists")
         return web.json_response({"ok": True})
 
     if action == "toggle":

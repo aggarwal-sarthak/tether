@@ -122,7 +122,7 @@ export default function DashboardStatusroleClient() {
               <select
                 value={roleId}
                 onChange={(e) => setRoleId(e.target.value)}
-                className="w-full bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-zinc-600"
+                className="w-full bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-zinc-700"
               >
                 <option value="">Select a role...</option>
                 {data.roles.map((r) => (
@@ -162,7 +162,7 @@ export default function DashboardStatusroleClient() {
                   onChange={(e) => setConditionValue(e.target.value)}
                   placeholder="Text to match, e.g. discord.gg/myguild"
                   maxLength={200}
-                  className="w-full bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-zinc-600"
+                  className="w-full bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-zinc-700"
                 />
               )}
             </div>
@@ -172,7 +172,7 @@ export default function DashboardStatusroleClient() {
               <select
                 value={logChannelId}
                 onChange={(e) => setLogChannelId(e.target.value)}
-                className="w-full bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-zinc-600"
+                className="w-full bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-zinc-700"
               >
                 <option value="">None</option>
                 {data.channels.map((c) => (
@@ -184,7 +184,7 @@ export default function DashboardStatusroleClient() {
             </div>
 
             <div className="flex flex-wrap gap-3">
-              <button type="submit" disabled={saving} className="btn-primary px-5 py-2 rounded-md font-medium text-sm disabled:opacity-50">
+              <button type="submit" disabled={saving} className="btn-primary px-5 py-2 font-medium text-sm disabled:opacity-50">
                 Save
               </button>
               {data.config && (
@@ -193,7 +193,7 @@ export default function DashboardStatusroleClient() {
                     type="button"
                     onClick={disableRole}
                     disabled={saving || !data.config.enabled}
-                    className="btn-secondary px-5 py-2 rounded-md font-medium text-sm disabled:opacity-50"
+                    className="btn-secondary px-5 py-2 font-medium text-sm disabled:opacity-50"
                   >
                     Disable
                   </button>

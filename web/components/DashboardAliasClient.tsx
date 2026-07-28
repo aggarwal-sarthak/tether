@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import DashboardConfigPage from "./DashboardConfigPage";
 import { useGuildConfig } from "../lib/useGuildConfig";
-import type { AliasConfigResponse } from "../lib/types";
+import { API_BASE, API_FETCH_OPTIONS } from "../lib/api";
+import type { AliasConfigResponse, CatalogCommand } from "../lib/types";
 
 export default function DashboardAliasClient() {
   const params = useSearchParams();
@@ -15,14 +16,27 @@ export default function DashboardAliasClient() {
     "Failed to load aliases."
   );
   const aliases = data?.aliases ?? null;
+  const [commands, setCommands] = useState<CatalogCommand[] | null>(null);
   const [name, setName] = useState("");
-  const [target, setTarget] = useState("");
+  const [command, setCommand] = useState("");
+  const [subcommand, setSubcommand] = useState("");
+  const [extra, setExtra] = useState("");
   const [pending, setPending] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch(`${API_BASE}/commands`, API_FETCH_OPTIONS)
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then(setCommands)
+      .catch(() => {});
+  }, []);
+
+  const subcommands = commands?.find((c) => c.name === command)?.subcommands ?? [];
 
   async function addAlias(e: FormEvent) {
     e.preventDefault();
     const trimmedName = name.trim().toLowerCase();
-    if (!trimmedName || !target.trim()) return;
+    const target = [command, subcommand, extra.trim()].filter(Boolean).join(" ");
+    if (!trimmedName || !command) return;
     setPending("add");
     setError(null);
     try {
@@ -35,11 +49,13 @@ export default function DashboardAliasClient() {
       setData((prev) => ({
         aliases: [
           ...(prev?.aliases ?? []).filter((a) => a.name !== trimmedName),
-          { name: trimmedName, target: target.trim() },
+          { name: trimmedName, target },
         ].sort((a, b) => a.name.localeCompare(b.name)),
       }));
       setName("");
-      setTarget("");
+      setCommand("");
+      setSubcommand("");
+      setExtra("");
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -89,21 +105,50 @@ export default function DashboardAliasClient() {
               placeholder="alias name"
               maxLength={32}
               spellCheck={false}
-              className="sm:w-40 bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-zinc-600 transition-colors"
+              className="sm:w-40 bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-zinc-700 transition-colors"
             />
+            <select
+              value={command}
+              onChange={(e) => {
+                setCommand(e.target.value);
+                setSubcommand("");
+              }}
+              className="bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2.5 text-sm focus:outline-none focus:border-zinc-700"
+            >
+              <option value="">Select a command...</option>
+              {commands?.map((c) => (
+                <option key={c.name} value={c.name}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            {subcommands.length > 0 && (
+              <select
+                value={subcommand}
+                onChange={(e) => setSubcommand(e.target.value)}
+                className="bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2.5 text-sm focus:outline-none focus:border-zinc-700"
+              >
+                <option value="">(none)</option>
+                {subcommands.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            )}
             <input
               type="text"
-              value={target}
-              onChange={(e) => setTarget(e.target.value)}
-              placeholder="target command, e.g. ban --silent"
+              value={extra}
+              onChange={(e) => setExtra(e.target.value)}
+              placeholder="extra args, e.g. --silent"
               maxLength={200}
               spellCheck={false}
-              className="flex-1 min-w-0 bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-zinc-600 transition-colors"
+              className="flex-1 min-w-0 bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-zinc-700 transition-colors"
             />
             <button
               type="submit"
-              disabled={pending === "add" || !name.trim() || !target.trim()}
-              className="btn-primary px-5 rounded-md font-medium text-sm shrink-0 disabled:opacity-50"
+              disabled={pending === "add" || !name.trim() || !command}
+              className="btn-primary px-5 font-medium text-sm shrink-0 disabled:opacity-50"
             >
               Add
             </button>
@@ -114,11 +159,11 @@ export default function DashboardAliasClient() {
           ) : (
             <div className="space-y-2">
               {aliases.map((a) => (
-                <div key={a.name} className="surface rounded-lg px-4 py-3 flex items-center justify-between gap-4">
+                <div key={a.name} className="list-row">
                   <div className="min-w-0 flex items-baseline gap-2">
                     <code className="text-sm text-brand font-mono shrink-0">{a.name}</code>
                     <span className="text-zinc-600 shrink-0">&rarr;</span>
-                    <code className="text-sm text-zinc-300 font-mono truncate min-w-0 flex-1">{a.target}</code>
+                    <code className="text-sm text-zinc-400 font-mono truncate min-w-0 flex-1">{a.target}</code>
                   </div>
                   <button
                     onClick={() => removeAlias(a.name)}

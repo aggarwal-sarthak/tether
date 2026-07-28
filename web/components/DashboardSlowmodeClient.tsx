@@ -78,7 +78,7 @@ export default function DashboardSlowmodeClient() {
       {data && (
         <div className="space-y-2">
           {data.channels.map((c) => (
-            <div key={c.id} className="surface rounded-lg px-4 py-3 flex items-center justify-between gap-4">
+            <div key={c.id} className="list-row">
               <span className="text-sm text-white truncate min-w-0">#{c.name}</span>
               <button
                 onClick={() => remove(c)}
@@ -100,7 +100,7 @@ export default function DashboardSlowmodeClient() {
               <select
                 value={newChannel}
                 onChange={(e) => setNewChannel(e.target.value)}
-                className="flex-1 min-w-0 bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-zinc-600"
+                className="flex-1 min-w-0 bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-zinc-700"
               >
                 <option value="">Select a channel...</option>
                 {data.available_channels.map((c) => (
@@ -112,7 +112,7 @@ export default function DashboardSlowmodeClient() {
               <button
                 type="submit"
                 disabled={pending === "add" || !newChannel}
-                className="btn-primary px-5 rounded-md font-medium text-sm shrink-0 disabled:opacity-50"
+                className="btn-primary px-5 font-medium text-sm shrink-0 disabled:opacity-50"
               >
                 Add
               </button>

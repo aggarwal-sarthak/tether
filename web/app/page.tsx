@@ -159,7 +159,7 @@ export default function Home() {
             </p>
 
             <div className="flex flex-col sm:flex-row items-center gap-4 justify-center lg:justify-start mb-8">
-              <a href={INVITE_URL} className="btn-primary px-6 py-3 rounded-md font-medium inline-flex items-center justify-center gap-2 w-full sm:w-auto">
+              <a href={INVITE_URL} className="btn-primary px-6 py-3 font-medium inline-flex items-center justify-center gap-2 w-full sm:w-auto">
                 <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.076.076 0 0 0-.04.106c.36.698.772 1.363 1.225 1.993a.076.076 0 0 0 .084.029 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.548-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.955 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
                 </svg>
@@ -210,7 +210,7 @@ export default function Home() {
                 Vote for Tether on any listed platform to earn credits, then redeem them in-server for perks like No Prefix mode.
               </p>
             </div>
-            <a href={VOTE_URL} className="btn-secondary px-5 py-2.5 rounded-md font-medium text-sm shrink-0">
+            <a href={VOTE_URL} className="btn-secondary px-5 py-2.5 font-medium text-sm shrink-0">
               Vote now
             </a>
           </Reveal>
@@ -222,7 +222,7 @@ export default function Home() {
         <div className="max-w-7xl mx-auto">
           <Reveal className="max-w-lg mb-20">
             <p className="eyebrow">Modules</p>
-            <h2 className="text-3xl md:text-4xl font-semibold text-white mb-3">Five modules. Independently toggleable.</h2>
+            <h2 className="h2-section mb-3">Five modules. Independently toggleable.</h2>
             <p className="text-zinc-400">Turn off what you don&apos;t need, per server.</p>
           </Reveal>
 
@@ -248,7 +248,7 @@ export default function Home() {
       <section className="py-20 px-4 sm:px-6 lg:px-8 border-t border-zinc-800/60">
         <Reveal as="div" className="max-w-6xl mx-auto text-center">
           <p className="eyebrow">Free tools</p>
-          <h2 className="text-3xl md:text-4xl font-semibold text-white mb-3">Try it before you add it.</h2>
+          <h2 className="h2-section mb-3">Try it before you add it.</h2>
           <p className="text-zinc-400 mb-10 max-w-lg mx-auto">
             Four of Tether&apos;s commands run right here in your browser, no bot required.
           </p>
@@ -257,7 +257,7 @@ export default function Home() {
               <a
                 key={tool.href}
                 href={tool.href}
-                className="btn-secondary px-5 py-2.5 rounded-md text-sm font-medium inline-flex items-center gap-2"
+                className="btn-secondary px-5 py-2.5 text-sm font-medium inline-flex items-center gap-2"
               >
                 <tool.icon className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
                 {tool.name}
@@ -302,7 +302,7 @@ export default function Home() {
         <div className="max-w-4xl mx-auto">
           <Reveal className="text-center mb-14">
             <p className="eyebrow">How it works</p>
-            <h2 className="text-3xl md:text-4xl font-semibold text-white">Three steps. That&apos;s it.</h2>
+            <h2 className="h2-section">Three steps. That&apos;s it.</h2>
           </Reveal>
           <div className="grid sm:grid-cols-3 gap-10">
             {STEPS.map((s, i) => (
@@ -323,7 +323,7 @@ export default function Home() {
         <div className="max-w-2xl mx-auto">
           <Reveal className="mb-12">
             <p className="eyebrow">FAQ</p>
-            <h2 className="text-3xl md:text-4xl font-semibold text-white">Before you add it</h2>
+            <h2 className="h2-section">Before you add it</h2>
           </Reveal>
           <div className="divide-y divide-zinc-800/60">
             {FAQ.map((item, i) => (
@@ -344,11 +344,11 @@ export default function Home() {
       {/* CTA */}
       <section className="py-28 px-4 sm:px-6 lg:px-8 border-t border-zinc-800/60">
         <Reveal as="div" className="max-w-xl mx-auto text-center">
-          <h2 className="text-3xl md:text-4xl font-semibold text-white mb-4">Ready to wire up your server?</h2>
+          <h2 className="h2-section mb-4">Ready to wire up your server?</h2>
           <p className="text-zinc-400 mb-8">Takes ten seconds. Use <code className="text-brand">/help</code> once it&apos;s in.</p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <a href={INVITE_URL} className="btn-primary px-6 py-3 rounded-md font-medium">Add to Discord</a>
-            <a href={SUPPORT_INVITE_URL} className="btn-secondary px-6 py-3 rounded-md font-medium">Support Server</a>
+            <a href={INVITE_URL} className="btn-primary px-6 py-3 font-medium">Add to Discord</a>
+            <a href={SUPPORT_INVITE_URL} className="btn-secondary px-6 py-3 font-medium">Support Server</a>
           </div>
           <div className="mt-10 flex justify-center">
             <SupportWidget />

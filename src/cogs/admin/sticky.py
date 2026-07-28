@@ -96,6 +96,34 @@ class Sticky(commands.Cog):
 
         await remove_sticky(self.bot, guild_id, channel_id)
 
+    async def _move_sticky(
+        self,
+        guild_id: int,
+        old_channel_id: int,
+        new_channel_id: int,
+    ) -> bool:
+        guild_cache = self.cache.setdefault(guild_id, {})
+        data = guild_cache.get(old_channel_id)
+        if not data or new_channel_id in guild_cache:
+            return False
+
+        guild_cache[new_channel_id] = {**data, "last_message_id": None, "last_sent": 0.0}
+        guild_cache.pop(old_channel_id, None)
+
+        await remove_sticky(self.bot, guild_id, old_channel_id)
+        await save_sticky(
+            self.bot,
+            guild_id,
+            new_channel_id,
+            {
+                "content": data["content"],
+                "is_active": data["is_active"],
+                "cooldown_seconds": data.get("cooldown_seconds", 5),
+            },
+        )
+
+        return True
+
     @commands.hybrid_group(
         name="sticky",
         invoke_without_command=True,
@@ -254,7 +282,7 @@ class Sticky(commands.Cog):
         embed = request_embed(ctx=ctx, title="Sticky Messages")
 
         for channel_id, data in guild_cache.items():
-            channel = ctx.guild.get_channel(channel_id)
+            channel = ctx.guild.get_channel_or_thread(channel_id)
             channel_display = channel.mention if channel else f"`{channel_id}`"
 
             status = "Active" if data["is_active"] else "Paused"

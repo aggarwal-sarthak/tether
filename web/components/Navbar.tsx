@@ -16,6 +16,15 @@ const LINKS = [
   { key: "stats", href: "/#stats", label: "Stats" },
 ];
 
+function NavLink({ href, label, isActive }: { href: string; label: string; isActive: boolean }) {
+  return (
+    <a href={href} className={`relative py-1 ${isActive ? "text-white" : "text-zinc-400 hover:text-white transition-colors"}`}>
+      {label}
+      <span className={`absolute left-0 -bottom-0.5 h-px bg-brand transition-all duration-200 ${isActive ? "w-full" : "w-0"}`} />
+    </a>
+  );
+}
+
 export default function Navbar({ active, avatarUrl }: NavbarProps) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -28,9 +37,6 @@ export default function Navbar({ active, avatarUrl }: NavbarProps) {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-
-  const linkClass = (key: string) =>
-    active === key ? "text-white" : "text-zinc-400 hover:text-white transition-colors";
 
   return (
     <nav
@@ -50,13 +56,9 @@ export default function Navbar({ active, avatarUrl }: NavbarProps) {
           </a>
 
           <div className="hidden md:flex items-center gap-7 text-sm">
-            {!isHome && (
-              <a href="/" className={linkClass("home")}>Home</a>
-            )}
+            {!isHome && <NavLink href="/" label="Home" isActive={active === "home"} />}
             {LINKS.map((link) => (
-              <a key={link.key} href={link.href} className={linkClass(link.key)}>
-                {link.label}
-              </a>
+              <NavLink key={link.key} href={link.href} label={link.label} isActive={active === link.key} />
             ))}
           </div>
 
@@ -64,7 +66,7 @@ export default function Navbar({ active, avatarUrl }: NavbarProps) {
             <a href={SUPPORT_INVITE_URL} className="text-sm text-zinc-400 hover:text-white transition-colors">
               Support
             </a>
-            <a href={INVITE_URL} className="btn-primary px-4 py-1.5 rounded-md text-sm">
+            <a href={INVITE_URL} className="btn-primary px-4 py-1.5 text-sm">
               Add to Discord
             </a>
           </div>
@@ -82,9 +84,14 @@ export default function Navbar({ active, avatarUrl }: NavbarProps) {
           </button>
         </div>
 
-        {open && (
-          <div className="md:hidden border-t border-zinc-800" id="mobile-menu">
-            <div className="px-1 pt-3 pb-4 space-y-1">
+        <div
+          id="mobile-menu"
+          className={`md:hidden grid transition-[grid-template-rows] duration-300 ease-out ${
+            open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+          }`}
+        >
+          <div className="overflow-hidden">
+            <div className="border-t border-zinc-800 px-1 pt-3 pb-4 space-y-1">
               {!isHome && (
                 <a href="/" className="block px-2 py-2 text-sm text-zinc-400 hover:text-white" onClick={close}>Home</a>
               )}
@@ -98,12 +105,12 @@ export default function Navbar({ active, avatarUrl }: NavbarProps) {
                   {link.label}
                 </a>
               ))}
-              <a href={INVITE_URL} className="btn-primary block mt-2 px-4 py-2 rounded-md text-sm text-center" onClick={close}>
+              <a href={INVITE_URL} className="btn-primary block mt-2 px-4 py-2 text-sm text-center" onClick={close}>
                 Add to Discord
               </a>
             </div>
           </div>
-        )}
+        </div>
       </div>
     </nav>
   );

@@ -67,7 +67,7 @@ export default function CommandsClient() {
       <section className="pt-32 pb-10 px-4 sm:px-6 lg:px-8">
         <div className="max-w-5xl mx-auto">
           <p className="eyebrow">Reference</p>
-          <h1 className="text-4xl md:text-5xl font-semibold text-white mb-4">Commands</h1>
+          <h1 className="h1-page">Commands</h1>
           <p className="text-lg text-zinc-400 max-w-xl">
             {stats?.commands != null ? `${stats.commands}+` : "-"} commands across 5 modules. Use{" "}
             <code className="text-brand">/help</code> in Discord for live descriptions.
@@ -83,7 +83,7 @@ export default function CommandsClient() {
               placeholder="Search commands..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-zinc-950 border border-zinc-800 text-white rounded-md pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-zinc-600 transition-colors"
+              className="w-full bg-zinc-950 border border-zinc-800 text-white rounded-md pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-zinc-700 transition-colors"
             />
           </div>
 
@@ -95,7 +95,7 @@ export default function CommandsClient() {
                 className={`text-xs font-medium px-3 py-1.5 rounded-md border transition-colors ${
                   activeCategory === null
                     ? "bg-white text-black border-white"
-                    : "border-zinc-800 text-zinc-400 hover:border-zinc-600 hover:text-white"
+                    : "border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-white"
                 }`}
               >
                 All
@@ -110,7 +110,7 @@ export default function CommandsClient() {
                     className={`inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-md border transition-colors ${
                       activeCategory === cat
                         ? "bg-white text-black border-white"
-                        : "border-zinc-800 text-zinc-400 hover:border-zinc-600 hover:text-white"
+                        : "border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-white"
                     }`}
                   >
                     <meta.icon className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
@@ -137,7 +137,7 @@ export default function CommandsClient() {
               <Reveal className="mb-16" key={category} delay={sIdx * 40}>
                 <div className="flex items-center gap-2 mb-5">
                   <meta.icon className="w-4 h-4 text-zinc-400" strokeWidth={2} aria-hidden="true" />
-                  <span className="text-sm font-medium text-zinc-300">{meta.label}</span>
+                  <span className="text-sm font-medium text-zinc-400">{meta.label}</span>
                   <div className="h-px flex-1 bg-zinc-900 ml-2" />
                 </div>
                 <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -184,9 +184,9 @@ export default function CommandsClient() {
 
       <section className="py-24 px-4 sm:px-6 lg:px-8 border-t border-zinc-800/60 mt-8">
         <div className="max-w-xl mx-auto text-center">
-          <h2 className="text-3xl md:text-4xl font-semibold text-white mb-4">Start using Tether today</h2>
+          <h2 className="h2-section mb-4">Start using Tether today</h2>
           <p className="text-zinc-400 mb-8">Invite the bot and use <code className="text-brand">/help</code> to explore all commands.</p>
-          <a href={INVITE_URL} className="btn-primary px-6 py-3 rounded-md font-medium inline-block">Add to Discord</a>
+          <a href={INVITE_URL} className="btn-primary px-6 py-3 font-medium inline-block">Add to Discord</a>
         </div>
       </section>
       </main>

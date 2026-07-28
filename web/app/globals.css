@@ -69,10 +69,23 @@ h3 {
   }
 }
 
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/*
+ * Neutral ramp, 7 deliberate steps (down from 9 — zinc-600 border and zinc-300
+ * text were never distinct roles, they've been folded into zinc-700/zinc-400):
+ * bg:     black (page) -> zinc-950 (surface) -> zinc-900 (secondary/hover/skeleton)
+ * border: zinc-800 (default) -> zinc-700 (hover/focus/emphasis)
+ * text:   white/zinc-100 (primary) -> zinc-400 (secondary/body) -> zinc-500 (tertiary/muted)
+ */
 @layer components {
   /* Solid and precise, no gradients or shine sweep. Hover is a brightness/tone shift, not a light show. */
   .btn-primary {
-    @apply bg-brand text-black font-medium transition-colors duration-150;
+    @apply bg-brand text-black font-medium rounded-lg transition-colors duration-150 active:scale-[0.98];
   }
 
   .btn-primary:hover {
@@ -80,11 +93,11 @@ h3 {
   }
 
   .btn-secondary {
-    @apply bg-transparent border border-zinc-800 text-zinc-100 font-medium transition-colors duration-150;
+    @apply bg-transparent border border-zinc-800 text-zinc-100 font-medium rounded-lg transition-colors duration-150 active:scale-[0.98];
   }
 
   .btn-secondary:hover {
-    @apply border-zinc-600 bg-zinc-900;
+    @apply border-zinc-700 bg-zinc-900;
   }
 
   /* Thin hairline surface, the base unit of this design instead of glassy gradient cards */
@@ -96,8 +109,26 @@ h3 {
     @apply border-zinc-700;
   }
 
+  /* Reserved for content that overlaps other content (floating menus/toasts) rather than sitting in flow */
+  .shadow-elevated {
+    @apply shadow-lg shadow-black/40;
+  }
+
+  /* The repeated "surface as a list row" shape (icon/text + action, one per line) */
+  .list-row {
+    @apply surface rounded-lg px-4 py-3 flex items-center justify-between gap-4;
+  }
+
   .eyebrow {
     @apply text-brand text-xs font-semibold tracking-[0.16em] uppercase mb-3;
+  }
+
+  .h1-page {
+    @apply text-4xl md:text-5xl font-semibold text-white mb-4;
+  }
+
+  .h2-section {
+    @apply text-3xl md:text-4xl font-semibold text-white;
   }
 
   .reveal {
@@ -106,5 +137,19 @@ h3 {
 
   .reveal.is-visible {
     @apply opacity-100 translate-y-0;
+  }
+
+  /* Shimmer skeleton, replaces flat animate-pulse for loading states */
+  .skeleton {
+    @apply relative overflow-hidden bg-zinc-900;
+  }
+
+  .skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background-image: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.04), transparent);
+    animation: shimmer 1.6s ease-in-out infinite;
   }
 }

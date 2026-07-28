@@ -17,7 +17,7 @@ export default function ToolsPage() {
         <section className="pt-32 pb-24 px-4 sm:px-6 lg:px-8">
           <div className="max-w-4xl mx-auto">
             <p className="eyebrow">Free tools</p>
-            <h1 className="text-4xl md:text-5xl font-semibold text-white mb-4">Same tools, no bot required.</h1>
+            <h1 className="h1-page">Same tools, no bot required.</h1>
             <p className="text-lg text-zinc-400 max-w-xl mb-14">
               Each one mirrors a real Tether command. Use them here, or run the command directly in Discord.
             </p>

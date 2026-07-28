@@ -40,9 +40,17 @@ export default function DashboardCallbackClient() {
       <Navbar />
       <main>
         <section className="pt-32 pb-24 px-4 sm:px-6 lg:px-8 text-center">
-          <p className="text-sm text-zinc-400">{error ?? "Signing you in..."}</p>
+          <p className="text-sm text-zinc-400 inline-flex items-center gap-2">
+            {!error && (
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand opacity-75" />
+                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-brand" />
+              </span>
+            )}
+            {error ?? "Signing you in..."}
+          </p>
           {error && (
-            <a href="/dashboard" className="btn-primary px-6 py-3 rounded-md font-medium inline-block mt-6">
+            <a href="/dashboard" className="btn-primary px-6 py-3 font-medium inline-block mt-6">
               Back to dashboard
             </a>
           )}

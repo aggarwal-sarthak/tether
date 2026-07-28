@@ -66,6 +66,32 @@ export default function DashboardStickyClient() {
     }
   }
 
+  async function move(sticky: StickyEntry, newChannelId: string) {
+    if (!newChannelId || newChannelId === sticky.channel_id) return;
+    setPending(sticky.channel_id);
+    setError(null);
+    try {
+      await postConfig({ action: "move", channel_id: sticky.channel_id, new_channel_id: newChannelId });
+      const channel = data?.channels.find((c) => c.id === newChannelId);
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              stickies: prev.stickies.map((s) =>
+                s.channel_id === sticky.channel_id
+                  ? { ...s, channel_id: newChannelId, channel_name: channel?.name ?? null }
+                  : s
+              ),
+            }
+          : prev
+      );
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setPending(null);
+    }
+  }
+
   async function remove(sticky: StickyEntry) {
     setPending(sticky.channel_id);
     setError(null);
@@ -127,9 +153,20 @@ export default function DashboardStickyClient() {
           {data.stickies.map((sticky) => (
             <div key={sticky.channel_id} className="surface rounded-xl p-4">
               <div className="flex items-center justify-between gap-4 mb-3">
-                <span className="text-sm font-medium text-white truncate min-w-0">
-                  #{sticky.channel_name ?? sticky.channel_id}
-                </span>
+                <select
+                  value={sticky.channel_id}
+                  disabled={pending === sticky.channel_id}
+                  onChange={(e) => move(sticky, e.target.value)}
+                  aria-label={`Channel for sticky (currently #${sticky.channel_name ?? sticky.channel_id})`}
+                  className="min-w-0 flex-1 bg-zinc-950 text-sm font-medium text-white truncate rounded-md px-2 py-1 -mx-2 focus:outline-none disabled:opacity-50 [color-scheme:dark]"
+                >
+                  <option value={sticky.channel_id}>#{sticky.channel_name ?? sticky.channel_id}</option>
+                  {availableChannels.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      #{c.name}
+                    </option>
+                  ))}
+                </select>
                 <div className="flex items-center gap-3 shrink-0">
                   <Switch
                     checked={sticky.is_active}
@@ -149,14 +186,14 @@ export default function DashboardStickyClient() {
               <textarea
                 value={drafts[sticky.channel_id] ?? sticky.content}
                 onChange={(e) => setDrafts((prev) => ({ ...prev, [sticky.channel_id]: e.target.value }))}
-                rows={2}
-                className="w-full bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-zinc-600 transition-colors resize-none"
+                rows={5}
+                className="w-full bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-zinc-700 transition-colors resize-y"
               />
               {drafts[sticky.channel_id] != null && drafts[sticky.channel_id].trim() !== sticky.content && (
                 <button
                   onClick={() => saveContent(sticky)}
                   disabled={pending === sticky.channel_id || !drafts[sticky.channel_id].trim()}
-                  className="btn-secondary px-4 py-1.5 rounded-md text-xs font-medium mt-2 disabled:opacity-50"
+                  className="btn-secondary px-4 py-1.5 text-xs font-medium mt-2 disabled:opacity-50"
                 >
                   Save changes
                 </button>
@@ -176,7 +213,7 @@ export default function DashboardStickyClient() {
               <select
                 value={newChannel}
                 onChange={(e) => setNewChannel(e.target.value)}
-                className="w-full bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-zinc-600"
+                className="w-full bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-zinc-700"
               >
                 <option value="">Select a channel...</option>
                 {availableChannels.map((c) => (
@@ -189,13 +226,13 @@ export default function DashboardStickyClient() {
                 value={newContent}
                 onChange={(e) => setNewContent(e.target.value)}
                 placeholder="Message content"
-                rows={2}
-                className="w-full bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-zinc-600 resize-none"
+                rows={5}
+                className="w-full bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-zinc-700 resize-y"
               />
               <button
                 type="submit"
                 disabled={pending === "new" || !newChannel || !newContent.trim()}
-                className="btn-primary px-5 py-2 rounded-md font-medium text-sm disabled:opacity-50"
+                className="btn-primary px-5 py-2 font-medium text-sm disabled:opacity-50"
               >
                 Create
               </button>

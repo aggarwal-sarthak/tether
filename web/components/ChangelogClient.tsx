@@ -34,7 +34,7 @@ export default function ChangelogClient() {
                 RSS
               </a>
             </div>
-            <h1 className="text-4xl md:text-5xl font-semibold text-white mb-4">Every update, in order.</h1>
+            <h1 className="h1-page">Every update, in order.</h1>
             <p className="text-zinc-400 mb-14">Posted straight from Discord whenever Tether ships something new.</p>
 
             {entries === null && <p className="text-sm text-zinc-400">Loading...</p>}

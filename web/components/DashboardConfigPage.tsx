@@ -37,7 +37,7 @@ export default function DashboardConfigPage({
               &larr; Back to server config
             </a>
             <p className="eyebrow">Dashboard</p>
-            <h1 className="text-4xl md:text-5xl font-semibold text-white mb-4">{title}</h1>
+            <h1 className="h1-page">{title}</h1>
             <p className="text-zinc-400 mb-10">{description}</p>
 
             {session === null && (
@@ -46,7 +46,13 @@ export default function DashboardConfigPage({
               </p>
             )}
             {error && <p className="text-sm text-red-400 mb-6">{error}</p>}
-            {session?.token && loading && !error && <p className="text-sm text-zinc-400">Loading...</p>}
+            {session?.token && loading && !error && (
+              <div className="space-y-3" aria-label="Loading">
+                <div className="skeleton h-14 rounded-lg" />
+                <div className="skeleton h-14 rounded-lg" />
+                <div className="skeleton h-14 rounded-lg w-2/3" />
+              </div>
+            )}
 
             {children}
           </div>

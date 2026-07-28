@@ -59,7 +59,7 @@ export default function PrivacyPage() {
         <section className="pt-32 pb-24 px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl mx-auto">
             <p className="eyebrow">Legal</p>
-            <h1 className="text-4xl md:text-5xl font-semibold text-white mb-4">Privacy Policy</h1>
+            <h1 className="h1-page">Privacy Policy</h1>
             <p className="text-zinc-400 mb-16">
               Last updated July 22, 2026. This page covers what Tether stores, why, and how to have it removed.
             </p>

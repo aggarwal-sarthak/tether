@@ -87,7 +87,7 @@ export default function DashboardGuildClient() {
         <section className="pt-32 pb-24 px-4 sm:px-6 lg:px-8">
           <div className="max-w-5xl mx-auto">
             <p className="eyebrow">Dashboard</p>
-            <h1 className="text-4xl md:text-5xl font-semibold text-white mb-4">
+            <h1 className="h1-page">
               {config?.guild?.name || "Server config"}
             </h1>
             <p className="text-zinc-400 mb-10">Turn whole modules off, or fine-tune individual commands.</p>
@@ -98,7 +98,21 @@ export default function DashboardGuildClient() {
               </p>
             )}
             {error && <p className="text-sm text-red-400 mb-6">{error}</p>}
-            {session?.token && !config && !error && <p className="text-sm text-zinc-400">Loading...</p>}
+            {session?.token && !config && !error && (
+              <div className="grid md:grid-cols-[200px_1fr] gap-8" aria-label="Loading">
+                <div className="space-y-1">
+                  <div className="skeleton h-9 rounded-md" />
+                  <div className="skeleton h-9 rounded-md" />
+                  <div className="skeleton h-9 rounded-md" />
+                </div>
+                <div className="space-y-2">
+                  <div className="skeleton h-16 rounded-xl mb-4" />
+                  <div className="skeleton h-12 rounded-lg" />
+                  <div className="skeleton h-12 rounded-lg" />
+                  <div className="skeleton h-12 rounded-lg" />
+                </div>
+              </div>
+            )}
 
             {config && (
               <div className="grid md:grid-cols-[200px_1fr] gap-8">
@@ -111,8 +125,10 @@ export default function DashboardGuildClient() {
                       <button
                         key={cat}
                         onClick={() => setActiveCategory(cat)}
-                        className={`shrink-0 flex items-center gap-2 px-3 py-2 rounded-md text-sm text-left transition-colors ${
-                          isActive ? "bg-zinc-900 text-white" : "text-zinc-400 hover:text-white hover:bg-zinc-900/60"
+                        className={`shrink-0 flex items-center gap-2 px-3 py-2 rounded-md text-sm text-left border-l-2 transition-colors ${
+                          isActive
+                            ? "bg-zinc-900 text-white border-brand"
+                            : "text-zinc-400 border-transparent hover:text-white hover:bg-zinc-900/60"
                         }`}
                       >
                         <meta.icon className="w-4 h-4 shrink-0" strokeWidth={2} aria-hidden="true" />
@@ -149,7 +165,7 @@ export default function DashboardGuildClient() {
 
                   <div className="space-y-2">
                     {activeCommands.map((cmd) => (
-                      <div key={cmd.name} className="surface rounded-lg px-4 py-3 flex items-center justify-between gap-4">
+                      <div key={cmd.name} className="list-row">
                         <div className="min-w-0">
                           <code className="text-sm text-white font-mono">{cmd.name}</code>
                           <p className="text-xs text-zinc-400 truncate">{cmd.description}</p>

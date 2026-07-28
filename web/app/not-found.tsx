@@ -21,8 +21,8 @@ export default function NotFound() {
             This page wandered off. Use <code className="text-brand">/help</code> in Discord, or head back home.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <a href="/" className="btn-primary px-6 py-3 rounded-md font-medium">Back to Home</a>
-            <a href={INVITE_URL} className="btn-secondary px-6 py-3 rounded-md font-medium">Add to Discord</a>
+            <a href="/" className="btn-primary px-6 py-3 font-medium">Back to Home</a>
+            <a href={INVITE_URL} className="btn-secondary px-6 py-3 font-medium">Add to Discord</a>
           </div>
         </div>
       </section>

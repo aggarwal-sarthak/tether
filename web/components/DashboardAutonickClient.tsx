@@ -99,7 +99,7 @@ export default function DashboardAutonickClient() {
       {data && (
         <div className="space-y-4">
           {data.rules.map((rule) => (
-            <div key={rule.id} className="surface rounded-lg px-4 py-3 flex items-center justify-between gap-4">
+            <div key={rule.id} className="list-row">
               <div className="min-w-0">
                 <p className="text-sm text-white truncate">
                   {TARGET_LABELS[rule.target] ?? rule.target} &middot; {TRIGGER_LABELS[rule.trigger] ?? rule.trigger}
@@ -144,7 +144,7 @@ export default function DashboardAutonickClient() {
                 <select
                   value={target}
                   onChange={(e) => setTarget(e.target.value)}
-                  className="bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-zinc-600"
+                  className="bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-zinc-700"
                 >
                   <option value="user">Users</option>
                   <option value="bot">Bots</option>
@@ -156,7 +156,7 @@ export default function DashboardAutonickClient() {
                     setTrigger(e.target.value);
                     setRoleId("");
                   }}
-                  className="bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-zinc-600"
+                  className="bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-zinc-700"
                 >
                   <option value="join">On member join</option>
                   <option value="role_add">On role added</option>
@@ -167,7 +167,7 @@ export default function DashboardAutonickClient() {
                 <select
                   value={roleId}
                   onChange={(e) => setRoleId(e.target.value)}
-                  className="w-full bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-zinc-600"
+                  className="w-full bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-zinc-700"
                 >
                   <option value="">Select a role...</option>
                   {data.roles.map((r) => (
@@ -184,7 +184,7 @@ export default function DashboardAutonickClient() {
                   onChange={(e) => setPrefix(e.target.value)}
                   placeholder="Prefix (optional)"
                   maxLength={16}
-                  className="bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-zinc-600"
+                  className="bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-zinc-700"
                 />
                 <input
                   type="text"
@@ -192,13 +192,13 @@ export default function DashboardAutonickClient() {
                   onChange={(e) => setSuffix(e.target.value)}
                   placeholder="Suffix (optional)"
                   maxLength={16}
-                  className="bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-zinc-600"
+                  className="bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-zinc-700"
                 />
               </div>
               <button
                 type="submit"
                 disabled={pending === "create" || (needsRole && !roleId)}
-                className="btn-primary px-5 py-2 rounded-md font-medium text-sm disabled:opacity-50"
+                className="btn-primary px-5 py-2 font-medium text-sm disabled:opacity-50"
               >
                 Create rule
               </button>

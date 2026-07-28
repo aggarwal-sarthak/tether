@@ -84,7 +84,7 @@ export default function ColorTool() {
         onChange={(e) => setInput(e.target.value)}
         placeholder="#FB7C04 or rgb(251, 124, 4)"
         spellCheck={false}
-        className="w-full bg-zinc-950 border border-zinc-800 text-white rounded-md px-4 py-3 text-sm font-mono focus:outline-none focus:border-zinc-600 transition-colors"
+        className="w-full bg-zinc-950 border border-zinc-800 text-white rounded-md px-4 py-3 text-sm font-mono focus:outline-none focus:border-zinc-700 transition-colors"
       />
 
       {color && hsl ? (

@@ -37,13 +37,13 @@ export default function DashboardClient() {
         <section className="pt-32 pb-24 px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl mx-auto">
             <p className="eyebrow">Dashboard</p>
-            <h1 className="text-4xl md:text-5xl font-semibold text-white mb-4">Server config</h1>
+            <h1 className="h1-page">Server config</h1>
             <p className="text-zinc-400 mb-10">Sign in with Discord to toggle commands per server.</p>
 
             {session === undefined && <p className="text-sm text-zinc-400">Loading...</p>}
 
             {session === null && (
-              <a href={dashboardLoginUrl()} className="btn-primary px-6 py-3 rounded-md font-medium inline-block">
+              <a href={dashboardLoginUrl()} className="btn-primary px-6 py-3 font-medium inline-block">
                 Sign in with Discord
               </a>
             )}
