@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Search } from "lucide-react";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
 import Reveal from "../../components/Reveal";
@@ -74,16 +75,14 @@ export default function CommandsClient() {
           </p>
           <div className="mt-8 relative max-w-lg">
             <label htmlFor="command-search" className="sr-only">Search commands</label>
-            <svg className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
-            </svg>
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-600" aria-hidden="true" />
             <input
               id="command-search"
               type="text"
               placeholder="Search commands..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-zinc-950 border border-zinc-800 text-white rounded-md pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-zinc-700 transition-colors"
+              className="w-full glass text-white rounded-lg pl-10 pr-4 py-2.5 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus:border-brand/40 transition-colors"
             />
           </div>
 
@@ -94,8 +93,8 @@ export default function CommandsClient() {
                 aria-pressed={activeCategory === null}
                 className={`text-xs font-medium px-3 py-1.5 rounded-md border transition-colors ${
                   activeCategory === null
-                    ? "bg-white text-black border-white"
-                    : "border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-white"
+                    ? "bg-gradient-to-r from-brand to-brand-light text-black border-transparent shadow-glow"
+                    : "border-white/10 text-zinc-400 hover:border-white/20 hover:text-white"
                 }`}
               >
                 All
@@ -109,8 +108,8 @@ export default function CommandsClient() {
                     aria-pressed={activeCategory === cat}
                     className={`inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-md border transition-colors ${
                       activeCategory === cat
-                        ? "bg-white text-black border-white"
-                        : "border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-white"
+                        ? "bg-gradient-to-r from-brand to-brand-light text-black border-transparent shadow-glow"
+                        : "border-white/10 text-zinc-400 hover:border-white/20 hover:text-white"
                     }`}
                   >
                     <meta.icon className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
@@ -138,7 +137,7 @@ export default function CommandsClient() {
                 <div className="flex items-center gap-2 mb-5">
                   <meta.icon className="w-4 h-4 text-zinc-400" strokeWidth={2} aria-hidden="true" />
                   <span className="text-sm font-medium text-zinc-400">{meta.label}</span>
-                  <div className="h-px flex-1 bg-zinc-900 ml-2" />
+                  <div className="h-px flex-1 bg-white/10 ml-2" />
                 </div>
                 <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {cmds.map((cmd) => {
@@ -150,7 +149,7 @@ export default function CommandsClient() {
                         {cmd.subcommands?.length > 0 && (
                           <div className="mt-3 flex flex-wrap gap-1">
                             {cmd.subcommands.map((s) => (
-                              <code key={s} className="text-xs bg-zinc-900 text-zinc-400 px-2 py-0.5 rounded">
+                              <code key={s} className="text-xs bg-white/[0.05] text-zinc-400 px-2 py-0.5 rounded">
                                 {s}
                               </code>
                             ))}
@@ -182,7 +181,7 @@ export default function CommandsClient() {
         </div>
       </section>
 
-      <section className="py-24 px-4 sm:px-6 lg:px-8 border-t border-zinc-800/60 mt-8">
+      <section className="py-24 px-4 sm:px-6 lg:px-8 border-t border-white/10 mt-8">
         <div className="max-w-xl mx-auto text-center">
           <h2 className="h2-section mb-4">Start using Tether today</h2>
           <p className="text-zinc-400 mb-8">Invite the bot and use <code className="text-brand">/help</code> to explore all commands.</p>

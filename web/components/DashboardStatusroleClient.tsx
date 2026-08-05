@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import DashboardConfigPage from "./DashboardConfigPage";
+import Select from "./Select";
 import { useGuildConfig } from "../lib/useGuildConfig";
 import type { StatusroleConfigResponse } from "../lib/types";
 
@@ -15,6 +16,7 @@ export default function DashboardStatusroleClient() {
     "Failed to load status role config."
   );
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
 
   const [roleId, setRoleId] = useState("");
   const [conditionType, setConditionType] = useState<"invite" | "text">("invite");
@@ -42,6 +44,7 @@ export default function DashboardStatusroleClient() {
     }
     setSaving(true);
     setError(null);
+    setSaved(false);
     try {
       await postConfig({
         action: "save",
@@ -52,6 +55,7 @@ export default function DashboardStatusroleClient() {
       });
       const refreshed = await authedFetch(`/dashboard/guilds/${guildId}/statusrole-config`).then((r) => r.json());
       setData(refreshed);
+      setSaved(true);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -119,10 +123,12 @@ export default function DashboardStatusroleClient() {
           <form onSubmit={save} className="space-y-4">
             <div>
               <label className="text-xs text-zinc-400 uppercase tracking-wide mb-2 block">Role to assign</label>
-              <select
+              <Select
                 value={roleId}
-                onChange={(e) => setRoleId(e.target.value)}
-                className="w-full bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-zinc-700"
+                onChange={(e) => {
+                  setRoleId(e.target.value);
+                  setSaved(false);
+                }}
               >
                 <option value="">Select a role...</option>
                 {data.roles.map((r) => (
@@ -130,26 +136,36 @@ export default function DashboardStatusroleClient() {
                     {r.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             <div>
               <label className="text-xs text-zinc-400 uppercase tracking-wide mb-2 block">Condition</label>
-              <div className="flex gap-2 mb-2">
+              <div className="flex gap-2 mb-2" role="radiogroup" aria-label="Condition type">
                 <button
                   type="button"
-                  onClick={() => setConditionType("invite")}
+                  role="radio"
+                  aria-checked={conditionType === "invite"}
+                  onClick={() => {
+                    setConditionType("invite");
+                    setSaved(false);
+                  }}
                   className={`flex-1 text-sm px-3 py-2 rounded-md border transition-colors ${
-                    conditionType === "invite" ? "border-brand text-white bg-zinc-900" : "border-zinc-800 text-zinc-400"
+                    conditionType === "invite" ? "border-brand text-white glass" : "border-white/10 text-zinc-400"
                   }`}
                 >
                   Server invite link
                 </button>
                 <button
                   type="button"
-                  onClick={() => setConditionType("text")}
+                  role="radio"
+                  aria-checked={conditionType === "text"}
+                  onClick={() => {
+                    setConditionType("text");
+                    setSaved(false);
+                  }}
                   className={`flex-1 text-sm px-3 py-2 rounded-md border transition-colors ${
-                    conditionType === "text" ? "border-brand text-white bg-zinc-900" : "border-zinc-800 text-zinc-400"
+                    conditionType === "text" ? "border-brand text-white glass" : "border-white/10 text-zinc-400"
                   }`}
                 >
                   Custom text
@@ -159,20 +175,25 @@ export default function DashboardStatusroleClient() {
                 <input
                   type="text"
                   value={conditionValue}
-                  onChange={(e) => setConditionValue(e.target.value)}
+                  onChange={(e) => {
+                    setConditionValue(e.target.value);
+                    setSaved(false);
+                  }}
                   placeholder="Text to match, e.g. discord.gg/myguild"
                   maxLength={200}
-                  className="w-full bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-zinc-700"
+                  className="input w-full"
                 />
               )}
             </div>
 
             <div>
               <label className="text-xs text-zinc-400 uppercase tracking-wide mb-2 block">Log channel (optional)</label>
-              <select
+              <Select
                 value={logChannelId}
-                onChange={(e) => setLogChannelId(e.target.value)}
-                className="w-full bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-zinc-700"
+                onChange={(e) => {
+                  setLogChannelId(e.target.value);
+                  setSaved(false);
+                }}
               >
                 <option value="">None</option>
                 {data.channels.map((c) => (
@@ -180,13 +201,14 @@ export default function DashboardStatusroleClient() {
                     #{c.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <button type="submit" disabled={saving} className="btn-primary px-5 py-2 font-medium text-sm disabled:opacity-50">
                 Save
               </button>
+              {saved && <span className="text-xs text-emerald-400">Saved.</span>}
               {data.config && (
                 <>
                   <button

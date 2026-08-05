@@ -73,7 +73,7 @@ export default function DefineTool() {
           onChange={(e) => setWord(e.target.value)}
           placeholder="serendipity"
           spellCheck={false}
-          className="flex-1 bg-zinc-950 border border-zinc-800 text-white rounded-md px-4 py-3 text-sm focus:outline-none focus:border-zinc-700 transition-colors"
+          className="input flex-1 px-4 py-3"
         />
         <button type="submit" className="btn-primary px-5 font-medium text-sm shrink-0">
           Look up
@@ -100,7 +100,7 @@ export default function DefineTool() {
                 </div>
 
                 {entry.meanings?.map((meaning, mi) => (
-                  <div key={mi} className={mi > 0 ? "mt-5 pt-5 border-t border-zinc-800/60" : ""}>
+                  <div key={mi} className={mi > 0 ? "mt-5 pt-5 border-t border-white/10" : ""}>
                     <p className="text-xs text-brand uppercase tracking-wide mb-2">{meaning.partOfSpeech}</p>
                     <ol className="space-y-1.5 list-decimal list-inside">
                       {meaning.definitions?.slice(0, 4).map((def, di) => (

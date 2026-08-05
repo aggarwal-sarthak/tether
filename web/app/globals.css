@@ -51,6 +51,20 @@ body::before {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
+/* Ambient depth: slow-drifting brand/accent blobs, sit behind all content (z:-1). Noise (above, z:1) stays the top grain layer. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: -10%;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(38% 32% at 18% 18%, theme("colors.brand.DEFAULT / 20%"), transparent 70%),
+    radial-gradient(32% 28% at 85% 12%, theme("colors.accent.DEFAULT / 18%"), transparent 70%),
+    radial-gradient(42% 38% at 50% 95%, theme("colors.brand.dark / 13%"), transparent 70%);
+  @apply animate-aurora;
+}
+
 h1,
 h2,
 h3 {
@@ -76,37 +90,75 @@ h3 {
 }
 
 /*
- * Neutral ramp, 7 deliberate steps (down from 9 — zinc-600 border and zinc-300
- * text were never distinct roles, they've been folded into zinc-700/zinc-400):
- * bg:     black (page) -> zinc-950 (surface) -> zinc-900 (secondary/hover/skeleton)
- * border: zinc-800 (default) -> zinc-700 (hover/focus/emphasis)
+ * Neutral ramp still anchors text/bg roles, but surfaces are now glass
+ * (translucent + blur) instead of flat, and accents (buttons, focus, active
+ * state) carry a brand->accent gradient with a soft glow instead of a flat fill.
+ * bg:     black (page) -> white/[0.03] blurred (surface) -> white/[0.06] (hover/secondary)
+ * border: white/10 (default) -> white/20 (hover) -> brand/40 (focus/emphasis)
  * text:   white/zinc-100 (primary) -> zinc-400 (secondary/body) -> zinc-500 (tertiary/muted)
  */
 @layer components {
-  /* Solid and precise, no gradients or shine sweep. Hover is a brightness/tone shift, not a light show. */
   .btn-primary {
-    @apply bg-brand text-black font-medium rounded-lg transition-colors duration-150 active:scale-[0.98];
+    @apply bg-gradient-to-r from-brand to-brand-light text-black font-semibold rounded-lg transition-all duration-200 shadow-glow active:scale-[0.98];
   }
 
   .btn-primary:hover {
-    @apply bg-brand-light;
+    @apply shadow-glow-lg brightness-110;
   }
 
   .btn-secondary {
-    @apply bg-transparent border border-zinc-800 text-zinc-100 font-medium rounded-lg transition-colors duration-150 active:scale-[0.98];
+    @apply glass text-zinc-100 font-medium rounded-lg transition-all duration-200 active:scale-[0.98];
   }
 
   .btn-secondary:hover {
-    @apply border-zinc-700 bg-zinc-900;
+    @apply border-white/20 bg-white/[0.06];
   }
 
-  /* Thin hairline surface, the base unit of this design instead of glassy gradient cards */
+  /* Shared text input treatment, matches Select.tsx's glass styling */
+  .input {
+    @apply glass rounded-lg px-3 py-2.5 text-sm text-white placeholder:text-zinc-600 transition-colors duration-200 hover:border-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus:border-brand/40 disabled:opacity-50;
+  }
+
+  /* Frosted base unit: translucent + blur instead of a flat fill */
+  .glass {
+    @apply bg-white/[0.03] backdrop-blur-xl border border-white/10;
+  }
+
   .surface {
-    @apply bg-zinc-950 border border-zinc-800 transition-colors duration-200;
+    @apply glass rounded-xl transition-colors duration-200;
   }
 
   .surface:hover {
-    @apply border-zinc-700;
+    @apply border-white/20;
+  }
+
+  /* One-element gradient ring via mask-composite subtraction, no extra DOM node.
+     Use sparingly (hero/CTA highlights) — most surfaces stay a plain glass border. */
+  .gradient-border {
+    @apply relative;
+  }
+
+  .gradient-border::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(120deg, theme("colors.brand.DEFAULT"), theme("colors.accent.DEFAULT"), theme("colors.brand.DEFAULT"));
+    background-size: 200% 200%;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  .gradient-border:hover::before {
+    @apply animate-gradient-pan;
+  }
+
+  /* Gradient headline text, reserved for hero-scale display copy */
+  .text-gradient {
+    @apply bg-gradient-to-r from-brand via-brand-light to-accent bg-clip-text text-transparent bg-[length:200%_auto] animate-gradient-pan;
   }
 
   /* Reserved for content that overlaps other content (floating menus/toasts) rather than sitting in flow */
@@ -141,7 +193,7 @@ h3 {
 
   /* Shimmer skeleton, replaces flat animate-pulse for loading states */
   .skeleton {
-    @apply relative overflow-hidden bg-zinc-900;
+    @apply relative overflow-hidden bg-white/[0.03];
   }
 
   .skeleton::after {
@@ -149,7 +201,7 @@ h3 {
     position: absolute;
     inset: 0;
     transform: translateX(-100%);
-    background-image: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.04), transparent);
+    background-image: linear-gradient(90deg, transparent, rgba(251, 124, 4, 0.06), transparent);
     animation: shimmer 1.6s ease-in-out infinite;
   }
 }

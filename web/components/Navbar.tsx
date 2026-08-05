@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Menu, X } from "lucide-react";
 import { INVITE_URL, SUPPORT_INVITE_URL } from "../lib/api";
 
 interface NavbarProps {
@@ -13,6 +14,7 @@ const LINKS = [
   { key: "commands", href: "/commands", label: "Commands" },
   { key: "tools", href: "/tools", label: "Tools" },
   { key: "dashboard", href: "/dashboard", label: "Dashboard" },
+  { key: "changelog", href: "/changelog", label: "Changelog" },
   { key: "stats", href: "/#stats", label: "Stats" },
 ];
 
@@ -40,8 +42,8 @@ export default function Navbar({ active, avatarUrl }: NavbarProps) {
 
   return (
     <nav
-      className={`fixed w-full top-0 z-50 backdrop-blur-md border-b transition-colors duration-300 ${
-        scrolled ? "bg-black/80 border-zinc-800" : "bg-black/20 border-transparent"
+      className={`fixed w-full top-0 z-50 backdrop-blur-xl border-b transition-colors duration-300 ${
+        scrolled ? "bg-black/70 border-white/10 shadow-lg shadow-black/20" : "bg-black/10 border-transparent"
       }`}
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -72,15 +74,13 @@ export default function Navbar({ active, avatarUrl }: NavbarProps) {
           </div>
 
           <button
-            className="md:hidden text-zinc-400 hover:text-white"
+            className="md:hidden text-zinc-400 hover:text-white transition-colors"
             onClick={() => setOpen(!open)}
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
             aria-controls="mobile-menu"
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
+            {open ? <X className="w-5 h-5" aria-hidden="true" /> : <Menu className="w-5 h-5" aria-hidden="true" />}
           </button>
         </div>
 
@@ -91,7 +91,7 @@ export default function Navbar({ active, avatarUrl }: NavbarProps) {
           }`}
         >
           <div className="overflow-hidden">
-            <div className="border-t border-zinc-800 px-1 pt-3 pb-4 space-y-1">
+            <div className="border-t border-white/10 px-1 pt-3 pb-4 space-y-1">
               {!isHome && (
                 <a href="/" className="block px-2 py-2 text-sm text-zinc-400 hover:text-white" onClick={close}>Home</a>
               )}

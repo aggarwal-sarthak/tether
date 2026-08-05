@@ -70,7 +70,7 @@ export default function PrivacyPage() {
                   <h2 className="text-xl font-semibold text-white mb-4">{section.title}</h2>
                   <ul className="space-y-3">
                     {section.body.map((line) => (
-                      <li key={line} className="text-zinc-400 leading-relaxed pl-4 border-l border-zinc-800">
+                      <li key={line} className="text-zinc-400 leading-relaxed pl-4 border-l border-white/10">
                         {line}
                       </li>
                     ))}
@@ -79,7 +79,7 @@ export default function PrivacyPage() {
               ))}
             </div>
 
-            <div className="mt-16 pt-8 border-t border-zinc-800/60">
+            <div className="mt-16 pt-8 border-t border-white/10">
               <p className="text-zinc-400">
                 Questions about this policy or your data? Ask in the{" "}
                 <a href={SUPPORT_INVITE_URL} className="text-brand underline hover:text-brand-light">

@@ -84,13 +84,13 @@ export default function ColorTool() {
         onChange={(e) => setInput(e.target.value)}
         placeholder="#FB7C04 or rgb(251, 124, 4)"
         spellCheck={false}
-        className="w-full bg-zinc-950 border border-zinc-800 text-white rounded-md px-4 py-3 text-sm font-mono focus:outline-none focus:border-zinc-700 transition-colors"
+        className="input w-full px-4 py-3 font-mono"
       />
 
       {color && hsl ? (
         <div className="surface rounded-xl mt-6 overflow-hidden">
           <div className="h-32" style={{ backgroundColor: hex ?? undefined }} />
-          <div className="grid grid-cols-3 divide-x divide-zinc-800 text-center">
+          <div className="grid grid-cols-3 divide-x divide-white/10 text-center">
             <div className="p-4">
               <p className="text-xs text-zinc-400 uppercase tracking-wide mb-1">Hex</p>
               <p className="text-sm font-mono text-white">{hex}</p>

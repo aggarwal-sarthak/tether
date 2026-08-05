@@ -80,7 +80,7 @@ export default function DashboardClient() {
                       {guild.icon_url ? (
                         <img src={guild.icon_url} alt="" className="w-10 h-10 rounded-full object-cover shrink-0" />
                       ) : (
-                        <div className="w-10 h-10 rounded-full bg-zinc-800 shrink-0 flex items-center justify-center text-xs font-semibold text-white">
+                        <div className="w-10 h-10 rounded-full glass shrink-0 flex items-center justify-center text-xs font-semibold text-white">
                           {guildInitials(guild.name)}
                         </div>
                       )}

@@ -32,7 +32,7 @@ export default function CalcTool() {
         onChange={(e) => setInput(e.target.value)}
         placeholder="sin(pi / 2) * 10"
         spellCheck={false}
-        className="w-full bg-zinc-950 border border-zinc-800 text-white rounded-md px-4 py-3 text-sm font-mono focus:outline-none focus:border-zinc-700 transition-colors"
+        className="input w-full px-4 py-3 font-mono"
       />
 
       {error ? (
@@ -44,7 +44,7 @@ export default function CalcTool() {
         </div>
       ) : null}
 
-      <div className="mt-8 pt-6 border-t border-zinc-800/60">
+      <div className="mt-8 pt-6 border-t border-white/10">
         <p className="text-xs text-zinc-400 uppercase tracking-wide mb-2">Supported</p>
         <p className="text-sm text-zinc-400">
           <code className="text-zinc-400">+ - * / // % **</code> and{" "}

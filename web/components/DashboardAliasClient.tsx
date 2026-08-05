@@ -3,6 +3,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import DashboardConfigPage from "./DashboardConfigPage";
+import Select from "./Select";
+import EmptyState from "./EmptyState";
 import { useGuildConfig } from "../lib/useGuildConfig";
 import { API_BASE, API_FETCH_OPTIONS } from "../lib/api";
 import type { AliasConfigResponse, CatalogCommand } from "../lib/types";
@@ -27,8 +29,8 @@ export default function DashboardAliasClient() {
     fetch(`${API_BASE}/commands`, API_FETCH_OPTIONS)
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then(setCommands)
-      .catch(() => {});
-  }, []);
+      .catch(() => setError("Couldn't load the command list. Refresh to try again."));
+  }, [setError]);
 
   const subcommands = commands?.find((c) => c.name === command)?.subcommands ?? [];
 
@@ -105,15 +107,15 @@ export default function DashboardAliasClient() {
               placeholder="alias name"
               maxLength={32}
               spellCheck={false}
-              className="sm:w-40 bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-zinc-700 transition-colors"
+              className="input sm:w-40 font-mono"
             />
-            <select
+            <Select
               value={command}
               onChange={(e) => {
                 setCommand(e.target.value);
                 setSubcommand("");
               }}
-              className="bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2.5 text-sm focus:outline-none focus:border-zinc-700"
+              className="sm:w-48"
             >
               <option value="">Select a command...</option>
               {commands?.map((c) => (
@@ -121,20 +123,16 @@ export default function DashboardAliasClient() {
                   {c.name}
                 </option>
               ))}
-            </select>
+            </Select>
             {subcommands.length > 0 && (
-              <select
-                value={subcommand}
-                onChange={(e) => setSubcommand(e.target.value)}
-                className="bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2.5 text-sm focus:outline-none focus:border-zinc-700"
-              >
+              <Select value={subcommand} onChange={(e) => setSubcommand(e.target.value)} className="sm:w-40">
                 <option value="">(none)</option>
                 {subcommands.map((s) => (
                   <option key={s} value={s}>
                     {s}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
             <input
               type="text"
@@ -143,7 +141,7 @@ export default function DashboardAliasClient() {
               placeholder="extra args, e.g. --silent"
               maxLength={200}
               spellCheck={false}
-              className="flex-1 min-w-0 bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-zinc-700 transition-colors"
+              className="input flex-1 min-w-0 font-mono"
             />
             <button
               type="submit"
@@ -155,7 +153,7 @@ export default function DashboardAliasClient() {
           </form>
 
           {aliases.length === 0 ? (
-            <p className="text-sm text-zinc-400">No aliases configured yet.</p>
+            <EmptyState message="No aliases configured yet." />
           ) : (
             <div className="space-y-2">
               {aliases.map((a) => (

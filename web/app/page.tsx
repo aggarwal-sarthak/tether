@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ArrowRight, Plus } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import Reveal from "../components/Reveal";
@@ -151,7 +152,7 @@ export default function Home() {
 
             <h1 className="text-4xl md:text-6xl font-semibold mb-5 leading-[1.08] text-white">
               Server management,<br />
-              without the <span className="text-brand">bloat</span>.
+              without the <span className="text-gradient">bloat</span>.
             </h1>
 
             <p className="text-lg text-zinc-400 mb-8 max-w-lg mx-auto lg:mx-0">
@@ -167,17 +168,15 @@ export default function Home() {
               </a>
               <a href="/commands" className="text-sm text-zinc-400 hover:text-white transition-colors inline-flex items-center gap-1.5">
                 View all commands
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                </svg>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </a>
             </div>
 
             <div className="flex items-center justify-center lg:justify-start gap-4 text-sm text-zinc-400">
               <span>No credit card</span>
-              <span className="w-1 h-1 rounded-full bg-zinc-700" />
+              <span className="w-1 h-1 rounded-full bg-white/20" />
               <span>{stats ? `${stats.latency_ms}ms latency` : "Low latency"}</span>
-              <span className="w-1 h-1 rounded-full bg-zinc-700" />
+              <span className="w-1 h-1 rounded-full bg-white/20" />
               <span>{stats ? stats.uptime : "-"} uptime</span>
             </div>
           </div>
@@ -189,7 +188,7 @@ export default function Home() {
       </section>
 
       {/* Trust strip + Vote rewards, one cohesive "community" section */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8 border-t border-zinc-800/60">
+      <section className="py-20 px-4 sm:px-6 lg:px-8 border-t border-white/10">
         <div className="max-w-6xl mx-auto">
           <Reveal className="text-center mb-14">
             <p className="eyebrow">Verified by</p>
@@ -218,7 +217,7 @@ export default function Home() {
       </section>
 
       {/* Modules, alternating rows */}
-      <section id="modules" className="py-24 px-4 sm:px-6 lg:px-8 border-t border-zinc-800/60">
+      <section id="modules" className="py-24 px-4 sm:px-6 lg:px-8 border-t border-white/10">
         <div className="max-w-7xl mx-auto">
           <Reveal className="max-w-lg mb-20">
             <p className="eyebrow">Modules</p>
@@ -245,7 +244,7 @@ export default function Home() {
       </section>
 
       {/* Free tools teaser */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8 border-t border-zinc-800/60">
+      <section className="py-20 px-4 sm:px-6 lg:px-8 border-t border-white/10">
         <Reveal as="div" className="max-w-6xl mx-auto text-center">
           <p className="eyebrow">Free tools</p>
           <h2 className="h2-section mb-3">Try it before you add it.</h2>
@@ -270,20 +269,20 @@ export default function Home() {
       <LatestUpdate update={update} />
 
       {/* Stats, single hairline bar instead of cards */}
-      <section id="stats" className="py-24 px-4 sm:px-6 lg:px-8 border-t border-zinc-800/60">
+      <section id="stats" className="py-24 px-4 sm:px-6 lg:px-8 border-t border-white/10">
         <div className="max-w-6xl mx-auto">
-          <Reveal className="surface rounded-xl grid grid-cols-2 md:grid-cols-4 divide-y sm:divide-y-0 divide-zinc-800">
-            <div className="p-8 text-center md:border-r border-zinc-800">
+          <Reveal className="surface rounded-xl grid grid-cols-2 md:grid-cols-4 divide-y sm:divide-y-0 divide-white/10">
+            <div className="p-8 text-center md:border-r border-white/10">
               <div className="text-3xl font-semibold text-white mb-1">
                 <StatCounter value={stats?.guilds ?? null} />
               </div>
               <p className="text-sm text-zinc-400">Servers</p>
             </div>
-            <div className="p-8 text-center md:border-r border-zinc-800">
+            <div className="p-8 text-center md:border-r border-white/10">
               <div className="text-3xl font-semibold text-white mb-1">{memberDisplay}</div>
               <p className="text-sm text-zinc-400">Members</p>
             </div>
-            <div className="p-8 text-center md:border-r border-zinc-800">
+            <div className="p-8 text-center md:border-r border-white/10">
               <div className="text-3xl font-semibold text-white mb-1">
                 <StatCounter value={stats?.latency_ms ?? null} suffix="ms" />
               </div>
@@ -298,7 +297,7 @@ export default function Home() {
       </section>
 
       {/* How it works */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8 border-t border-zinc-800/60">
+      <section className="py-20 px-4 sm:px-6 lg:px-8 border-t border-white/10">
         <div className="max-w-4xl mx-auto">
           <Reveal className="text-center mb-14">
             <p className="eyebrow">How it works</p>
@@ -307,7 +306,7 @@ export default function Home() {
           <div className="grid sm:grid-cols-3 gap-10">
             {STEPS.map((s, i) => (
               <Reveal key={s.title} delay={i * 80} className="text-center sm:text-left">
-                <div className="w-8 h-8 rounded-full border border-zinc-700 flex items-center justify-center text-sm font-semibold text-brand mb-4 mx-auto sm:mx-0">
+                <div className="w-8 h-8 rounded-full glass flex items-center justify-center text-sm font-semibold text-brand mb-4 mx-auto sm:mx-0">
                   {s.step}
                 </div>
                 <h3 className="text-lg font-semibold text-white mb-2">{s.title}</h3>
@@ -319,20 +318,18 @@ export default function Home() {
       </section>
 
       {/* FAQ */}
-      <section className="py-24 px-4 sm:px-6 lg:px-8 border-t border-zinc-800/60">
+      <section className="py-24 px-4 sm:px-6 lg:px-8 border-t border-white/10">
         <div className="max-w-2xl mx-auto">
           <Reveal className="mb-12">
             <p className="eyebrow">FAQ</p>
             <h2 className="h2-section">Before you add it</h2>
           </Reveal>
-          <div className="divide-y divide-zinc-800/60">
+          <div className="divide-y divide-white/10">
             {FAQ.map((item, i) => (
               <Reveal as="details" key={item.q} className="group py-5" delay={i * 40}>
                 <summary className="flex items-center justify-between gap-4 cursor-pointer text-white font-medium list-none">
                   {item.q}
-                  <svg className="w-4 h-4 text-zinc-500 shrink-0 transition-transform duration-200 group-open:rotate-45" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 5v14M5 12h14" />
-                  </svg>
+                  <Plus className="w-4 h-4 text-zinc-500 shrink-0 transition-transform duration-200 group-open:rotate-45" aria-hidden="true" />
                 </summary>
                 <p className="text-zinc-400 mt-3 leading-relaxed">{item.a}</p>
               </Reveal>
@@ -342,7 +339,7 @@ export default function Home() {
       </section>
 
       {/* CTA */}
-      <section className="py-28 px-4 sm:px-6 lg:px-8 border-t border-zinc-800/60">
+      <section className="py-28 px-4 sm:px-6 lg:px-8 border-t border-white/10">
         <Reveal as="div" className="max-w-xl mx-auto text-center">
           <h2 className="h2-section mb-4">Ready to wire up your server?</h2>
           <p className="text-zinc-400 mb-8">Takes ten seconds. Use <code className="text-brand">/help</code> once it&apos;s in.</p>

@@ -16,6 +16,7 @@ export default function DashboardPrefixClient() {
   );
   const [input, setInput] = useState("");
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     if (data) setInput(data.prefix ?? "");
@@ -24,6 +25,7 @@ export default function DashboardPrefixClient() {
   async function save(prefix: string | null) {
     setSaving(true);
     setError(null);
+    setSaved(false);
     try {
       const res = await authedFetch(`/dashboard/guilds/${guildId}/prefix-config`, {
         method: "POST",
@@ -33,6 +35,7 @@ export default function DashboardPrefixClient() {
       if (!res.ok) throw new Error((await res.text()) || "Couldn't update the prefix.");
       setData((prev) => (prev ? { ...prev, prefix } : prev));
       setInput(prefix ?? "");
+      setSaved(true);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -64,11 +67,14 @@ export default function DashboardPrefixClient() {
               id="prefix-input"
               type="text"
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={(e) => {
+                setInput(e.target.value);
+                setSaved(false);
+              }}
               placeholder={data.default_prefix}
               maxLength={10}
               spellCheck={false}
-              className="flex-1 min-w-0 bg-zinc-950 border border-zinc-800 text-white rounded-md px-4 py-3 text-sm font-mono focus:outline-none focus:border-zinc-700 transition-colors"
+              className="input flex-1 min-w-0 px-4 py-3 font-mono"
             />
             <button
               onClick={() => save(input)}
@@ -78,6 +84,7 @@ export default function DashboardPrefixClient() {
               Save
             </button>
           </div>
+          {saved && <p className="text-xs text-emerald-400 mt-2">Saved.</p>}
           {data.prefix && (
             <button
               onClick={() => save(null)}

@@ -14,7 +14,7 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
     const code = part.match(/^`([^`]+)`$/);
     if (code) {
       return (
-        <code key={`${keyPrefix}-${i}`} className="text-xs bg-zinc-800 text-zinc-300 px-1 py-0.5 rounded">
+        <code key={`${keyPrefix}-${i}`} className="text-xs bg-white/[0.06] text-zinc-300 px-1 py-0.5 rounded">
           {code[1]}
         </code>
       );

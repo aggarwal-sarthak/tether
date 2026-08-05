@@ -9,7 +9,7 @@ export default function LatestUpdate({ update }: LatestUpdateProps) {
   if (!update || (!update.title && !update.description)) return null;
 
   return (
-    <section className="relative py-20 px-4 sm:px-6 lg:px-8 border-t border-zinc-800/60">
+    <section className="relative py-20 px-4 sm:px-6 lg:px-8 border-t border-white/10">
       <div className="max-w-2xl mx-auto">
         <div className="flex items-center justify-between gap-4 mb-3">
           <p className="eyebrow mb-0">Latest update</p>

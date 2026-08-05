@@ -4,6 +4,8 @@ import { useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import DashboardConfigPage from "./DashboardConfigPage";
 import Switch from "./Switch";
+import Select from "./Select";
+import EmptyState from "./EmptyState";
 import { useGuildConfig } from "../lib/useGuildConfig";
 import type { AutonickConfigResponse, AutonickRule } from "../lib/types";
 
@@ -131,7 +133,7 @@ export default function DashboardAutonickClient() {
               </div>
             </div>
           ))}
-          {data.rules.length === 0 && <p className="text-sm text-zinc-400">No autonick rules yet.</p>}
+          {data.rules.length === 0 && <EmptyState message="No autonick rules yet." />}
 
           {atCap ? (
             <p className="text-sm text-zinc-500 pt-2">
@@ -141,41 +143,32 @@ export default function DashboardAutonickClient() {
             <form onSubmit={createRule} className="surface rounded-xl p-4 space-y-3">
               <p className="text-xs text-zinc-400 uppercase tracking-wide">Add a rule</p>
               <div className="grid sm:grid-cols-2 gap-3">
-                <select
-                  value={target}
-                  onChange={(e) => setTarget(e.target.value)}
-                  className="bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-zinc-700"
-                >
+                <Select value={target} onChange={(e) => setTarget(e.target.value)}>
                   <option value="user">Users</option>
                   <option value="bot">Bots</option>
                   <option value="all">Everyone</option>
-                </select>
-                <select
+                </Select>
+                <Select
                   value={trigger}
                   onChange={(e) => {
                     setTrigger(e.target.value);
                     setRoleId("");
                   }}
-                  className="bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-zinc-700"
                 >
                   <option value="join">On member join</option>
                   <option value="role_add">On role added</option>
                   <option value="role_remove">On role removed</option>
-                </select>
+                </Select>
               </div>
               {needsRole && (
-                <select
-                  value={roleId}
-                  onChange={(e) => setRoleId(e.target.value)}
-                  className="w-full bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-zinc-700"
-                >
+                <Select value={roleId} onChange={(e) => setRoleId(e.target.value)}>
                   <option value="">Select a role...</option>
                   {data.roles.map((r) => (
                     <option key={r.id} value={r.id}>
                       {r.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
               <div className="grid sm:grid-cols-2 gap-3">
                 <input
@@ -184,7 +177,7 @@ export default function DashboardAutonickClient() {
                   onChange={(e) => setPrefix(e.target.value)}
                   placeholder="Prefix (optional)"
                   maxLength={16}
-                  className="bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-zinc-700"
+                  className="input"
                 />
                 <input
                   type="text"
@@ -192,7 +185,7 @@ export default function DashboardAutonickClient() {
                   onChange={(e) => setSuffix(e.target.value)}
                   placeholder="Suffix (optional)"
                   maxLength={16}
-                  className="bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-zinc-700"
+                  className="input"
                 />
               </div>
               <button

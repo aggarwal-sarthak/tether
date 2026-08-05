@@ -12,7 +12,7 @@ interface ToolPageProps {
 export default function ToolPage({ title, description, children }: ToolPageProps) {
   return (
     <>
-      <Navbar />
+      <Navbar active="tools" />
       <main>
         <section className="pt-32 pb-24 px-4 sm:px-6 lg:px-8">
           <div className="max-w-lg mx-auto">
@@ -22,7 +22,7 @@ export default function ToolPage({ title, description, children }: ToolPageProps
 
             {children}
 
-            <div className="mt-16 pt-8 border-t border-zinc-800/60 text-center">
+            <div className="mt-16 pt-8 border-t border-white/10 text-center">
               <p className="text-zinc-400 mb-5">Want this without leaving Discord?</p>
               <a href={INVITE_URL} className="btn-primary px-6 py-3 font-medium inline-block">
                 Add to Discord

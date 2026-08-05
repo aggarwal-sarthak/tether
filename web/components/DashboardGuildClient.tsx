@@ -28,6 +28,7 @@ export default function DashboardGuildClient() {
     "Failed to load this server's config."
   );
   const [pending, setPending] = useState<string | null>(null);
+  const [failedId, setFailedId] = useState<string | null>(null);
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
 
   useEffect(() => {
@@ -56,11 +57,13 @@ export default function DashboardGuildClient() {
 
   async function setCategoryEnabled(category: string, enabled: boolean) {
     setPending(category);
+    setFailedId(null);
     try {
       await postConfig({ category, enabled });
       setConfig((prev) => (prev ? { ...prev, categories: { ...prev.categories, [category]: enabled } } : prev));
     } catch {
       setError(`Couldn't update this module. Try again.`);
+      setFailedId(category);
     } finally {
       setPending(null);
     }
@@ -68,10 +71,12 @@ export default function DashboardGuildClient() {
 
   async function toggleCommand(cmd: CommandEntry) {
     setPending(cmd.name);
+    setFailedId(null);
     try {
       await setCommandEnabled(cmd.name, !cmd.enabled);
     } catch {
       setError(`Couldn't update ${cmd.name}. Try again.`);
+      setFailedId(cmd.name);
     } finally {
       setPending(null);
     }
@@ -82,7 +87,7 @@ export default function DashboardGuildClient() {
 
   return (
     <>
-      <Navbar />
+      <Navbar active="dashboard" />
       <main>
         <section className="pt-32 pb-24 px-4 sm:px-6 lg:px-8">
           <div className="max-w-5xl mx-auto">
@@ -97,8 +102,13 @@ export default function DashboardGuildClient() {
                 <a href="/dashboard" className="text-brand hover:underline">Sign in</a> to manage this server.
               </p>
             )}
+            {session?.token && !guildId && (
+              <p className="text-sm text-red-400 mb-6">
+                No server selected. <a href="/dashboard" className="text-brand hover:underline">Choose a server</a>.
+              </p>
+            )}
             {error && <p className="text-sm text-red-400 mb-6">{error}</p>}
-            {session?.token && !config && !error && (
+            {session?.token && guildId && !config && !error && (
               <div className="grid md:grid-cols-[200px_1fr] gap-8" aria-label="Loading">
                 <div className="space-y-1">
                   <div className="skeleton h-9 rounded-md" />
@@ -116,7 +126,7 @@ export default function DashboardGuildClient() {
 
             {config && (
               <div className="grid md:grid-cols-[200px_1fr] gap-8">
-                <nav className="flex md:flex-col gap-1 overflow-x-auto md:overflow-visible pb-2 md:pb-0 min-w-0">
+                <nav className="flex md:flex-col gap-1 overflow-x-auto md:overflow-visible pb-2 md:pb-0 min-w-0" role="tablist">
                   {categoryList.map((cat) => {
                     const meta = categoryMeta(cat);
                     const enabled = config.categories[cat];
@@ -124,17 +134,19 @@ export default function DashboardGuildClient() {
                     return (
                       <button
                         key={cat}
+                        role="tab"
+                        aria-selected={isActive}
                         onClick={() => setActiveCategory(cat)}
                         className={`shrink-0 flex items-center gap-2 px-3 py-2 rounded-md text-sm text-left border-l-2 transition-colors ${
                           isActive
-                            ? "bg-zinc-900 text-white border-brand"
-                            : "text-zinc-400 border-transparent hover:text-white hover:bg-zinc-900/60"
+                            ? "glass text-white border-brand"
+                            : "text-zinc-400 border-transparent hover:text-white hover:bg-white/[0.04]"
                         }`}
                       >
                         <meta.icon className="w-4 h-4 shrink-0" strokeWidth={2} aria-hidden="true" />
                         <span className="whitespace-nowrap">{meta.label}</span>
                         <span
-                          className={`ml-auto w-1.5 h-1.5 rounded-full shrink-0 ${enabled ? "bg-emerald-500" : "bg-zinc-600"}`}
+                          className={`ml-auto w-1.5 h-1.5 rounded-full shrink-0 ${enabled ? "bg-emerald-500" : "bg-white/20"}`}
                           aria-hidden="true"
                         />
                       </button>
@@ -144,13 +156,17 @@ export default function DashboardGuildClient() {
 
                 <div className="min-w-0">
                   {activeMeta && activeCategory && (
-                    <div className="surface rounded-xl p-5 flex items-center justify-between gap-4 mb-6">
+                    <div className={`surface rounded-xl p-5 flex items-center justify-between gap-4 mb-6 ${failedId === activeCategory ? "border-red-500/40" : ""}`}>
                       <div className="flex items-center gap-3 min-w-0">
                         <activeMeta.icon className="w-5 h-5 text-zinc-400 shrink-0" strokeWidth={2} aria-hidden="true" />
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-white">{activeMeta.label} module</p>
-                          <p className="text-xs text-zinc-400">
-                            {activeEnabled ? "Enabled - commands below can be toggled individually." : "Disabled - every command below is off."}
+                          <p className={`text-xs ${failedId === activeCategory ? "text-red-400" : "text-zinc-400"}`}>
+                            {failedId === activeCategory
+                              ? "Couldn't save - try again."
+                              : activeEnabled
+                              ? "Enabled - commands below can be toggled individually."
+                              : "Disabled - every command below is off."}
                           </p>
                         </div>
                       </div>
@@ -165,10 +181,12 @@ export default function DashboardGuildClient() {
 
                   <div className="space-y-2">
                     {activeCommands.map((cmd) => (
-                      <div key={cmd.name} className="list-row">
+                      <div key={cmd.name} className={`list-row ${failedId === cmd.name ? "border-red-500/40" : ""}`}>
                         <div className="min-w-0">
                           <code className="text-sm text-white font-mono">{cmd.name}</code>
-                          <p className="text-xs text-zinc-400 truncate">{cmd.description}</p>
+                          <p className={`text-xs truncate ${failedId === cmd.name ? "text-red-400" : "text-zinc-400"}`}>
+                            {failedId === cmd.name ? "Couldn't save - try again." : cmd.description}
+                          </p>
                         </div>
                         <div className="flex items-center gap-3 shrink-0">
                           {CONFIGURABLE_COMMANDS[cmd.name] && (

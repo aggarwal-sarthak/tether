@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import DashboardConfigPage from "./DashboardConfigPage";
+import Select from "./Select";
 import { useGuildConfig } from "../lib/useGuildConfig";
 import type { LogConfigResponse } from "../lib/types";
 
@@ -24,7 +25,7 @@ export default function DashboardLogClient() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ type, channel_id: channelId || null }),
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) throw new Error((await res.text()) || "Couldn't update that event. Try again.");
       setData((prev) =>
         prev
           ? {
@@ -36,8 +37,8 @@ export default function DashboardLogClient() {
             }
           : prev
       );
-    } catch {
-      setError("Couldn't update that event. Try again.");
+    } catch (e) {
+      setError((e as Error).message);
     } finally {
       setPending(null);
     }
@@ -59,7 +60,7 @@ export default function DashboardLogClient() {
             <div key={cat.name}>
               <div className="flex items-center gap-2 mb-3">
                 <span className="text-sm font-medium text-zinc-400">{cat.name}</span>
-                <div className="h-px flex-1 bg-zinc-900 ml-2" />
+                <div className="h-px flex-1 bg-white/10 ml-2" />
               </div>
               <div className="space-y-2">
                 {cat.types.map((t) => (
@@ -68,11 +69,11 @@ export default function DashboardLogClient() {
                     className="list-row"
                   >
                     <span className="text-sm text-white truncate min-w-0 flex-1">{t.label}</span>
-                    <select
+                    <Select
                       value={t.channel_id ?? ""}
                       disabled={pending === t.type}
                       onChange={(e) => setChannel(t.type, e.target.value)}
-                      className="bg-zinc-950 border border-zinc-800 text-white rounded-md px-3 py-1.5 text-sm focus:outline-none focus:border-zinc-700 disabled:opacity-50 shrink-0 max-w-[180px]"
+                      className="shrink-0 max-w-[180px]"
                     >
                       <option value="">Not set</option>
                       {data.channels.map((c) => (
@@ -80,7 +81,7 @@ export default function DashboardLogClient() {
                           #{c.name}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
                 ))}
               </div>

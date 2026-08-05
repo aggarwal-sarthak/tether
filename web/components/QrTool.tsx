@@ -61,7 +61,7 @@ export default function QrTool() {
         onChange={(e) => setInput(e.target.value)}
         placeholder="https://example.com"
         spellCheck={false}
-        className="w-full bg-zinc-950 border border-zinc-800 text-white rounded-md px-4 py-3 text-sm font-mono focus:outline-none focus:border-zinc-700 transition-colors"
+        className="input w-full px-4 py-3 font-mono"
       />
 
       {error ? (
