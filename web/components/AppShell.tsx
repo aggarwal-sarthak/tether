@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Menu, X, LogOut, ChevronsUpDown, ExternalLink } from "lucide-react";
+import { Menu, X, LogOut, ChevronsUpDown, ExternalLink, Search, Server } from "lucide-react";
 import { Wordmark } from "./Navbar";
 import Toaster from "./Toaster";
-import { GUILD_NAV, guildHref } from "../lib/dashboardNav";
+import CommandPalette, { type PaletteItem } from "./CommandPalette";
+import { GUILD_SETTINGS, OVERVIEW_ITEM, guildHref, type GuildNavItem } from "../lib/dashboardNav";
+import { usePaletteHotkey, usePaletteShortcutLabel } from "../lib/usePaletteHotkey";
+import { cachedGuildList } from "../lib/guildCache";
 import { SUPPORT_INVITE_URL } from "../lib/api";
-import type { Session } from "../lib/types";
+import type { DashboardGuild, Session } from "../lib/types";
 
 interface AppShellProps {
   guildId: string | null;
@@ -40,8 +43,41 @@ export default function AppShell({
   children,
 }: AppShellProps) {
   const [navOpen, setNavOpen] = useState(false);
+  const [otherGuilds, setOtherGuilds] = useState<DashboardGuild[]>([]);
   const drawerRef = useRef<HTMLElement>(null);
-  const activeItem = GUILD_NAV.find((i) => i.key === active);
+  const palette = usePaletteHotkey();
+  const shortcut = usePaletteShortcutLabel();
+  const activeItem = [OVERVIEW_ITEM, ...GUILD_SETTINGS].find((i) => i.key === active);
+
+  // Cached from the server list, so switching servers costs no request.
+  useEffect(() => setOtherGuilds(cachedGuildList()), []);
+
+  /*
+   * Palette contents: every setting for the server you're in, plus every other
+   * server you administrate. Jumping from "Logging on server A" to "Aliases on
+   * server B" used to be five clicks through the rail and the server list.
+   */
+  const paletteItems: PaletteItem[] = [
+    ...[OVERVIEW_ITEM, ...GUILD_SETTINGS].map((item) => ({
+      id: `nav-${item.key}`,
+      label: item.label,
+      hint: item.hint,
+      group: "This server",
+      icon: item.icon,
+      href: guildHref(guildId, item.path),
+      keywords: item.hint,
+    })),
+    ...otherGuilds
+      .filter((g) => g.id !== guildId)
+      .map((g) => ({
+        id: `guild-${g.id}`,
+        label: g.name,
+        hint: "Switch to this server",
+        group: "Servers",
+        icon: Server,
+        href: `/dashboard/guild?id=${g.id}`,
+      })),
+  ];
 
   useEffect(() => {
     if (!navOpen) return;
@@ -70,6 +106,36 @@ export default function AppShell({
     if (navOpen) node.removeAttribute("inert");
     else node.setAttribute("inert", "");
   }, [navOpen]);
+
+  /** One rail row. Shared so Overview and the settings group can't drift apart. */
+  const railLink = (item: GuildNavItem) => {
+    const isActive = item.key === active;
+    return (
+      <a
+        href={guildHref(guildId, item.path)}
+        aria-current={isActive ? "page" : undefined}
+        onClick={() => setNavOpen(false)}
+        className={`group relative flex min-h-11 items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors duration-fast ease-out lg:min-h-0 ${
+          isActive ? "bg-surface-2 text-ink" : "text-ink-2 hover:bg-surface-1 hover:text-ink"
+        }`}
+      >
+        {/* Active marker sits in the gutter so labels stay aligned whether or
+            not a row is selected. */}
+        <span
+          className={`absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-r-full bg-brand transition-opacity duration-fast ${
+            isActive ? "opacity-100" : "opacity-0"
+          }`}
+          aria-hidden="true"
+        />
+        <item.icon
+          className={`h-4 w-4 shrink-0 ${isActive ? "text-brand" : "text-ink-3 group-hover:text-ink-2"}`}
+          strokeWidth={2}
+          aria-hidden="true"
+        />
+        <span className="truncate">{item.label}</span>
+      </a>
+    );
+  };
 
   const rail = (
     <div className="flex h-full flex-col">
@@ -111,39 +177,29 @@ export default function AppShell({
         </a>
       </div>
 
+      {/* Visible trigger: a keyboard-only shortcut nobody discovers isn't a
+          feature. The kbd hint teaches the binding in place. */}
+      <div className="shrink-0 px-3 pt-3">
+        <button
+          onClick={() => palette.setOpen(true)}
+          className="flex w-full items-center gap-2.5 rounded-lg border border-line bg-surface-1 px-2.5 py-2 text-left text-[13px] text-ink-3 transition-colors duration-fast ease-out hover:border-line-strong hover:bg-surface-2 hover:text-ink-2"
+        >
+          <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span className="flex-1">Jump to…</span>
+          <kbd className="kbd">{shortcut}</kbd>
+        </button>
+      </div>
+
       <nav className="min-h-0 flex-1 overflow-y-auto p-3" aria-label="Server settings">
-        <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-3">Configure</p>
         <ul className="space-y-0.5">
-          {GUILD_NAV.map((item) => {
-            const isActive = item.key === active;
-            return (
-              <li key={item.key}>
-                <a
-                  href={guildHref(guildId, item.path)}
-                  aria-current={isActive ? "page" : undefined}
-                  onClick={() => setNavOpen(false)}
-                  className={`group relative flex min-h-11 items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors duration-fast ease-out lg:min-h-0 ${
-                    isActive ? "bg-surface-2 text-ink" : "text-ink-2 hover:bg-surface-1 hover:text-ink"
-                  }`}
-                >
-                  {/* Active marker sits in the gutter so labels stay aligned
-                      whether or not a row is selected. */}
-                  <span
-                    className={`absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-r-full bg-brand transition-opacity duration-fast ${
-                      isActive ? "opacity-100" : "opacity-0"
-                    }`}
-                    aria-hidden="true"
-                  />
-                  <item.icon
-                    className={`h-4 w-4 shrink-0 ${isActive ? "text-brand" : "text-ink-3 group-hover:text-ink-2"}`}
-                    strokeWidth={2}
-                    aria-hidden="true"
-                  />
-                  <span className="truncate">{item.label}</span>
-                </a>
-              </li>
-            );
-          })}
+          <li>{railLink(OVERVIEW_ITEM)}</li>
+        </ul>
+
+        <p className="mb-2 mt-4 px-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-3">Configure</p>
+        <ul className="space-y-0.5">
+          {GUILD_SETTINGS.map((item) => (
+            <li key={item.key}>{railLink(item)}</li>
+          ))}
         </ul>
       </nav>
 
@@ -217,6 +273,13 @@ export default function AppShell({
             <p className="truncate text-sm font-medium text-ink">{activeItem?.label ?? "Dashboard"}</p>
             {guildName && <p className="truncate text-[11px] text-ink-3">{guildName}</p>}
           </div>
+          <button
+            onClick={() => palette.setOpen(true)}
+            className="-mr-2 inline-flex h-11 w-11 items-center justify-center rounded-lg text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink"
+            aria-label="Search settings and servers"
+          >
+            <Search className="h-[18px] w-[18px]" aria-hidden="true" />
+          </button>
         </div>
 
         <main id="main" className="min-w-0 flex-1">
@@ -224,6 +287,12 @@ export default function AppShell({
         </main>
       </div>
 
+      <CommandPalette
+        items={paletteItems}
+        open={palette.open}
+        onClose={palette.close}
+        placeholder="Jump to a setting or server…"
+      />
       <Toaster />
     </div>
   );

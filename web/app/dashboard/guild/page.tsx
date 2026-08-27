@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import DashboardGuildClient from "../../../components/DashboardGuildClient";
+import DashboardOverviewClient from "../../../components/DashboardOverviewClient";
 
 export const metadata: Metadata = {
-  title: "Server config - Tether",
+  title: "Server overview - Tether",
   robots: { index: false },
 };
 
 export default function DashboardGuildPage() {
   return (
     <Suspense>
-      <DashboardGuildClient />
+      <DashboardOverviewClient />
     </Suspense>
   );
 }

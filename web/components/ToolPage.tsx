@@ -28,7 +28,7 @@ export default function ToolPage({ title, description, cmd, children }: ToolPage
 
             {/* Without this, every tool was a dead end: switching meant going
                 back to /tools first. */}
-            <nav aria-label="Tools" className="-mx-5 mb-8 flex gap-1.5 overflow-x-auto px-5 no-scrollbar max-sm:mask-fade-x sm:mx-0 sm:flex-wrap sm:px-0">
+            <nav aria-label="Tools" className="scroll-strip -mx-5 mb-8 gap-1.5 px-5 max-sm:mask-fade-x sm:mx-0 sm:flex-wrap sm:px-0 sm:[contain:none]">
               {TOOLS.map((tool) => {
                 const on = tool.cmd === cmd;
                 return (

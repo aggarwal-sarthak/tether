@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Menu, X } from "lucide-react";
+import { Menu, X, Search } from "lucide-react";
+import SitePalette from "./SitePalette";
+import { usePaletteHotkey, usePaletteShortcutLabel } from "../lib/usePaletteHotkey";
 import { INVITE_URL, SUPPORT_INVITE_URL } from "../lib/api";
 
 interface NavbarProps {
@@ -33,6 +35,8 @@ export function Wordmark({ className = "" }: { className?: string }) {
 export default function Navbar({ active }: NavbarProps) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const palette = usePaletteHotkey();
+  const shortcut = usePaletteShortcutLabel();
   const isHome = active === "home";
   const links = isHome ? [...LINKS, ...HOME_ANCHORS] : [{ key: "home", href: "/", label: "Home" }, ...LINKS];
 
@@ -57,7 +61,7 @@ export default function Navbar({ active }: NavbarProps) {
       }`}
     >
       <div className="shell">
-        <div className="flex h-14 items-center justify-between gap-4">
+        <div className="flex h-14 items-center justify-between gap-2 sm:gap-4">
           <a href="/" className="shrink-0 rounded-md" aria-current={isHome ? "page" : undefined}>
             <Wordmark />
             <span className="sr-only">Tether home</span>
@@ -82,6 +86,15 @@ export default function Navbar({ active }: NavbarProps) {
           </nav>
 
           <div className="hidden shrink-0 items-center gap-2 lg:flex">
+            <button
+              onClick={() => palette.setOpen(true)}
+              className="flex h-9 items-center gap-2 rounded-lg border border-line bg-surface-1 pl-2.5 pr-2 text-[13px] text-ink-3 transition-colors duration-fast ease-out hover:border-line-strong hover:bg-surface-2 hover:text-ink-2"
+              aria-label="Search commands, tools, and pages"
+            >
+              <Search className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Search</span>
+              <kbd className="kbd">{shortcut}</kbd>
+            </button>
             <a href={SUPPORT_INVITE_URL} className="btn-ghost btn-sm">
               Support
             </a>
@@ -89,6 +102,14 @@ export default function Navbar({ active }: NavbarProps) {
               Add to Discord
             </a>
           </div>
+
+          <button
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink lg:hidden"
+            onClick={() => palette.setOpen(true)}
+            aria-label="Search commands, tools, and pages"
+          >
+            <Search className="h-[18px] w-[18px]" aria-hidden="true" />
+          </button>
 
           <button
             className="-mr-2 inline-flex h-11 w-11 items-center justify-center rounded-lg text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink lg:hidden"
@@ -139,6 +160,8 @@ export default function Navbar({ active }: NavbarProps) {
           </div>
         </div>
       </div>
+
+      <SitePalette open={palette.open} onClose={palette.close} />
     </header>
   );
 }

@@ -37,3 +37,10 @@ export function cachedGuild(guildId: string | null): { name: string; icon_url: s
   if (!guildId) return null;
   return read()[guildId] ?? null;
 }
+
+/** Every cached server, for the palette's server switcher. */
+export function cachedGuildList(): DashboardGuild[] {
+  return Object.entries(read())
+    .map(([id, g]) => ({ id, name: g.name, icon_url: g.icon_url }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}

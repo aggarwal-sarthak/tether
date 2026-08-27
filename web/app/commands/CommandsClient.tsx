@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { AlertCircle, Search, SearchX, ShieldAlert } from "lucide-react";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
@@ -15,6 +16,7 @@ import type { Stats, CatalogCommand } from "../../lib/types";
 export default function CommandsClient() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [commands, setCommands] = useState<CatalogCommand[] | null>(null);
+  const params = useSearchParams();
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -33,6 +35,12 @@ export default function CommandsClient() {
   }, []);
 
   useFavicon(stats?.avatar_url);
+
+  // ?q= lets the palette (and any shared link) land on a pre-filtered view.
+  useEffect(() => {
+    const q = params.get("q");
+    if (q) setSearch(q);
+  }, [params]);
 
   // "/" focuses search, the way it does in Discord itself. Escape clears.
   useEffect(() => {
@@ -129,7 +137,7 @@ export default function CommandsClient() {
             </div>
 
             {categories.length > 1 && (
-              <div className="-mx-5 mt-2.5 flex gap-1.5 overflow-x-auto px-5 no-scrollbar max-sm:mask-fade-x sm:mx-0 sm:flex-wrap sm:px-0">
+              <div className="scroll-strip -mx-5 mt-2.5 gap-1.5 px-5 max-sm:mask-fade-x sm:mx-0 sm:flex-wrap sm:px-0 sm:[contain:none]">
                 <button
                   onClick={() => setActiveCategory(null)}
                   aria-pressed={activeCategory === null}

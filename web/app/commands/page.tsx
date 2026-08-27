@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import CommandsClient from "./CommandsClient";
 import { pageMetadata } from "../../lib/metadata";
 
@@ -8,5 +9,9 @@ export const metadata = pageMetadata(
 );
 
 export default function CommandsPage() {
-  return <CommandsClient />;
+  return (
+    <Suspense>
+      <CommandsClient />
+    </Suspense>
+  );
 }

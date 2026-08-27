@@ -159,7 +159,7 @@ export default function DashboardStatusroleClient() {
                       </span>
                       <span className={`text-sm font-medium ${on ? "text-ink" : "text-ink-2"}`}>{c.label}</span>
                     </span>
-                    <span className="mt-1 block pl-[1.375rem] text-xs text-ink-3">{c.hint}</span>
+                    <span className={`mt-1 block pl-[1.375rem] text-xs ${on ? "text-ink-2" : "text-ink-3"}`}>{c.hint}</span>
                   </button>
                 );
               })}

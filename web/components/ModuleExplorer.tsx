@@ -35,7 +35,7 @@ export default function ModuleExplorer() {
         aria-label="Modules"
         aria-orientation="vertical"
         onKeyDown={onKeyDown}
-        className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 no-scrollbar max-md:mask-fade-x md:mx-0 md:flex-col md:gap-1 md:overflow-visible md:px-0"
+        className="scroll-strip -mx-5 gap-2 px-5 pb-1 max-md:mask-fade-x md:mx-0 md:flex-col md:gap-1 md:overflow-visible md:px-0 md:[contain:none]"
       >
         {MODULES.map((m, i) => {
           const isActive = i === active;

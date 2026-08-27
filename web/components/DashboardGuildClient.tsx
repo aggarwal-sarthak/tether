@@ -113,7 +113,7 @@ export default function DashboardGuildClient() {
       guildId={guildId}
       guildName={config?.guild?.name ?? cached?.name}
       guildIconUrl={cached?.icon_url}
-      active="overview"
+      active="modules"
       session={session}
       onSignOut={signOut}
     >
@@ -176,7 +176,7 @@ export default function DashboardGuildClient() {
               {/* Module strip. A row of tabs beats a sidebar-within-a-sidebar,
                   and the dot carries enabled state without a second control. */}
               <div
-                className="-mx-5 mb-6 flex gap-2 overflow-x-auto px-5 pb-1 no-scrollbar mask-fade-x sm:mx-0 sm:px-0"
+                className="scroll-strip -mx-5 mb-6 gap-2 px-5 pb-1 mask-fade-x sm:mx-0 sm:px-0"
                 role="tablist"
                 aria-label="Modules"
               >

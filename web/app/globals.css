@@ -325,6 +325,20 @@ h3 {
     mask-image: linear-gradient(to right, transparent, #000 12px, #000 calc(100% - 12px), transparent);
   }
 
+  /*
+   * Horizontal scroll strip: tab rows and filter chips that scroll sideways on
+   * narrow screens.
+   *
+   * `contain: paint` is load-bearing, not an optimisation. Without it the
+   * overflowing children still count toward the DOCUMENT's scroll width, so the
+   * whole page scrolls sideways on mobile even though the strip itself clips
+   * correctly. Clipping an ancestor does not fix it; only paint containment does.
+   */
+  .scroll-strip {
+    @apply flex overflow-x-auto no-scrollbar;
+    contain: paint;
+  }
+
   .no-scrollbar {
     scrollbar-width: none;
   }
