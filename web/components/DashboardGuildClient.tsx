@@ -2,37 +2,51 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import Navbar from "./Navbar";
-import Footer from "./Footer";
+import { AlertCircle, Search, SearchX, SlidersHorizontal } from "lucide-react";
+import AppShell from "./AppShell";
 import Switch from "./Switch";
+import EmptyState from "./EmptyState";
+import Cmd from "./Cmd";
 import { useGuildConfig } from "../lib/useGuildConfig";
+import { useSession } from "../lib/useSession";
+import { cachedGuild } from "../lib/guildCache";
 import { CATEGORY_ORDER, categoryMeta } from "../lib/categories";
+import { guildHref } from "../lib/dashboardNav";
+import { dashboardLoginUrl } from "../lib/api";
+import { toast } from "../lib/toast";
 import type { GuildConfigResponse, CommandEntry } from "../lib/types";
 
-const CONFIGURABLE_COMMANDS: Record<string, string> = {
-  log: "log",
-  alias: "alias",
-  prefix: "prefix",
-  sticky: "sticky",
-  autonick: "autonick",
-  statusrole: "statusrole",
-  slowmode: "slowmode",
+/** Commands with a dedicated settings page in the rail. */
+const CONFIGURABLE: Record<string, string> = {
+  log: "/log",
+  alias: "/alias",
+  prefix: "/prefix",
+  sticky: "/sticky",
+  autonick: "/autonick",
+  statusrole: "/statusrole",
+  slowmode: "/slowmode",
 };
 
 export default function DashboardGuildClient() {
   const params = useSearchParams();
   const guildId = params.get("id");
-  const { session, data: config, setData: setConfig, error, setError, postConfig } = useGuildConfig<GuildConfigResponse>(
-    guildId,
-    "config",
-    "Failed to load this server's config."
-  );
+  const { signOut } = useSession();
+  const { session, data: config, setData: setConfig, error, setError, postConfig } =
+    useGuildConfig<GuildConfigResponse>(guildId, "config", "Couldn't load this server's configuration.");
+
   const [pending, setPending] = useState<string | null>(null);
-  const [failedId, setFailedId] = useState<string | null>(null);
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [cached, setCached] = useState<{ name: string; icon_url: string | null } | null>(null);
+
+  useEffect(() => setCached(cachedGuild(guildId)), [guildId]);
 
   useEffect(() => {
-    if (config) setActiveCategory((prev) => prev ?? CATEGORY_ORDER.find((c) => c in config.categories) ?? Object.keys(config.categories)[0]);
+    if (config) {
+      setActiveCategory(
+        (prev) => prev ?? CATEGORY_ORDER.find((c) => c in config.categories) ?? Object.keys(config.categories)[0]
+      );
+    }
   }, [config]);
 
   const categoryList = useMemo(() => {
@@ -41,29 +55,33 @@ export default function DashboardGuildClient() {
     return [...CATEGORY_ORDER.filter((c) => present.includes(c)), ...present.filter((c) => !CATEGORY_ORDER.includes(c))];
   }, [config]);
 
+  const term = search.trim().toLowerCase();
+
   const activeCommands = useMemo(() => {
     if (!config || !activeCategory) return [];
-    return config.commands.filter((c) => c.category === activeCategory);
-  }, [config, activeCategory]);
+    return config.commands
+      .filter((c) => c.category === activeCategory)
+      .filter((c) => !term || c.name.toLowerCase().includes(term) || (c.description || "").toLowerCase().includes(term));
+  }, [config, activeCategory, term]);
 
-  async function setCommandEnabled(name: string, enabled: boolean) {
-    await postConfig({ command: name, enabled });
-    setConfig((prev) =>
-      prev
-        ? { ...prev, commands: prev.commands.map((c) => (c.name === name ? { ...c, enabled } : c)) }
-        : prev
-    );
-  }
+  const enabledCount = useMemo(
+    () => (config && activeCategory ? config.commands.filter((c) => c.category === activeCategory && c.enabled).length : 0),
+    [config, activeCategory]
+  );
+  const totalInCategory = useMemo(
+    () => (config && activeCategory ? config.commands.filter((c) => c.category === activeCategory).length : 0),
+    [config, activeCategory]
+  );
 
   async function setCategoryEnabled(category: string, enabled: boolean) {
     setPending(category);
-    setFailedId(null);
+    setError(null);
     try {
       await postConfig({ category, enabled });
       setConfig((prev) => (prev ? { ...prev, categories: { ...prev.categories, [category]: enabled } } : prev));
+      toast(`${categoryMeta(category).label} module ${enabled ? "enabled" : "disabled"}.`);
     } catch {
-      setError(`Couldn't update this module. Try again.`);
-      setFailedId(category);
+      toast(`Couldn't update the ${categoryMeta(category).label} module.`, "error");
     } finally {
       setPending(null);
     }
@@ -71,149 +89,228 @@ export default function DashboardGuildClient() {
 
   async function toggleCommand(cmd: CommandEntry) {
     setPending(cmd.name);
-    setFailedId(null);
+    setError(null);
     try {
-      await setCommandEnabled(cmd.name, !cmd.enabled);
+      await postConfig({ command: cmd.name, enabled: !cmd.enabled });
+      setConfig((prev) =>
+        prev
+          ? { ...prev, commands: prev.commands.map((c) => (c.name === cmd.name ? { ...c, enabled: !cmd.enabled } : c)) }
+          : prev
+      );
+      toast(`/${cmd.name} ${cmd.enabled ? "disabled" : "enabled"}.`);
     } catch {
-      setError(`Couldn't update ${cmd.name}. Try again.`);
-      setFailedId(cmd.name);
+      toast(`Couldn't update /${cmd.name}.`, "error");
     } finally {
       setPending(null);
     }
   }
 
   const activeMeta = activeCategory ? categoryMeta(activeCategory) : null;
-  const activeEnabled = activeCategory ? config?.categories[activeCategory] : true;
+  const categoryEnabled = activeCategory ? config?.categories[activeCategory] : true;
 
   return (
-    <>
-      <Navbar active="dashboard" />
-      <main>
-        <section className="pt-32 pb-24 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-5xl mx-auto">
-            <p className="eyebrow">Dashboard</p>
-            <h1 className="h1-page">
-              {config?.guild?.name || "Server config"}
-            </h1>
-            <p className="text-zinc-400 mb-10">Turn whole modules off, or fine-tune individual commands.</p>
+    <AppShell
+      guildId={guildId}
+      guildName={config?.guild?.name ?? cached?.name}
+      guildIconUrl={cached?.icon_url}
+      active="overview"
+      session={session}
+      onSignOut={signOut}
+    >
+      <div className="page-x py-8 sm:py-10">
+        <div className="mx-auto max-w-4xl">
+          <header className="mb-8">
+            <h1 className="h-page">Modules &amp; commands</h1>
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-2">
+              Turn a whole module off, or disable individual commands inside it. Changes apply immediately.
+            </p>
+          </header>
 
-            {session === null && (
-              <p className="text-sm text-zinc-400">
-                <a href="/dashboard" className="text-brand hover:underline">Sign in</a> to manage this server.
+          {session === null && (
+            <div className="card p-6">
+              <h2 className="font-display text-lg font-bold text-ink">Sign in to continue</h2>
+              <p className="mb-5 mt-1.5 text-sm text-ink-2">
+                You need to be signed in with Discord to manage this server.
               </p>
-            )}
-            {session?.token && !guildId && (
-              <p className="text-sm text-red-400 mb-6">
-                No server selected. <a href="/dashboard" className="text-brand hover:underline">Choose a server</a>.
-              </p>
-            )}
-            {error && <p className="text-sm text-red-400 mb-6">{error}</p>}
-            {session?.token && guildId && !config && !error && (
-              <div className="grid md:grid-cols-[200px_1fr] gap-8" aria-label="Loading">
-                <div className="space-y-1">
-                  <div className="skeleton h-9 rounded-md" />
-                  <div className="skeleton h-9 rounded-md" />
-                  <div className="skeleton h-9 rounded-md" />
-                </div>
-                <div className="space-y-2">
-                  <div className="skeleton h-16 rounded-xl mb-4" />
-                  <div className="skeleton h-12 rounded-lg" />
-                  <div className="skeleton h-12 rounded-lg" />
-                  <div className="skeleton h-12 rounded-lg" />
-                </div>
+              <a href={dashboardLoginUrl()} className="btn-primary btn-md">
+                Sign in with Discord
+              </a>
+            </div>
+          )}
+
+          {session?.token && !guildId && (
+            <div className="msg-error" role="alert">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="text-ink">
+                No server selected.{" "}
+                <a href="/dashboard" className="font-medium text-brand hover:underline">Choose a server</a>.
+              </span>
+            </div>
+          )}
+
+          {error && (
+            <div className="msg-error mb-6" role="alert">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="text-ink">{error}</span>
+            </div>
+          )}
+
+          {session?.token && guildId && !config && !error && (
+            <div aria-busy="true" aria-label="Loading">
+              <div className="mb-6 flex gap-2 overflow-hidden">
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <div key={i} className="skeleton h-9 w-28 shrink-0" />
+                ))}
               </div>
-            )}
+              <div className="skeleton mb-4 h-[4.5rem]" />
+              <div className="space-y-2">
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <div key={i} className="skeleton h-14" />
+                ))}
+              </div>
+            </div>
+          )}
 
-            {config && (
-              <div className="grid md:grid-cols-[200px_1fr] gap-8">
-                <nav className="flex md:flex-col gap-1 overflow-x-auto md:overflow-visible pb-2 md:pb-0 min-w-0" role="tablist">
-                  {categoryList.map((cat) => {
-                    const meta = categoryMeta(cat);
-                    const enabled = config.categories[cat];
-                    const isActive = cat === activeCategory;
-                    return (
-                      <button
-                        key={cat}
-                        role="tab"
-                        aria-selected={isActive}
-                        onClick={() => setActiveCategory(cat)}
-                        className={`shrink-0 flex items-center gap-2 px-3 py-2 rounded-md text-sm text-left border-l-2 transition-colors ${
-                          isActive
-                            ? "glass text-white border-brand"
-                            : "text-zinc-400 border-transparent hover:text-white hover:bg-white/[0.04]"
-                        }`}
-                      >
-                        <meta.icon className="w-4 h-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-                        <span className="whitespace-nowrap">{meta.label}</span>
-                        <span
-                          className={`ml-auto w-1.5 h-1.5 rounded-full shrink-0 ${enabled ? "bg-emerald-500" : "bg-white/20"}`}
-                          aria-hidden="true"
-                        />
-                      </button>
-                    );
-                  })}
-                </nav>
+          {config && (
+            <>
+              {/* Module strip. A row of tabs beats a sidebar-within-a-sidebar,
+                  and the dot carries enabled state without a second control. */}
+              <div
+                className="-mx-5 mb-6 flex gap-2 overflow-x-auto px-5 pb-1 no-scrollbar mask-fade-x sm:mx-0 sm:px-0"
+                role="tablist"
+                aria-label="Modules"
+              >
+                {categoryList.map((cat) => {
+                  const meta = categoryMeta(cat);
+                  const on = config.categories[cat];
+                  const isActive = cat === activeCategory;
+                  return (
+                    <button
+                      key={cat}
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setActiveCategory(cat)}
+                      className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border px-3 text-[13px] font-medium transition-colors duration-fast ease-out ${
+                        isActive
+                          ? "border-line-strong bg-surface-2 text-ink"
+                          : "border-line text-ink-2 hover:bg-surface-1 hover:text-ink"
+                      }`}
+                    >
+                      <meta.icon className={`h-4 w-4 ${isActive ? "text-brand" : ""}`} strokeWidth={2} aria-hidden="true" />
+                      {meta.label}
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${on ? "bg-ok" : "bg-line-strong"}`}
+                        aria-hidden="true"
+                      />
+                      <span className="sr-only">{on ? "enabled" : "disabled"}</span>
+                    </button>
+                  );
+                })}
+              </div>
 
-                <div className="min-w-0">
-                  {activeMeta && activeCategory && (
-                    <div className={`surface rounded-xl p-5 flex items-center justify-between gap-4 mb-6 ${failedId === activeCategory ? "border-red-500/40" : ""}`}>
-                      <div className="flex items-center gap-3 min-w-0">
-                        <activeMeta.icon className="w-5 h-5 text-zinc-400 shrink-0" strokeWidth={2} aria-hidden="true" />
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold text-white">{activeMeta.label} module</p>
-                          <p className={`text-xs ${failedId === activeCategory ? "text-red-400" : "text-zinc-400"}`}>
-                            {failedId === activeCategory
-                              ? "Couldn't save - try again."
-                              : activeEnabled
-                              ? "Enabled - commands below can be toggled individually."
-                              : "Disabled - every command below is off."}
-                          </p>
-                        </div>
+              {activeMeta && activeCategory && (
+                <>
+                  {/* Module master switch. Its own card so it reads as governing
+                      the list below rather than being one more row in it. */}
+                  <div className="card mb-4 flex flex-wrap items-center justify-between gap-4 p-4">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-2 border border-line">
+                        <activeMeta.icon className="h-5 w-5 text-brand" strokeWidth={2} aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="font-medium text-ink">{activeMeta.label}</p>
+                        <p className="text-[13px] text-ink-2">
+                          {categoryEnabled ? (
+                            <>
+                              <span className="tabular-nums text-ink">{enabledCount}</span> of{" "}
+                              <span className="tabular-nums">{totalInCategory}</span> commands enabled
+                            </>
+                          ) : (
+                            "Module off — every command below is disabled"
+                          )}
+                        </p>
                       </div>
-                      <Switch
-                        checked={!!activeEnabled}
-                        disabled={pending === activeCategory}
-                        onChange={(v) => setCategoryEnabled(activeCategory, v)}
-                        label={`Toggle ${activeMeta.label} module`}
+                    </div>
+                    <Switch
+                      checked={!!categoryEnabled}
+                      busy={pending === activeCategory}
+                      onChange={(v) => setCategoryEnabled(activeCategory, v)}
+                      label={`Toggle ${activeMeta.label} module`}
+                    />
+                  </div>
+
+                  {totalInCategory > 8 && (
+                    <div className="relative mb-3">
+                      <label htmlFor="cmd-filter" className="sr-only">Filter commands in this module</label>
+                      <Search
+                        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3"
+                        aria-hidden="true"
+                      />
+                      <input
+                        id="cmd-filter"
+                        type="search"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        placeholder={`Filter ${totalInCategory} commands...`}
+                        className="field pl-9"
                       />
                     </div>
                   )}
 
-                  <div className="space-y-2">
-                    {activeCommands.map((cmd) => (
-                      <div key={cmd.name} className={`list-row ${failedId === cmd.name ? "border-red-500/40" : ""}`}>
-                        <div className="min-w-0">
-                          <code className="text-sm text-white font-mono">{cmd.name}</code>
-                          <p className={`text-xs truncate ${failedId === cmd.name ? "text-red-400" : "text-zinc-400"}`}>
-                            {failedId === cmd.name ? "Couldn't save - try again." : cmd.description}
-                          </p>
+                  {activeCommands.length === 0 ? (
+                    <EmptyState
+                      icon={SearchX}
+                      message={term ? `No command matches "${search.trim()}".` : "This module has no commands."}
+                      action={
+                        term && (
+                          <button onClick={() => setSearch("")} className="btn-secondary btn-sm">
+                            Clear filter
+                          </button>
+                        )
+                      }
+                    />
+                  ) : (
+                    <div className={`stack ${categoryEnabled ? "" : "opacity-60"}`}>
+                      {activeCommands.map((cmd) => (
+                        <div key={cmd.name} className="stack-row">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Cmd name={cmd.name} />
+                              {cmd.permissions?.length > 0 && (
+                                <span className="badge-warn">{cmd.permissions.join(", ")}</span>
+                              )}
+                            </div>
+                            <p className="mt-1 text-[13px] text-ink-2">{cmd.description}</p>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-2">
+                            {CONFIGURABLE[cmd.name] && (
+                              <a
+                                href={guildHref(guildId, CONFIGURABLE[cmd.name])}
+                                className="btn-ghost btn-xs"
+                                aria-label={`Configure ${cmd.name}`}
+                              >
+                                <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                                Configure
+                              </a>
+                            )}
+                            <Switch
+                              checked={cmd.enabled && !!categoryEnabled}
+                              disabled={!categoryEnabled}
+                              busy={pending === cmd.name}
+                              onChange={() => toggleCommand(cmd)}
+                              label={`Toggle ${cmd.name}`}
+                            />
+                          </div>
                         </div>
-                        <div className="flex items-center gap-3 shrink-0">
-                          {CONFIGURABLE_COMMANDS[cmd.name] && (
-                            <a
-                              href={`/dashboard/guild/${CONFIGURABLE_COMMANDS[cmd.name]}?id=${guildId}`}
-                              className="text-xs text-brand hover:underline"
-                            >
-                              Configure &rarr;
-                            </a>
-                          )}
-                          <Switch
-                            checked={cmd.enabled && !!activeEnabled}
-                            disabled={!activeEnabled || pending === cmd.name}
-                            onChange={() => toggleCommand(cmd)}
-                            label={`Toggle ${cmd.name}`}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        </section>
-      </main>
-      <Footer />
-    </>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </AppShell>
   );
 }

@@ -7,105 +7,44 @@ import Footer from "../components/Footer";
 import Reveal from "../components/Reveal";
 import StatCounter from "../components/StatCounter";
 import DiscordPreview from "../components/DiscordPreview";
-import CommandPalette from "../components/CommandPalette";
+import ModuleExplorer from "../components/ModuleExplorer";
 import LatestUpdate from "../components/LatestUpdate";
 import SupportWidget from "../components/SupportWidget";
+import Cmd from "../components/Cmd";
 import { API_BASE, API_FETCH_OPTIONS, INVITE_URL, DISCORD_CLIENT_ID, SUPPORT_INVITE_URL, VOTE_URL } from "../lib/api";
 import { useFavicon } from "../lib/useFavicon";
 import { TOOLS } from "../lib/tools";
 import type { Stats, UpdateEntry } from "../lib/types";
 
-const VERIFIED_BY = [
+const LISTED_ON = [
   { name: "top.gg", url: `https://top.gg/bot/${DISCORD_CLIENT_ID}` },
   { name: "discord.bots.gg", url: `https://discord.bots.gg/bots/${DISCORD_CLIENT_ID}` },
   { name: "botlist.me", url: `https://botlist.me/bots/${DISCORD_CLIENT_ID}` },
   { name: "discordbotlist.com", url: `https://discordbotlist.com/bots/${DISCORD_CLIENT_ID}` },
-  { name: "cybralist.com", url: `https://cybralist.com/bots/${DISCORD_CLIENT_ID}` },
   { name: "discords.com", url: `https://discords.com/bots/bot/${DISCORD_CLIENT_ID}` },
   { name: "discordforge.org", url: `https://discordforge.org/bot/${DISCORD_CLIENT_ID}` },
 ];
 
 const FAQ = [
-  {
-    q: "Is Tether free?",
-    a: "Yes, completely. Every command is free, with no premium tier or paywall.",
-  },
+  { q: "Is Tether free?", a: "Yes, completely. Every command is free, with no premium tier and no paywalled features." },
   {
     q: "What permissions does it need?",
-    a: "Only what each command requires. Every command's exact permission requirements are listed on the commands page.",
+    a: "Only what each command requires. Every command's exact permission requirements are listed on the commands page, and you can disable any command you'd rather it not have.",
   },
   {
     q: "Can I disable features I don't use?",
-    a: "Yes. Every module, and every individual command inside it, can be toggled off per server.",
+    a: "Yes. Every module, and every individual command inside it, can be toggled off per server from the dashboard.",
   },
   {
     q: "Is my server's data safe?",
-    a: "Tether only stores what its enabled features need, like reminders or a custom prefix. Nothing more.",
+    a: "Tether only stores what its enabled features need — a custom prefix, your reminders, sticky message text. Message content is never stored.",
   },
 ];
 
 const STEPS = [
-  { step: "1", title: "Add to Discord", desc: "Click the button above and pick your server from the list." },
-  { step: "2", title: "Authorize", desc: "Approve the permissions. Each command only requests what it needs." },
-  { step: "3", title: "Type /help", desc: "See every command, organized by module, right inside Discord." },
-];
-
-const MODULES = [
-  {
-    eyebrow: "Admin",
-    title: "Configure once, forget it.",
-    desc: "Sticky messages, auto-nicknames, status roles, and per-command permissions let you set your server's rules and have Tether enforce them.",
-    commands: [
-      { name: "/sticky set", desc: "Pin a repeating message to a channel" },
-      { name: "/autonick", desc: "Rename members on join via template" },
-      { name: "/statusrole add", desc: "Auto-assign a role by status text" },
-      { name: "/prefix", desc: "Change the bot's command prefix" },
-    ],
-  },
-  {
-    eyebrow: "Moderation",
-    title: "Moderation that doesn't get in the way.",
-    desc: "Ban, kick, purge, and lock channels in one command. Adaptive slowmode calms chat spam automatically, no babysitting required.",
-    commands: [
-      { name: "/ban", desc: "Ban a member, with an optional reason" },
-      { name: "/purge", desc: "Bulk delete by count, bots, or images" },
-      { name: "/lock", desc: "Lock a channel from further messages" },
-      { name: "/slowmode auto", desc: "Adaptive slowmode based on activity" },
-    ],
-  },
-  {
-    eyebrow: "Utility",
-    title: "The everyday stuff, done well.",
-    desc: "Reminders, AFK status, server info, and AI-powered chat summaries mean nobody has to scroll up 200 messages to catch up.",
-    commands: [
-      { name: "/remind", desc: "Natural syntax reminders like 30m or 2h" },
-      { name: "/afk", desc: "Set an away status members will see" },
-      { name: "/summarize", desc: "AI summary of recent channel activity" },
-      { name: "/userinfo", desc: "Full member info in one embed" },
-    ],
-  },
-  {
-    eyebrow: "Valorant",
-    title: "Stats your server actually wants.",
-    desc: "Real-time rank, match history, and store previews pulled straight from Riot's API. Link an account once, never re-enter it.",
-    commands: [
-      { name: "/val profile", desc: "Rank, tier, RR, and season history" },
-      { name: "/val stats", desc: "K/D, ACS, ADR, headshot percentage" },
-      { name: "/val store", desc: "Today's featured skins and bundles" },
-      { name: "/val link", desc: "Connect a Riot account permanently" },
-    ],
-  },
-  {
-    eyebrow: "Information",
-    title: "Answers, without leaving Discord.",
-    desc: "Latency, uptime, member counts, and a searchable help menu. Everything you need to know about the bot or your server, on demand.",
-    commands: [
-      { name: "/help", desc: "Browse every command by category" },
-      { name: "/stats", desc: "Uptime, latency, memory, and shard info" },
-      { name: "/membercount", desc: "Total, human, and bot member counts" },
-      { name: "/ping", desc: "API and WebSocket latency" },
-    ],
-  },
+  { n: "01", title: "Add to Discord", desc: "Pick your server and approve the permissions. Takes about ten seconds." },
+  { n: "02", title: "Turn off what you don't need", desc: "Open the dashboard and disable any module or command, per server." },
+  { n: "03", title: "Run /help", desc: "Every command, grouped by module, searchable from inside Discord." },
 ];
 
 export default function Home() {
@@ -126,235 +65,246 @@ export default function Home() {
 
   useFavicon(stats?.avatar_url);
 
-  const memberDisplay =
+  const members =
     stats?.members == null
-      ? "-"
+      ? "—"
       : stats.members >= 1000
         ? `${(stats.members / 1000).toFixed(1)}K`
         : stats.members.toLocaleString();
 
   return (
-    <>
-      <Navbar active="home" avatarUrl={stats?.avatar_url} />
+    <div className="flex min-h-screen flex-col">
+      <Navbar active="home" />
 
-      <main>
-      {/* Hero */}
-      <section className="relative w-full pt-36 pb-24 px-4 sm:px-6 lg:px-8">
-        <div className="relative max-w-6xl mx-auto grid lg:grid-cols-[1.05fr_0.95fr] gap-16 items-center">
-          <div className="text-center lg:text-left">
-            <div className="inline-flex items-center gap-2 text-xs text-zinc-400 mb-6">
-              <span className="relative flex h-1.5 w-1.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand opacity-75" />
-                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-brand" />
-              </span>
-              Free · {stats?.guilds != null ? `${stats.guilds.toLocaleString()}+ servers` : "actively maintained"}
-            </div>
-
-            <h1 className="text-4xl md:text-6xl font-semibold mb-5 leading-[1.08] text-white">
-              Server management,<br />
-              without the <span className="text-gradient">bloat</span>.
-            </h1>
-
-            <p className="text-lg text-zinc-400 mb-8 max-w-lg mx-auto lg:mx-0">
-              Moderation, utility, and Valorant analytics in one bot. Clean commands, reliable uptime, nothing you don&apos;t need.
-            </p>
-
-            <div className="flex flex-col sm:flex-row items-center gap-4 justify-center lg:justify-start mb-8">
-              <a href={INVITE_URL} className="btn-primary px-6 py-3 font-medium inline-flex items-center justify-center gap-2 w-full sm:w-auto">
-                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.076.076 0 0 0-.04.106c.36.698.772 1.363 1.225 1.993a.076.076 0 0 0 .084.029 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.548-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.955 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
-                </svg>
-                Add to Discord
-              </a>
-              <a href="/commands" className="text-sm text-zinc-400 hover:text-white transition-colors inline-flex items-center gap-1.5">
-                View all commands
-                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </a>
-            </div>
-
-            <div className="flex items-center justify-center lg:justify-start gap-4 text-sm text-zinc-400">
-              <span>No credit card</span>
-              <span className="w-1 h-1 rounded-full bg-white/20" />
-              <span>{stats ? `${stats.latency_ms}ms latency` : "Low latency"}</span>
-              <span className="w-1 h-1 rounded-full bg-white/20" />
-              <span>{stats ? stats.uptime : "-"} uptime</span>
-            </div>
-          </div>
-
-          <Reveal className="hidden lg:block" delay={100}>
-            <DiscordPreview stats={stats} />
-          </Reveal>
-        </div>
-      </section>
-
-      {/* Trust strip + Vote rewards, one cohesive "community" section */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8 border-t border-white/10">
-        <div className="max-w-6xl mx-auto">
-          <Reveal className="text-center mb-14">
-            <p className="eyebrow">Verified by</p>
-            <div className="flex flex-wrap justify-center gap-x-8 gap-y-3 text-sm text-zinc-400">
-              {VERIFIED_BY.map(({ name, url }) => (
-                <a key={name} href={url} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
-                  {name}
-                </a>
-              ))}
-            </div>
-          </Reveal>
-
-          <Reveal as="div" delay={80} className="surface rounded-xl max-w-3xl mx-auto p-8 flex flex-col sm:flex-row items-center gap-6 text-center sm:text-left">
-            <div className="flex-1">
-              <p className="eyebrow">Vote rewards</p>
-              <h2 className="text-xl font-semibold text-white mb-2">Voting earns you perks.</h2>
-              <p className="text-zinc-400 text-sm">
-                Vote for Tether on any listed platform to earn credits, then redeem them in-server for perks like No Prefix mode.
+      <main id="main" className="flex-1">
+        {/* ── Hero ─────────────────────────────────────────────────────── */}
+        <section className="shell pb-16 pt-28 sm:pb-24 sm:pt-36">
+          <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
+            <div>
+              <p className="eyebrow mb-5">
+                <span className="relative flex h-1.5 w-1.5">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-75" />
+                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand" />
+                </span>
+                Free forever · No premium tier
               </p>
+
+              <h1 className="h-display text-balance">
+                Every Discord tool
+                <br />
+                your server needs.
+              </h1>
+
+              <p className="lede mt-5 max-w-lg">
+                Moderation, admin, utility, and Valorant stats in one bot — then turn off everything you
+                don&apos;t use. No bloat, no upsells.
+              </p>
+
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+                <a href={INVITE_URL} className="btn-primary btn-lg w-full sm:w-auto">
+                  <svg className="h-[18px] w-[18px]" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.076.076 0 0 0-.04.106c.36.698.772 1.363 1.225 1.993a.076.076 0 0 0 .084.029 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.548-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.955 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
+                  </svg>
+                  Add to Discord
+                </a>
+                <a href="/commands" className="btn-secondary btn-lg w-full sm:w-auto">
+                  Browse {stats?.commands != null ? `${stats.commands} commands` : "commands"}
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </a>
+              </div>
             </div>
-            <a href={VOTE_URL} className="btn-secondary px-5 py-2.5 font-medium text-sm shrink-0">
-              Vote now
-            </a>
-          </Reveal>
-        </div>
-      </section>
 
-      {/* Modules, alternating rows */}
-      <section id="modules" className="py-24 px-4 sm:px-6 lg:px-8 border-t border-white/10">
-        <div className="max-w-7xl mx-auto">
-          <Reveal className="max-w-lg mb-20">
-            <p className="eyebrow">Modules</p>
-            <h2 className="h2-section mb-3">Five modules. Independently toggleable.</h2>
-            <p className="text-zinc-400">Turn off what you don&apos;t need, per server.</p>
-          </Reveal>
-
-          <div className="space-y-24">
-            {MODULES.map((mod, i) => (
-              <Reveal
-                key={mod.title}
-                className={`grid md:grid-cols-2 gap-10 items-center ${i % 2 === 1 ? "md:[&>*:first-child]:order-2" : ""}`}
-              >
-                <div>
-                  <p className="eyebrow">{mod.eyebrow}</p>
-                  <h3 className="text-2xl md:text-3xl font-semibold text-white mb-4">{mod.title}</h3>
-                  <p className="text-zinc-400 leading-relaxed">{mod.desc}</p>
-                </div>
-                <CommandPalette commands={mod.commands} />
-              </Reveal>
-            ))}
+            <DiscordPreview stats={stats} />
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Free tools teaser */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8 border-t border-white/10">
-        <Reveal as="div" className="max-w-6xl mx-auto text-center">
-          <p className="eyebrow">Free tools</p>
-          <h2 className="h2-section mb-3">Try it before you add it.</h2>
-          <p className="text-zinc-400 mb-10 max-w-lg mx-auto">
-            Four of Tether&apos;s commands run right here in your browser, no bot required.
-          </p>
-          <div className="flex flex-wrap justify-center gap-3">
-            {TOOLS.map((tool) => (
-              <a
-                key={tool.href}
-                href={tool.href}
-                className="btn-secondary px-5 py-2.5 text-sm font-medium inline-flex items-center gap-2"
-              >
-                <tool.icon className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
-                {tool.name}
+        {/* ── Live status bar ──────────────────────────────────────────────
+            A bot's most urgent question is "is it up right now?", so the
+            numbers read as a status line, not decorative stat cards. */}
+        <section id="stats" className="rule scroll-mt-24">
+          <div className="shell py-5">
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
+              <div className="flex items-center gap-2.5">
+                <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ok opacity-60" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-ok" />
+                </span>
+                <div className="min-w-0">
+                  <dd className="font-display text-lg font-bold leading-tight text-ink">Operational</dd>
+                  <dt className="text-xs text-ink-3">Live status</dt>
+                </div>
+              </div>
+              {[
+                { label: "Servers", node: <StatCounter value={stats?.guilds ?? null} /> },
+                { label: "Members", node: members },
+                { label: "Response time", node: stats?.latency_ms != null ? `${stats.latency_ms}ms` : "—" },
+              ].map((s) => (
+                <div key={s.label} className="min-w-0">
+                  <dd className="font-display text-lg font-bold leading-tight tabular-nums text-ink">{s.node}</dd>
+                  <dt className="text-xs text-ink-3">{s.label}</dt>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+
+        {/* ── Modules ──────────────────────────────────────────────────── */}
+        <section id="modules" className="rule scroll-mt-24">
+          <div className="shell section">
+            <Reveal className="mb-10 max-w-2xl">
+              <p className="eyebrow mb-3">Modules</p>
+              <h2 className="h-section">Five modules. Every one optional.</h2>
+              <p className="lede mt-3">
+                Nothing is bundled in that you can&apos;t switch off. Pick a module to see what it adds.
+              </p>
+            </Reveal>
+            <Reveal delay={60}>
+              <ModuleExplorer />
+            </Reveal>
+          </div>
+        </section>
+
+        {/* ── Tools ────────────────────────────────────────────────────── */}
+        <section className="rule">
+          <div className="shell section-sm">
+            <Reveal className="mb-8 flex flex-wrap items-end justify-between gap-4">
+              <div className="max-w-xl">
+                <p className="eyebrow mb-3">Free tools</p>
+                <h2 className="h-section">Try four commands right now.</h2>
+                <p className="lede mt-3">
+                  These run in your browser, no bot required — the same behaviour they have in Discord.
+                </p>
+              </div>
+              <a href="/tools" className="btn-secondary btn-md">
+                All tools
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </a>
-            ))}
+            </Reveal>
+
+            <Reveal delay={60}>
+              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {TOOLS.map((tool) => (
+                  <li key={tool.href}>
+                    <a href={tool.href} className="card-link group flex h-full flex-col p-4">
+                      <span className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-surface-2">
+                        <tool.icon className="h-4 w-4 text-brand" strokeWidth={2} aria-hidden="true" />
+                      </span>
+                      <span className="font-medium text-ink">{tool.name}</span>
+                      <span className="mt-1 flex-1 text-[13px] leading-relaxed text-ink-2">{tool.desc}</span>
+                      <span className="mt-3">
+                        <Cmd name={tool.cmd} />
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </Reveal>
           </div>
-        </Reveal>
-      </section>
+        </section>
 
-      <LatestUpdate update={update} />
+        <LatestUpdate update={update} />
 
-      {/* Stats, single hairline bar instead of cards */}
-      <section id="stats" className="py-24 px-4 sm:px-6 lg:px-8 border-t border-white/10">
-        <div className="max-w-6xl mx-auto">
-          <Reveal className="surface rounded-xl grid grid-cols-2 md:grid-cols-4 divide-y sm:divide-y-0 divide-white/10">
-            <div className="p-8 text-center md:border-r border-white/10">
-              <div className="text-3xl font-semibold text-white mb-1">
-                <StatCounter value={stats?.guilds ?? null} />
-              </div>
-              <p className="text-sm text-zinc-400">Servers</p>
-            </div>
-            <div className="p-8 text-center md:border-r border-white/10">
-              <div className="text-3xl font-semibold text-white mb-1">{memberDisplay}</div>
-              <p className="text-sm text-zinc-400">Members</p>
-            </div>
-            <div className="p-8 text-center md:border-r border-white/10">
-              <div className="text-3xl font-semibold text-white mb-1">
-                <StatCounter value={stats?.latency_ms ?? null} suffix="ms" />
-              </div>
-              <p className="text-sm text-zinc-400">Latency</p>
-            </div>
-            <div className="p-8 text-center">
-              <div className="text-3xl font-semibold text-white mb-1">{stats ? stats.uptime : "-"}</div>
-              <p className="text-sm text-zinc-400">Uptime</p>
-            </div>
-          </Reveal>
-        </div>
-      </section>
+        {/* ── How it works ─────────────────────────────────────────────── */}
+        <section className="rule">
+          <div className="shell section-sm">
+            <Reveal className="mb-10 max-w-xl">
+              <p className="eyebrow mb-3">Getting started</p>
+              <h2 className="h-section">Three steps, then forget about it.</h2>
+            </Reveal>
+            <ol className="grid gap-6 sm:grid-cols-3 sm:gap-8">
+              {STEPS.map((s, i) => (
+                <Reveal as="li" key={s.n} delay={i * 70}>
+                  <span className="font-mono text-[13px] text-brand">{s.n}</span>
+                  <h3 className="mt-2 font-display text-lg font-bold text-ink">{s.title}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink-2">{s.desc}</p>
+                </Reveal>
+              ))}
+            </ol>
+          </div>
+        </section>
 
-      {/* How it works */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8 border-t border-white/10">
-        <div className="max-w-4xl mx-auto">
-          <Reveal className="text-center mb-14">
-            <p className="eyebrow">How it works</p>
-            <h2 className="h2-section">Three steps. That&apos;s it.</h2>
-          </Reveal>
-          <div className="grid sm:grid-cols-3 gap-10">
-            {STEPS.map((s, i) => (
-              <Reveal key={s.title} delay={i * 80} className="text-center sm:text-left">
-                <div className="w-8 h-8 rounded-full glass flex items-center justify-center text-sm font-semibold text-brand mb-4 mx-auto sm:mx-0">
-                  {s.step}
-                </div>
-                <h3 className="text-lg font-semibold text-white mb-2">{s.title}</h3>
-                <p className="text-zinc-400 text-sm">{s.desc}</p>
+        {/* ── Listed on ────────────────────────────────────────────────── */}
+        <section className="rule">
+          <div className="shell py-10">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-3">Listed on</span>
+              <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px]">
+                {LISTED_ON.map((l) => (
+                  <li key={l.name}>
+                    <a
+                      href={l.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="rounded-sm text-ink-3 transition-colors hover:text-ink"
+                    >
+                      {l.name}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <a href={VOTE_URL} className="btn-ghost btn-sm ml-auto text-brand hover:text-brand-light">
+                Vote for perks
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+        </section>
+
+        {/* ── FAQ ──────────────────────────────────────────────────────── */}
+        <section className="rule">
+          <div className="shell section-sm">
+            <div className="grid gap-10 md:grid-cols-[18rem_1fr] md:gap-16">
+              <Reveal>
+                <p className="eyebrow mb-3">FAQ</p>
+                <h2 className="h-section">Before you add it</h2>
+                <p className="mt-3 text-sm text-ink-2">
+                  Still unsure?{" "}
+                  <a href={SUPPORT_INVITE_URL} className="text-brand hover:underline">
+                    Ask in the support server
+                  </a>
+                  .
+                </p>
               </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
 
-      {/* FAQ */}
-      <section className="py-24 px-4 sm:px-6 lg:px-8 border-t border-white/10">
-        <div className="max-w-2xl mx-auto">
-          <Reveal className="mb-12">
-            <p className="eyebrow">FAQ</p>
-            <h2 className="h2-section">Before you add it</h2>
-          </Reveal>
-          <div className="divide-y divide-white/10">
-            {FAQ.map((item, i) => (
-              <Reveal as="details" key={item.q} className="group py-5" delay={i * 40}>
-                <summary className="flex items-center justify-between gap-4 cursor-pointer text-white font-medium list-none">
-                  {item.q}
-                  <Plus className="w-4 h-4 text-zinc-500 shrink-0 transition-transform duration-200 group-open:rotate-45" aria-hidden="true" />
-                </summary>
-                <p className="text-zinc-400 mt-3 leading-relaxed">{item.a}</p>
+              <Reveal delay={60} className="divide-y divide-line-soft border-y border-line-soft">
+                {FAQ.map((item) => (
+                  <details key={item.q} className="group">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-[15px] font-medium text-ink transition-colors hover:text-brand">
+                      {item.q}
+                      <Plus
+                        className="h-4 w-4 shrink-0 text-ink-3 transition-transform duration-200 ease-out group-open:rotate-45"
+                        aria-hidden="true"
+                      />
+                    </summary>
+                    <p className="pb-4 pr-8 text-sm leading-relaxed text-ink-2">{item.a}</p>
+                  </details>
+                ))}
               </Reveal>
-            ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* CTA */}
-      <section className="py-28 px-4 sm:px-6 lg:px-8 border-t border-white/10">
-        <Reveal as="div" className="max-w-xl mx-auto text-center">
-          <h2 className="h2-section mb-4">Ready to wire up your server?</h2>
-          <p className="text-zinc-400 mb-8">Takes ten seconds. Use <code className="text-brand">/help</code> once it&apos;s in.</p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <a href={INVITE_URL} className="btn-primary px-6 py-3 font-medium">Add to Discord</a>
-            <a href={SUPPORT_INVITE_URL} className="btn-secondary px-6 py-3 font-medium">Support Server</a>
+        {/* ── CTA ──────────────────────────────────────────────────────── */}
+        <section className="rule">
+          <div className="shell section-sm">
+            <Reveal className="card flex flex-col items-center gap-6 p-8 text-center sm:p-12">
+              <div className="max-w-lg">
+                <h2 className="h-section">Ready to wire up your server?</h2>
+                <p className="lede mt-3">
+                  Add Tether, run <Cmd name="help" />, and turn off anything you don&apos;t want.
+                </p>
+              </div>
+              <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+                <a href={INVITE_URL} className="btn-primary btn-lg">Add to Discord</a>
+                <a href={SUPPORT_INVITE_URL} className="btn-secondary btn-lg">Join the support server</a>
+              </div>
+              <SupportWidget />
+            </Reveal>
           </div>
-          <div className="mt-10 flex justify-center">
-            <SupportWidget />
-          </div>
-        </Reveal>
-      </section>
+        </section>
       </main>
 
-      <Footer avatarUrl={stats?.avatar_url} />
-    </>
+      <Footer />
+    </div>
   );
 }

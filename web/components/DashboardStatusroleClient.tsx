@@ -4,19 +4,22 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import DashboardConfigPage from "./DashboardConfigPage";
 import Select from "./Select";
+import ConfirmButton from "./ConfirmButton";
 import { useGuildConfig } from "../lib/useGuildConfig";
+import { toast } from "../lib/toast";
 import type { StatusroleConfigResponse } from "../lib/types";
+
+const CONDITIONS = [
+  { value: "invite", label: "Server invite link", hint: "Matches this server's invite in a custom status" },
+  { value: "text", label: "Custom text", hint: "Matches any text you specify" },
+] as const;
 
 export default function DashboardStatusroleClient() {
   const params = useSearchParams();
   const guildId = params.get("id");
-  const { session, authedFetch, data, setData, error, setError, postConfig } = useGuildConfig<StatusroleConfigResponse>(
-    guildId,
-    "statusrole-config",
-    "Failed to load status role config."
-  );
+  const { session, authedFetch, data, setData, error, setError, postConfig } =
+    useGuildConfig<StatusroleConfigResponse>(guildId, "statusrole-config", "Couldn't load the status role settings.");
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
 
   const [roleId, setRoleId] = useState("");
   const [conditionType, setConditionType] = useState<"invite" | "text">("invite");
@@ -35,16 +38,15 @@ export default function DashboardStatusroleClient() {
   async function save(e: FormEvent) {
     e.preventDefault();
     if (!roleId) {
-      setError("Select a role.");
+      toast("Pick a role to assign.", "error");
       return;
     }
     if (conditionType === "text" && !conditionValue.trim()) {
-      setError("Enter text to match, or switch to invite link mode.");
+      toast("Enter the text to match, or switch to invite link.", "error");
       return;
     }
     setSaving(true);
     setError(null);
-    setSaved(false);
     try {
       await postConfig({
         action: "save",
@@ -55,9 +57,9 @@ export default function DashboardStatusroleClient() {
       });
       const refreshed = await authedFetch(`/dashboard/guilds/${guildId}/statusrole-config`).then((r) => r.json());
       setData(refreshed);
-      setSaved(true);
+      toast("Status role saved.");
     } catch (e) {
-      setError((e as Error).message);
+      toast((e as Error).message, "error");
     } finally {
       setSaving(false);
     }
@@ -69,8 +71,9 @@ export default function DashboardStatusroleClient() {
     try {
       await postConfig({ action: "disable" });
       setData((prev) => (prev ? { ...prev, config: prev.config ? { ...prev.config, enabled: false } : null } : prev));
+      toast("Status role disabled.");
     } catch (e) {
-      setError((e as Error).message);
+      toast((e as Error).message, "error");
     } finally {
       setSaving(false);
     }
@@ -86,152 +89,136 @@ export default function DashboardStatusroleClient() {
       setConditionType("invite");
       setConditionValue("");
       setLogChannelId("");
+      toast("Status role configuration deleted.");
     } catch (e) {
-      setError((e as Error).message);
+      toast((e as Error).message, "error");
     } finally {
       setSaving(false);
     }
   }
 
+  const live = data?.config?.enabled;
+
   return (
     <DashboardConfigPage
       title="Status role"
-      description="Auto-assign a role when a member's custom status matches a condition."
+      description="Reward members who advertise your server: when their custom status matches, Tether gives them a role."
+      active="statusrole"
       guildId={guildId}
       session={session}
       error={error}
       loading={!data}
-      maxWidth="max-w-lg"
+      maxWidth="max-w-xl"
+      meta={
+        data?.config ? <span className={live ? "badge-ok" : "badge-neutral"}>{live ? "Active" : "Paused"}</span> : null
+      }
     >
       {data && (
-        <>
-          {data.config && (
-            <p className="text-sm mb-6">
-              Currently{" "}
-              <span className={data.config.enabled ? "text-emerald-400" : "text-zinc-500"}>
-                {data.config.enabled ? "enabled" : "disabled"}
-              </span>
-              {data.config.role_name && (
-                <>
-                  {" "}
-                  for <span className="text-white">{data.config.role_name}</span>
-                </>
-              )}
-            </p>
-          )}
+        <form onSubmit={save} className="space-y-5">
+          <div>
+            <label htmlFor="sr-role" className="label">Role to assign</label>
+            <Select id="sr-role" value={roleId} onChange={(e) => setRoleId(e.target.value)}>
+              <option value="">Select a role...</option>
+              {data.roles.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </Select>
+            <p className="hint">Tether&apos;s own role must sit above this one in your role list.</p>
+          </div>
 
-          <form onSubmit={save} className="space-y-4">
-            <div>
-              <label className="text-xs text-zinc-400 uppercase tracking-wide mb-2 block">Role to assign</label>
-              <Select
-                value={roleId}
-                onChange={(e) => {
-                  setRoleId(e.target.value);
-                  setSaved(false);
-                }}
-              >
-                <option value="">Select a role...</option>
-                {data.roles.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name}
-                  </option>
-                ))}
-              </Select>
+          <div>
+            <span className="label">Match on</span>
+            {/* Radio cards rather than a select: two options, each needing a
+                line of explanation to choose between them. */}
+            <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Match on">
+              {CONDITIONS.map((c) => {
+                const on = conditionType === c.value;
+                return (
+                  <button
+                    key={c.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => setConditionType(c.value)}
+                    className={`rounded-lg border p-3 text-left transition-colors duration-fast ease-out ${
+                      on
+                        ? "border-brand/50 bg-brand-dim"
+                        : "border-line bg-surface-1 hover:border-line-strong hover:bg-surface-2"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2">
+                      <span
+                        className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border ${
+                          on ? "border-brand" : "border-line-strong"
+                        }`}
+                        aria-hidden="true"
+                      >
+                        {on && <span className="h-1.5 w-1.5 rounded-full bg-brand" />}
+                      </span>
+                      <span className={`text-sm font-medium ${on ? "text-ink" : "text-ink-2"}`}>{c.label}</span>
+                    </span>
+                    <span className="mt-1 block pl-[1.375rem] text-xs text-ink-3">{c.hint}</span>
+                  </button>
+                );
+              })}
             </div>
 
-            <div>
-              <label className="text-xs text-zinc-400 uppercase tracking-wide mb-2 block">Condition</label>
-              <div className="flex gap-2 mb-2" role="radiogroup" aria-label="Condition type">
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={conditionType === "invite"}
-                  onClick={() => {
-                    setConditionType("invite");
-                    setSaved(false);
-                  }}
-                  className={`flex-1 text-sm px-3 py-2 rounded-md border transition-colors ${
-                    conditionType === "invite" ? "border-brand text-white glass" : "border-white/10 text-zinc-400"
-                  }`}
-                >
-                  Server invite link
-                </button>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={conditionType === "text"}
-                  onClick={() => {
-                    setConditionType("text");
-                    setSaved(false);
-                  }}
-                  className={`flex-1 text-sm px-3 py-2 rounded-md border transition-colors ${
-                    conditionType === "text" ? "border-brand text-white glass" : "border-white/10 text-zinc-400"
-                  }`}
-                >
-                  Custom text
-                </button>
-              </div>
-              {conditionType === "text" && (
+            {conditionType === "text" && (
+              <div className="mt-3">
+                <label htmlFor="sr-text" className="label">Text to match</label>
                 <input
+                  id="sr-text"
                   type="text"
                   value={conditionValue}
-                  onChange={(e) => {
-                    setConditionValue(e.target.value);
-                    setSaved(false);
-                  }}
-                  placeholder="Text to match, e.g. discord.gg/myguild"
+                  onChange={(e) => setConditionValue(e.target.value)}
+                  placeholder="discord.gg/myguild"
                   maxLength={200}
-                  className="input w-full"
+                  spellCheck={false}
+                  className="field font-mono"
                 />
-              )}
-            </div>
+              </div>
+            )}
+          </div>
 
-            <div>
-              <label className="text-xs text-zinc-400 uppercase tracking-wide mb-2 block">Log channel (optional)</label>
-              <Select
-                value={logChannelId}
-                onChange={(e) => {
-                  setLogChannelId(e.target.value);
-                  setSaved(false);
-                }}
-              >
-                <option value="">None</option>
-                {data.channels.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    #{c.name}
-                  </option>
-                ))}
-              </Select>
-            </div>
+          <div>
+            <label htmlFor="sr-log" className="label">Log channel (optional)</label>
+            <Select id="sr-log" value={logChannelId} onChange={(e) => setLogChannelId(e.target.value)}>
+              <option value="">Don&apos;t log</option>
+              {data.channels.map((c) => (
+                <option key={c.id} value={c.id}>
+                  #{c.name}
+                </option>
+              ))}
+            </Select>
+          </div>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <button type="submit" disabled={saving} className="btn-primary px-5 py-2 font-medium text-sm disabled:opacity-50">
-                Save
-              </button>
-              {saved && <span className="text-xs text-emerald-400">Saved.</span>}
-              {data.config && (
-                <>
-                  <button
-                    type="button"
-                    onClick={disableRole}
-                    disabled={saving || !data.config.enabled}
-                    className="btn-secondary px-5 py-2 font-medium text-sm disabled:opacity-50"
-                  >
-                    Disable
-                  </button>
-                  <button
-                    type="button"
-                    onClick={resetRole}
-                    disabled={saving}
-                    className="text-sm text-red-400 hover:underline disabled:opacity-50"
-                  >
-                    Delete config
-                  </button>
-                </>
-              )}
-            </div>
-          </form>
-        </>
+          <div className="flex flex-wrap items-center gap-2 border-t border-line-soft pt-4">
+            <button type="submit" disabled={saving} className="btn-primary btn-md">
+              {saving ? "Saving..." : "Save changes"}
+            </button>
+            {data.config && (
+              <>
+                <button
+                  type="button"
+                  onClick={disableRole}
+                  disabled={saving || !data.config.enabled}
+                  className="btn-secondary btn-md"
+                >
+                  Pause
+                </button>
+                <ConfirmButton
+                  label="Delete status role configuration"
+                  idleText="Delete config"
+                  disabled={saving}
+                  onConfirm={resetRole}
+                  className="ml-auto"
+                />
+              </>
+            )}
+          </div>
+        </form>
       )}
     </DashboardConfigPage>
   );

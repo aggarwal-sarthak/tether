@@ -1,3 +1,4 @@
+import { ArrowRight } from "lucide-react";
 import UpdateCard from "./UpdateCard";
 import type { UpdateEntry } from "../lib/types";
 
@@ -9,15 +10,24 @@ export default function LatestUpdate({ update }: LatestUpdateProps) {
   if (!update || (!update.title && !update.description)) return null;
 
   return (
-    <section className="relative py-20 px-4 sm:px-6 lg:px-8 border-t border-white/10">
-      <div className="max-w-2xl mx-auto">
-        <div className="flex items-center justify-between gap-4 mb-3">
-          <p className="eyebrow mb-0">Latest update</p>
-          <a href="/changelog" className="text-sm text-zinc-400 hover:text-white transition-colors">
-            Full changelog
-          </a>
+    <section className="rule">
+      <div className="shell section-sm">
+        <div className="mx-auto max-w-2xl">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <p className="eyebrow">Latest update</p>
+            <a
+              href="/changelog"
+              className="group inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-2 transition-colors hover:text-ink"
+            >
+              Full changelog
+              <ArrowRight
+                className="h-3.5 w-3.5 transition-transform duration-fast ease-out group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </a>
+          </div>
+          <UpdateCard update={update} />
         </div>
-        <UpdateCard update={update} />
       </div>
     </section>
   );

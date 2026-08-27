@@ -10,13 +10,13 @@ export default function QrTool() {
   const [input, setInput] = useState("");
   const [error, setError] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const isEmpty = input.trim().length === 0;
+  const text = input.trim();
+  const isEmpty = text.length === 0;
 
   useEffect(() => {
     const node = containerRef.current;
     if (!node) return;
 
-    const text = input.trim();
     if (!text) {
       node.innerHTML = "";
       setError(null);
@@ -43,17 +43,15 @@ export default function QrTool() {
       node.innerHTML = "";
       setError("Couldn't generate a QR code from that text.");
     }
-  }, [input]);
+  }, [text]);
 
   return (
     <ToolPage
+      cmd="qr"
       title="QR Code Generator"
-      description={
-        <>Turn any text or URL into a QR code. The same generator runs as{" "}
-          <code className="text-brand">/qr</code> in Discord.</>
-      }
+      description={<>Turn any text or URL into a scannable QR code, generated in your browser.</>}
     >
-      <label htmlFor="qr-input" className="sr-only">Text or URL</label>
+      <label htmlFor="qr-input" className="label">Text or URL</label>
       <input
         id="qr-input"
         type="text"
@@ -61,20 +59,30 @@ export default function QrTool() {
         onChange={(e) => setInput(e.target.value)}
         placeholder="https://example.com"
         spellCheck={false}
-        className="input w-full px-4 py-3 font-mono"
+        autoComplete="off"
+        maxLength={MAX_LEN + 100}
+        aria-invalid={!!error}
+        className="field h-12 px-4 font-mono"
       />
+      <div className="mt-1.5 flex items-center justify-between gap-3">
+        <span className="hint mt-0">Nothing is uploaded — the code is drawn locally.</span>
+        {!isEmpty && (
+          <span className={`text-xs tabular-nums ${text.length > MAX_LEN ? "text-danger" : "text-ink-3"}`}>
+            {text.length}/{MAX_LEN}
+          </span>
+        )}
+      </div>
 
-      {error ? (
-        <p className="mt-6 text-sm text-red-400">{error}</p>
-      ) : isEmpty ? (
-        <div className="surface rounded-xl mt-6 p-12 flex items-center justify-center">
-          <p className="text-sm text-zinc-500">Your QR code will appear here.</p>
-        </div>
-      ) : (
-        <div className="surface rounded-xl mt-6 p-6 flex items-center justify-center">
-          <div ref={containerRef} className="w-full max-w-[280px] aspect-square bg-white rounded-md p-3" />
-        </div>
-      )}
+      {/* Fixed-height slot so the layout never jumps between states. */}
+      <div className="card mt-4 flex min-h-[20rem] items-center justify-center p-6">
+        {error ? (
+          <p className="max-w-xs text-center text-sm text-danger" role="alert">{error}</p>
+        ) : isEmpty ? (
+          <p className="text-sm text-ink-3">Your QR code will appear here.</p>
+        ) : (
+          <div ref={containerRef} className="aspect-square w-full max-w-[16rem] rounded-lg bg-white p-3" />
+        )}
+      </div>
     </ToolPage>
   );
 }

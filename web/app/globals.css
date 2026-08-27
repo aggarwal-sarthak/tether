@@ -2,74 +2,88 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * ─────────────────────────────────────────────────────────────────────────
+ * TETHER DESIGN SYSTEM
+ *
+ * Two shells, one language:
+ *   MARKETING  centred editorial column, generous rhythm, motion on entry
+ *   APP        persistent sidebar, dense rows, motion only as feedback
+ *
+ * Type roles:
+ *   display (Space Grotesk)  headlines only
+ *   sans    (Inter)          all UI and prose
+ *   mono    (JetBrains Mono) anything you would literally type in Discord
+ *
+ * Mono is load-bearing here, not decoration: this product IS a set of
+ * commands, so command text is set in the face you'd see in the client.
+ * ─────────────────────────────────────────────────────────────────────────
+ */
+
+:root {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --nav-h: 3.5rem;
+}
+
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--nav-h) + 1.5rem);
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: theme("colors.surface.DEFAULT");
+  color: theme("colors.ink.2");
+  font-synthesis-weight: none;
+  text-rendering: optimizeLegibility;
 }
 
 summary::-webkit-details-marker {
   display: none;
 }
 
-body {
-  position: relative;
-}
-
 ::-webkit-scrollbar {
-  width: 10px;
+  width: 11px;
+  height: 11px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #09090b;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #3f3f46;
-  border-radius: 5px;
+  background: theme("colors.line.strong");
+  border: 3px solid theme("colors.surface.DEFAULT");
+  border-radius: 99px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #52525b;
+  background: #4a4a58;
 }
 
 ::placeholder {
-  color: #71717a;
+  color: theme("colors.ink.3");
   opacity: 1;
 }
 
 ::selection {
-  background: theme("colors.brand.DEFAULT / 30%");
+  background: theme("colors.brand.DEFAULT / 25%");
   color: #fff;
 }
 
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  opacity: 0.025;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-/* Ambient depth: slow-drifting brand/accent blobs, sit behind all content (z:-1). Noise (above, z:1) stays the top grain layer. */
-body::after {
-  content: "";
-  position: fixed;
-  inset: -10%;
-  z-index: -1;
-  pointer-events: none;
-  background-image:
-    radial-gradient(38% 32% at 18% 18%, theme("colors.brand.DEFAULT / 20%"), transparent 70%),
-    radial-gradient(32% 28% at 85% 12%, theme("colors.accent.DEFAULT / 18%"), transparent 70%),
-    radial-gradient(42% 38% at 50% 95%, theme("colors.brand.dark / 13%"), transparent 70%);
-  @apply animate-aurora;
+/* One focus ring for the whole product. Components never define their own. */
+:focus-visible {
+  outline: 2px solid theme("colors.brand.DEFAULT");
+  outline-offset: 2px;
+  border-radius: 3px;
 }
 
 h1,
 h2,
 h3 {
-  font-family: var(--font-display);
-  letter-spacing: -0.02em;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  letter-spacing: -0.022em;
+  color: theme("colors.ink.DEFAULT");
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -81,119 +95,193 @@ h3 {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-}
 
-@keyframes shimmer {
-  100% {
-    transform: translateX(100%);
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
   }
 }
 
-/*
- * Neutral ramp still anchors text/bg roles, but surfaces are now glass
- * (translucent + blur) instead of flat, and accents (buttons, focus, active
- * state) carry a brand->accent gradient with a soft glow instead of a flat fill.
- * bg:     black (page) -> white/[0.03] blurred (surface) -> white/[0.06] (hover/secondary)
- * border: white/10 (default) -> white/20 (hover) -> brand/40 (focus/emphasis)
- * text:   white/zinc-100 (primary) -> zinc-400 (secondary/body) -> zinc-500 (tertiary/muted)
- */
 @layer components {
-  .btn-primary {
-    @apply bg-gradient-to-r from-brand to-brand-light text-black font-semibold rounded-lg transition-all duration-200 shadow-glow active:scale-[0.98];
+  /* ── Surfaces ────────────────────────────────────────────────────────── */
+
+  .card {
+    @apply bg-surface-1 border border-line rounded-xl shadow-card;
   }
 
-  .btn-primary:hover {
-    @apply shadow-glow-lg brightness-110;
+  /* Cards that are themselves a link or button. */
+  .card-link {
+    @apply card transition-colors duration-fast ease-out hover:bg-surface-2 hover:border-line-strong;
+  }
+
+  /* Dense list row — the dashboard's primary unit of information. */
+  .row {
+    @apply flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3 bg-surface-1 border border-line rounded-lg transition-colors duration-fast ease-out;
+  }
+
+  .row:hover {
+    @apply border-line-strong;
+  }
+
+  /* Rows rendered as one continuous table-like stack rather than separate cards. */
+  .stack {
+    @apply divide-y divide-line border border-line rounded-xl overflow-hidden bg-surface-1;
+  }
+
+  .stack-row {
+    @apply flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3 transition-colors duration-fast ease-out hover:bg-surface-2;
+  }
+
+  /* ── Buttons ─────────────────────────────────────────────────────────── */
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap
+           transition-all duration-fast ease-out select-none
+           disabled:opacity-45 disabled:pointer-events-none active:translate-y-px;
+  }
+
+  .btn-primary {
+    @apply btn bg-brand text-black font-semibold shadow-brand hover:bg-brand-light;
   }
 
   .btn-secondary {
-    @apply glass text-zinc-100 font-medium rounded-lg transition-all duration-200 active:scale-[0.98];
+    @apply btn bg-surface-2 text-ink border border-line-strong shadow-raise hover:bg-surface-3 hover:border-[#42424f];
   }
 
-  .btn-secondary:hover {
-    @apply border-white/20 bg-white/[0.06];
+  /* Quiet action: no chrome until you reach for it. */
+  .btn-ghost {
+    @apply btn text-ink-2 hover:text-ink hover:bg-surface-2;
   }
 
-  /* Shared text input treatment, matches Select.tsx's glass styling */
-  .input {
-    @apply glass rounded-lg px-3 py-2.5 text-sm text-white placeholder:text-zinc-600 transition-colors duration-200 hover:border-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus:border-brand/40 disabled:opacity-50;
+  .btn-danger {
+    @apply btn bg-danger-dim text-danger border border-danger/25 hover:bg-danger/20 hover:border-danger/40;
   }
 
-  /* Frosted base unit: translucent + blur instead of a flat fill */
-  .glass {
-    @apply bg-white/[0.03] backdrop-blur-xl border border-white/10;
+  .btn-xs {
+    @apply h-7 px-2.5 text-xs gap-1.5;
   }
 
-  .surface {
-    @apply glass rounded-xl transition-colors duration-200;
+  .btn-sm {
+    @apply h-9 px-3.5 text-[13px];
   }
 
-  .surface:hover {
-    @apply border-white/20;
+  .btn-md {
+    @apply h-10 px-4 text-sm;
   }
 
-  /* One-element gradient ring via mask-composite subtraction, no extra DOM node.
-     Use sparingly (hero/CTA highlights) — most surfaces stay a plain glass border. */
-  .gradient-border {
-    @apply relative;
+  .btn-lg {
+    @apply h-12 px-6 text-[15px];
   }
 
-  .gradient-border::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    padding: 1px;
-    background: linear-gradient(120deg, theme("colors.brand.DEFAULT"), theme("colors.accent.DEFAULT"), theme("colors.brand.DEFAULT"));
-    background-size: 200% 200%;
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    pointer-events: none;
+  /* ── Fields ──────────────────────────────────────────────────────────── */
+
+  .field {
+    @apply w-full min-h-10 rounded-lg bg-surface-2 border border-line px-3 py-2 text-sm text-ink
+           shadow-raise transition-colors duration-fast ease-out
+           hover:border-line-strong focus:border-brand/60 disabled:opacity-45 disabled:cursor-not-allowed;
   }
 
-  .gradient-border:hover::before {
-    @apply animate-gradient-pan;
+  .label {
+    @apply block text-xs font-medium text-ink-2 mb-1.5;
   }
 
-  /* Gradient headline text, reserved for hero-scale display copy */
-  .text-gradient {
-    @apply bg-gradient-to-r from-brand via-brand-light to-accent bg-clip-text text-transparent bg-[length:200%_auto] animate-gradient-pan;
+  /* Explanatory text under a field. */
+  .hint {
+    @apply text-xs text-ink-3 mt-1.5;
   }
 
-  /* Reserved for content that overlaps other content (floating menus/toasts) rather than sitting in flow */
-  .shadow-elevated {
-    @apply shadow-lg shadow-black/40;
+  /* ── Command typography ──────────────────────────────────────────────── */
+
+  .cmd {
+    @apply font-mono text-[0.9em] text-ink bg-surface-2 border border-line rounded px-1.5 py-0.5;
   }
 
-  /* The repeated "surface as a list row" shape (icon/text + action, one per line) */
-  .list-row {
-    @apply surface rounded-lg px-4 py-3 flex items-center justify-between gap-4;
+  .kbd {
+    @apply font-mono text-[11px] leading-none text-ink-2 bg-surface-2 border border-line
+           border-b-2 border-b-line-strong rounded px-1.5 py-1;
   }
 
+  /* ── Badges ──────────────────────────────────────────────────────────── */
+
+  .badge {
+    @apply inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-medium;
+  }
+
+  .badge-neutral {
+    @apply badge bg-surface-2 text-ink-2 border border-line;
+  }
+
+  .badge-ok {
+    @apply badge bg-ok-dim text-ok border border-ok/20;
+  }
+
+  .badge-warn {
+    @apply badge bg-warn-dim text-warn border border-warn/20;
+  }
+
+  .badge-brand {
+    @apply badge bg-brand-dim text-brand-light border border-brand/25;
+  }
+
+  /* ── Layout rhythm ───────────────────────────────────────────────────── */
+
+  .page-x {
+    @apply px-5 sm:px-6 lg:px-8;
+  }
+
+  .shell {
+    @apply mx-auto w-full max-w-6xl page-x;
+  }
+
+  .section {
+    @apply py-16 sm:py-24;
+  }
+
+  .section-sm {
+    @apply py-12 sm:py-16;
+  }
+
+  .rule {
+    @apply border-t border-line-soft;
+  }
+
+  /* Eyebrow above a section heading. Tracks wide, never shouts. */
   .eyebrow {
-    @apply text-brand text-xs font-semibold tracking-[0.16em] uppercase mb-3;
+    @apply inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand;
   }
 
-  .h1-page {
-    @apply text-4xl md:text-5xl font-semibold text-white mb-4;
+  .h-display {
+    @apply text-[2rem] sm:text-5xl lg:text-[3.5rem] font-bold leading-[1.04] tracking-[-0.03em];
   }
 
-  .h2-section {
-    @apply text-3xl md:text-4xl font-semibold text-white;
+  .h-page {
+    @apply text-[1.75rem] sm:text-4xl font-bold leading-[1.1];
   }
 
-  .reveal {
-    @apply opacity-0 translate-y-3 transition-all duration-500 ease-out;
+  .h-section {
+    @apply text-2xl sm:text-[2rem] font-bold leading-[1.15];
   }
 
-  .reveal.is-visible {
-    @apply opacity-100 translate-y-0;
+  .lede {
+    @apply text-[15px] sm:text-lg leading-relaxed text-ink-2;
   }
 
-  /* Shimmer skeleton, replaces flat animate-pulse for loading states */
+  /* Section heading with a trailing hairline. */
+  /* font-sans: these are <h2>s, which default to the display face — but a
+     13px uppercase label is UI chrome, not a headline. */
+  .rule-heading {
+    @apply flex items-center gap-3 font-sans text-[13px] font-semibold uppercase tracking-wider text-ink-3;
+  }
+
+  .rule-heading::after {
+    content: "";
+    @apply h-px flex-1 bg-line-soft;
+  }
+
+  /* ── Feedback ────────────────────────────────────────────────────────── */
+
   .skeleton {
-    @apply relative overflow-hidden bg-white/[0.03];
+    @apply relative overflow-hidden rounded-lg bg-surface-1 border border-line-soft;
   }
 
   .skeleton::after {
@@ -201,7 +289,47 @@ h3 {
     position: absolute;
     inset: 0;
     transform: translateX(-100%);
-    background-image: linear-gradient(90deg, transparent, rgba(251, 124, 4, 0.06), transparent);
-    animation: shimmer 1.6s ease-in-out infinite;
+    background-image: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.035), transparent);
+    @apply animate-sweep;
+  }
+
+  .msg-error {
+    @apply flex items-start gap-2.5 rounded-lg border border-danger/25 bg-danger-dim px-3.5 py-3 text-sm text-danger;
+  }
+
+  .msg-ok {
+    @apply flex items-start gap-2.5 rounded-lg border border-ok/25 bg-ok-dim px-3.5 py-3 text-sm text-ok;
+  }
+
+  /* Scroll-entry motion. Marketing only — never in the app shell, where
+     content appearing late reads as lag rather than polish. */
+  .reveal {
+    @apply opacity-0 translate-y-2 transition-all duration-500 ease-out;
+  }
+
+  .reveal.is-visible {
+    @apply opacity-100 translate-y-0;
+  }
+
+  .skip-link {
+    @apply sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100]
+           focus:rounded-lg focus:bg-brand focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-black;
+  }
+}
+
+@layer utilities {
+  /* Fades a scrolling strip at its edges so clipped content reads as
+     "more this way" instead of "broken". */
+  .mask-fade-x {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 12px, #000 calc(100% - 12px), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 12px, #000 calc(100% - 12px), transparent);
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 }

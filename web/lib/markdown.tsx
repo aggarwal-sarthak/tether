@@ -6,7 +6,7 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
     const bold = part.match(/^\*\*([^*]+)\*\*$/);
     if (bold) {
       return (
-        <strong key={`${keyPrefix}-${i}`} className="text-white font-semibold">
+        <strong key={`${keyPrefix}-${i}`} className="font-semibold text-ink">
           {bold[1]}
         </strong>
       );
@@ -14,7 +14,7 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
     const code = part.match(/^`([^`]+)`$/);
     if (code) {
       return (
-        <code key={`${keyPrefix}-${i}`} className="text-xs bg-white/[0.06] text-zinc-300 px-1 py-0.5 rounded">
+        <code key={`${keyPrefix}-${i}`} className="cmd">
           {code[1]}
         </code>
       );
@@ -30,7 +30,7 @@ export function renderMarkdown(text: string): ReactNode[] {
   const flushList = () => {
     if (listBuffer.length) {
       blocks.push(
-        <ul key={`list-${blocks.length}`} className="list-disc list-inside space-y-0.5">
+        <ul key={`list-${blocks.length}`} className="space-y-1">
           {listBuffer}
         </ul>
       );
@@ -45,20 +45,22 @@ export function renderMarkdown(text: string): ReactNode[] {
     if (heading) {
       flushList();
       blocks.push(
-        <p key={`h-${i}`} className="text-white font-semibold text-sm mt-3 first:mt-0 mb-1">
+        <p key={`h-${i}`} className="mb-1 mt-3 text-sm font-semibold text-ink first:mt-0">
           {renderInline(heading[1], `h-${i}`)}
         </p>
       );
     } else if (bullet) {
       listBuffer.push(
-        <li key={`li-${i}`} className="text-zinc-400">
+        // Custom marker: list-disc sits too far from the text once the list is
+        // indented inside a card.
+        <li key={`li-${i}`} className="relative pl-4 text-ink-2 before:absolute before:left-1 before:top-[0.55em] before:h-1 before:w-1 before:rounded-full before:bg-ink-3">
           {renderInline(bullet[1], `li-${i}`)}
         </li>
       );
     } else if (line.trim()) {
       flushList();
       blocks.push(
-        <p key={`p-${i}`} className="text-zinc-400">
+        <p key={`p-${i}`} className="text-ink-2">
           {renderInline(line, `p-${i}`)}
         </p>
       );

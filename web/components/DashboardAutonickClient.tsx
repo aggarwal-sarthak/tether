@@ -2,24 +2,39 @@
 
 import { useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
+import { Plus, UserCog } from "lucide-react";
 import DashboardConfigPage from "./DashboardConfigPage";
 import Switch from "./Switch";
 import Select from "./Select";
 import EmptyState from "./EmptyState";
+import ConfirmButton from "./ConfirmButton";
 import { useGuildConfig } from "../lib/useGuildConfig";
+import { toast } from "../lib/toast";
 import type { AutonickConfigResponse, AutonickRule } from "../lib/types";
 
-const TRIGGER_LABELS: Record<string, string> = { join: "Member Join", role_add: "Role Added", role_remove: "Role Removed" };
-const TARGET_LABELS: Record<string, string> = { user: "Users", bot: "Bots", all: "Everyone" };
+const TRIGGER_LABELS: Record<string, string> = {
+  join: "on join",
+  role_add: "on role added",
+  role_remove: "on role removed",
+};
+const TARGET_LABELS: Record<string, string> = { user: "Members", bot: "Bots", all: "Everyone" };
+
+/** Shows what a rule actually produces, with the affixes highlighted. */
+function NickPreview({ prefix, suffix }: { prefix: string | null; suffix: string | null }) {
+  return (
+    <span className="font-mono text-[13px]">
+      {prefix && <span className="text-brand">{prefix}</span>}
+      <span className="text-ink-2">Username</span>
+      {suffix && <span className="text-brand">{suffix}</span>}
+    </span>
+  );
+}
 
 export default function DashboardAutonickClient() {
   const params = useSearchParams();
   const guildId = params.get("id");
-  const { session, authedFetch, data, setData, error, setError, postConfig } = useGuildConfig<AutonickConfigResponse>(
-    guildId,
-    "autonick-config",
-    "Failed to load autonick rules."
-  );
+  const { session, authedFetch, data, setData, error, setError, postConfig } =
+    useGuildConfig<AutonickConfigResponse>(guildId, "autonick-config", "Couldn't load the autonick rules.");
   const [pending, setPending] = useState<string | null>(null);
 
   const [target, setTarget] = useState("user");
@@ -27,6 +42,10 @@ export default function DashboardAutonickClient() {
   const [roleId, setRoleId] = useState("");
   const [prefix, setPrefix] = useState("");
   const [suffix, setSuffix] = useState("");
+
+  const needsRole = trigger === "role_add" || trigger === "role_remove";
+  const atCap = !!data && data.rules.length >= data.max;
+  const canCreate = (!!prefix || !!suffix) && (!needsRole || !!roleId);
 
   async function toggle(rule: AutonickRule) {
     setPending(rule.id);
@@ -36,8 +55,9 @@ export default function DashboardAutonickClient() {
       setData((prev) =>
         prev ? { ...prev, rules: prev.rules.map((r) => (r.id === rule.id ? { ...r, enabled: !r.enabled } : r)) } : prev
       );
+      toast(`Rule ${rule.enabled ? "paused" : "resumed"}.`);
     } catch (e) {
-      setError((e as Error).message);
+      toast((e as Error).message, "error");
     } finally {
       setPending(null);
     }
@@ -49,19 +69,18 @@ export default function DashboardAutonickClient() {
     try {
       await postConfig({ action: "remove", id: rule.id });
       setData((prev) => (prev ? { ...prev, rules: prev.rules.filter((r) => r.id !== rule.id) } : prev));
+      toast("Rule deleted.");
     } catch (e) {
-      setError((e as Error).message);
+      toast((e as Error).message, "error");
     } finally {
       setPending(null);
     }
   }
 
-  const needsRole = trigger === "role_add" || trigger === "role_remove";
-
   async function createRule(e: FormEvent) {
     e.preventDefault();
     if (needsRole && !roleId) {
-      setError("Select a role for this trigger.");
+      toast("Pick a role for this trigger.", "error");
       return;
     }
     setPending("create");
@@ -80,121 +99,159 @@ export default function DashboardAutonickClient() {
       setPrefix("");
       setSuffix("");
       setRoleId("");
+      toast("Rule created.");
     } catch (e) {
-      setError((e as Error).message);
+      toast((e as Error).message, "error");
     } finally {
       setPending(null);
     }
   }
 
-  const atCap = !!data && data.rules.length >= data.max;
-
   return (
     <DashboardConfigPage
       title="Autonick"
-      description={`Automatically add a prefix or suffix to nicknames on join or role change. Up to ${data?.max ?? 5} rules.`}
+      description="Automatically add a prefix or suffix to a member's nickname when they join or gain a role."
+      active="autonick"
       guildId={guildId}
       session={session}
       error={error}
       loading={!data}
+      meta={
+        data ? (
+          <span className={`tabular-nums ${atCap ? "badge-warn" : "badge-neutral"}`}>
+            {data.rules.length} of {data.max} rules
+          </span>
+        ) : null
+      }
     >
       {data && (
-        <div className="space-y-4">
-          {data.rules.map((rule) => (
-            <div key={rule.id} className="list-row">
-              <div className="min-w-0">
-                <p className="text-sm text-white truncate">
-                  {TARGET_LABELS[rule.target] ?? rule.target} &middot; {TRIGGER_LABELS[rule.trigger] ?? rule.trigger}
-                  {rule.role_name && (
-                    <>
-                      {" "}
-                      &middot; <span className="text-zinc-400">{rule.role_name}</span>
-                    </>
-                  )}
-                </p>
-                <p className="text-xs text-zinc-400 font-mono truncate">
-                  {rule.prefix ?? ""}Username{rule.suffix ?? ""}
-                </p>
-              </div>
-              <div className="flex items-center gap-3 shrink-0">
-                <Switch
-                  checked={rule.enabled}
-                  disabled={pending === rule.id}
-                  onChange={() => toggle(rule)}
-                  label={`Toggle rule ${rule.id}`}
-                />
-                <button
-                  onClick={() => remove(rule)}
-                  disabled={pending === rule.id}
-                  className="text-xs text-red-400 hover:underline disabled:opacity-50"
-                >
-                  Remove
-                </button>
-              </div>
+        <div className="space-y-6">
+          {data.rules.length === 0 ? (
+            <EmptyState
+              icon={UserCog}
+              title="No rules yet"
+              message="Create a rule below to tag members automatically as they join or change roles."
+            />
+          ) : (
+            <div className="stack">
+              {data.rules.map((rule) => (
+                <div key={rule.id} className={`stack-row ${rule.enabled ? "" : "opacity-60"}`}>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-ink">
+                      <span className="font-medium">{TARGET_LABELS[rule.target] ?? rule.target}</span>
+                      <span className="text-ink-3">{TRIGGER_LABELS[rule.trigger] ?? rule.trigger}</span>
+                      {rule.role_name && <span className="badge-neutral">{rule.role_name}</span>}
+                    </p>
+                    <p className="mt-1">
+                      <NickPreview prefix={rule.prefix} suffix={rule.suffix} />
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Switch
+                      checked={rule.enabled}
+                      busy={pending === rule.id}
+                      onChange={() => toggle(rule)}
+                      label={`Toggle this autonick rule`}
+                    />
+                    <ConfirmButton
+                      label="Delete this autonick rule"
+                      idleText="Delete"
+                      disabled={pending === rule.id}
+                      onConfirm={() => remove(rule)}
+                    />
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
-          {data.rules.length === 0 && <EmptyState message="No autonick rules yet." />}
+          )}
 
           {atCap ? (
-            <p className="text-sm text-zinc-500 pt-2">
-              Maximum of {data.max} rules reached. Remove one to add another.
+            <p className="rounded-lg border border-line bg-surface-1 px-4 py-3 text-sm text-ink-2">
+              You&apos;ve reached the maximum of {data.max} rules. Delete one to add another.
             </p>
           ) : (
-            <form onSubmit={createRule} className="surface rounded-xl p-4 space-y-3">
-              <p className="text-xs text-zinc-400 uppercase tracking-wide">Add a rule</p>
-              <div className="grid sm:grid-cols-2 gap-3">
-                <Select value={target} onChange={(e) => setTarget(e.target.value)}>
-                  <option value="user">Users</option>
-                  <option value="bot">Bots</option>
-                  <option value="all">Everyone</option>
-                </Select>
-                <Select
-                  value={trigger}
-                  onChange={(e) => {
-                    setTrigger(e.target.value);
-                    setRoleId("");
-                  }}
-                >
-                  <option value="join">On member join</option>
-                  <option value="role_add">On role added</option>
-                  <option value="role_remove">On role removed</option>
-                </Select>
+            <form onSubmit={createRule} className="card p-4">
+              <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-3">New rule</p>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="an-target" className="label">Applies to</label>
+                  <Select id="an-target" value={target} onChange={(e) => setTarget(e.target.value)}>
+                    <option value="user">Members</option>
+                    <option value="bot">Bots</option>
+                    <option value="all">Everyone</option>
+                  </Select>
+                </div>
+                <div>
+                  <label htmlFor="an-trigger" className="label">When</label>
+                  <Select
+                    id="an-trigger"
+                    value={trigger}
+                    onChange={(e) => {
+                      setTrigger(e.target.value);
+                      setRoleId("");
+                    }}
+                  >
+                    <option value="join">They join the server</option>
+                    <option value="role_add">They gain a role</option>
+                    <option value="role_remove">They lose a role</option>
+                  </Select>
+                </div>
               </div>
+
               {needsRole && (
-                <Select value={roleId} onChange={(e) => setRoleId(e.target.value)}>
-                  <option value="">Select a role...</option>
-                  {data.roles.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name}
-                    </option>
-                  ))}
-                </Select>
+                <div className="mt-3">
+                  <label htmlFor="an-role" className="label">Which role</label>
+                  <Select id="an-role" value={roleId} onChange={(e) => setRoleId(e.target.value)}>
+                    <option value="">Select a role...</option>
+                    {data.roles.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
               )}
-              <div className="grid sm:grid-cols-2 gap-3">
-                <input
-                  type="text"
-                  value={prefix}
-                  onChange={(e) => setPrefix(e.target.value)}
-                  placeholder="Prefix (optional)"
-                  maxLength={16}
-                  className="input"
-                />
-                <input
-                  type="text"
-                  value={suffix}
-                  onChange={(e) => setSuffix(e.target.value)}
-                  placeholder="Suffix (optional)"
-                  maxLength={16}
-                  className="input"
-                />
+
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="an-prefix" className="label">Prefix</label>
+                  <input
+                    id="an-prefix"
+                    type="text"
+                    value={prefix}
+                    onChange={(e) => setPrefix(e.target.value)}
+                    placeholder="[NEW] "
+                    maxLength={16}
+                    className="field font-mono"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="an-suffix" className="label">Suffix</label>
+                  <input
+                    id="an-suffix"
+                    type="text"
+                    value={suffix}
+                    onChange={(e) => setSuffix(e.target.value)}
+                    placeholder=" | Guest"
+                    maxLength={16}
+                    className="field font-mono"
+                  />
+                </div>
               </div>
-              <button
-                type="submit"
-                disabled={pending === "create" || (needsRole && !roleId)}
-                className="btn-primary px-5 py-2 font-medium text-sm disabled:opacity-50"
-              >
+
+              <div className="mt-3 flex items-center gap-3 rounded-lg border border-line bg-surface-2 px-3 py-2.5">
+                <span className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-3">
+                  Result
+                </span>
+                <NickPreview prefix={prefix || null} suffix={suffix || null} />
+              </div>
+
+              <button type="submit" disabled={pending === "create" || !canCreate} className="btn-primary btn-md mt-3">
+                <Plus className="h-4 w-4" aria-hidden="true" />
                 Create rule
               </button>
+              {!canCreate && <p className="hint">Add a prefix or a suffix{needsRole ? " and pick a role" : ""} first.</p>}
             </form>
           )}
         </div>

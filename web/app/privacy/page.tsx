@@ -51,47 +51,79 @@ const SECTIONS = [
   },
 ];
 
+/** Stable ids for the on-this-page links. */
+function slug(title: string): string {
+  return title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
 export default function PrivacyPage() {
   return (
-    <>
+    <div className="flex min-h-screen flex-col">
       <Navbar />
-      <main>
-        <section className="pt-32 pb-24 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl mx-auto">
-            <p className="eyebrow">Legal</p>
-            <h1 className="h1-page">Privacy Policy</h1>
-            <p className="text-zinc-400 mb-16">
-              Last updated July 22, 2026. This page covers what Tether stores, why, and how to have it removed.
-            </p>
+      <main id="main" className="flex-1">
+        <div className="shell pb-16 pt-28 sm:pt-32">
+          <div className="mx-auto max-w-5xl">
+            <div className="max-w-2xl">
+              <p className="eyebrow mb-3">Legal</p>
+              <h1 className="h-page">Privacy Policy</h1>
+              <p className="lede mt-3">Last updated July 22, 2026. What Tether stores, why it stores it, and how to have it removed.</p>
+            </div>
 
-            <div className="space-y-14">
-              {SECTIONS.map((section) => (
-                <div key={section.title}>
-                  <h2 className="text-xl font-semibold text-white mb-4">{section.title}</h2>
-                  <ul className="space-y-3">
-                    {section.body.map((line) => (
-                      <li key={line} className="text-zinc-400 leading-relaxed pl-4 border-l border-white/10">
-                        {line}
+            <div className="mt-12 grid gap-10 md:grid-cols-[1fr_15rem] md:gap-12">
+              <div className="order-2 min-w-0 space-y-10 md:order-1">
+                {SECTIONS.map((section) => (
+                  <section key={section.title} id={slug(section.title)} className="scroll-mt-24">
+                    <h2 className="font-display text-xl font-bold text-ink">{section.title}</h2>
+                    <ul className="mt-4 space-y-3">
+                      {section.body.map((line) => (
+                        <li
+                          key={line}
+                          className="border-l-2 border-line pl-4 text-sm leading-relaxed text-ink-2"
+                        >
+                          {line}
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+
+                <div className="rule pt-8">
+                  <p className="text-sm text-ink-2">
+                    Questions about this policy or your data? Ask in the{" "}
+                    <a href={SUPPORT_INVITE_URL} className="font-medium text-brand hover:underline">
+                      support server
+                    </a>
+                    .
+                  </p>
+                </div>
+              </div>
+
+              {/* Sticky contents: these documents are long, and readers usually
+                  arrive looking for one specific section. */}
+              <nav aria-label="On this page" className="order-1 md:order-2">
+                <div className="md:sticky md:top-24">
+                  <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-3">
+                    On this page
+                  </p>
+                  <ul className="space-y-1 border-l border-line">
+                    {SECTIONS.map((section) => (
+                      <li key={section.title}>
+                        <a
+                          href={`#${slug(section.title)}`}
+                          className="-ml-px block border-l-2 border-transparent py-1.5 pl-3 text-[13px] text-ink-2 transition-colors hover:border-brand hover:text-ink"
+                        >
+                          {section.title}
+                        </a>
                       </li>
                     ))}
                   </ul>
                 </div>
-              ))}
-            </div>
-
-            <div className="mt-16 pt-8 border-t border-white/10">
-              <p className="text-zinc-400">
-                Questions about this policy or your data? Ask in the{" "}
-                <a href={SUPPORT_INVITE_URL} className="text-brand underline hover:text-brand-light">
-                  support server
-                </a>
-                .
-              </p>
+              </nav>
             </div>
           </div>
-        </section>
+        </div>
       </main>
       <Footer />
-    </>
+    </div>
   );
 }

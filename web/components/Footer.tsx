@@ -1,31 +1,64 @@
+import { Wordmark } from "./Navbar";
 import { INVITE_URL, SUPPORT_INVITE_URL, VOTE_URL } from "../lib/api";
 
-interface FooterProps {
-  avatarUrl?: string | null;
-}
+const GROUPS = [
+  {
+    heading: "Product",
+    links: [
+      { label: "Commands", href: "/commands" },
+      { label: "Free tools", href: "/tools" },
+      { label: "Dashboard", href: "/dashboard" },
+      { label: "Changelog", href: "/changelog" },
+    ],
+  },
+  {
+    heading: "Community",
+    links: [
+      { label: "Add to Discord", href: INVITE_URL },
+      { label: "Support server", href: SUPPORT_INVITE_URL },
+      { label: "Vote on Top.gg", href: VOTE_URL },
+    ],
+  },
+  {
+    heading: "Legal",
+    links: [
+      { label: "Privacy", href: "/privacy" },
+      { label: "Terms", href: "/terms" },
+    ],
+  },
+];
 
-export default function Footer({ avatarUrl }: FooterProps) {
+export default function Footer() {
   return (
-    <footer className="border-t border-white/10 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
-        <div className="flex items-center gap-2">
-          {avatarUrl ? (
-            <img src={avatarUrl} alt="Tether" className="w-6 h-6 rounded object-cover" />
-          ) : (
-            <img src="/typhonbot.png" alt="Tether" className="w-6 h-6 object-contain" />
-          )}
-          <span className="text-sm text-zinc-400">© {new Date().getFullYear()} Tether</span>
+    <footer className="rule mt-auto">
+      <div className="shell py-14">
+        <div className="grid gap-10 sm:grid-cols-2 md:grid-cols-[1.6fr_repeat(3,1fr)]">
+          <div>
+            <Wordmark />
+            <p className="mt-3 max-w-xs text-sm text-ink-2">
+              Moderation, utility, and Valorant stats in one Discord bot. Free, with no premium tier.
+            </p>
+          </div>
+
+          {GROUPS.map((group) => (
+            <nav key={group.heading} aria-label={group.heading}>
+              <h2 className="mb-3 font-sans text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-3">{group.heading}</h2>
+              <ul className="space-y-2.5 text-sm">
+                {group.links.map((link) => (
+                  <li key={link.label}>
+                    <a href={link.href} className="rounded-sm text-ink-2 transition-colors hover:text-ink">
+                      {link.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
         </div>
-        <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-zinc-400">
-          <a href="/commands" className="hover:text-white transition-colors">Commands</a>
-          <a href="/tools" className="hover:text-white transition-colors">Tools</a>
-          <a href="/changelog" className="hover:text-white transition-colors">Changelog</a>
-          <a href={VOTE_URL} className="hover:text-white transition-colors">Vote on Top.gg</a>
-          <a href={SUPPORT_INVITE_URL} className="hover:text-white transition-colors">Support</a>
-          <a href="/privacy" className="hover:text-white transition-colors">Privacy</a>
-          <a href="/terms" className="hover:text-white transition-colors">Terms</a>
-          <a href={INVITE_URL} className="hover:text-white transition-colors">Invite</a>
-        </div>
+
+        <p className="mt-12 border-t border-line-soft pt-6 text-sm text-ink-3">
+          © {new Date().getFullYear()} Tether. Not affiliated with Discord or Riot Games.
+        </p>
       </div>
     </footer>
   );

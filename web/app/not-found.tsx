@@ -1,33 +1,53 @@
 import type { Metadata } from "next";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
-import { INVITE_URL } from "../lib/api";
+import Cmd from "../components/Cmd";
 
 export const metadata: Metadata = {
   title: "Page Not Found - Tether",
   robots: { index: false, follow: false },
 };
 
+const LINKS = [
+  { href: "/commands", label: "Commands", desc: "Every command, searchable" },
+  { href: "/tools", label: "Free tools", desc: "Four commands in your browser" },
+  { href: "/dashboard", label: "Dashboard", desc: "Configure your servers" },
+  { href: "/changelog", label: "Changelog", desc: "What shipped recently" },
+];
+
 export default function NotFound() {
   return (
-    <>
+    <div className="flex min-h-screen flex-col">
       <Navbar />
-      <main>
-      <section className="w-full min-h-[80vh] flex items-center justify-center px-4 sm:px-6 lg:px-8">
-        <div className="max-w-md mx-auto text-center">
-          <div className="text-6xl md:text-7xl font-semibold mb-4 text-white">404</div>
-          <h1 className="text-2xl md:text-3xl font-semibold mb-4 text-white">Page not found</h1>
-          <p className="text-zinc-400 mb-10">
-            This page wandered off. Use <code className="text-brand">/help</code> in Discord, or head back home.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <a href="/" className="btn-primary px-6 py-3 font-medium">Back to Home</a>
-            <a href={INVITE_URL} className="btn-secondary px-6 py-3 font-medium">Add to Discord</a>
+      <main id="main" className="flex flex-1 items-center">
+        <div className="shell py-20">
+          <div className="mx-auto max-w-lg">
+            <p className="font-mono text-[13px] text-brand">404</p>
+            <h1 className="h-page mt-3">This page wandered off.</h1>
+            <p className="lede mt-3">
+              The link may be out of date. Try one of these, or run <Cmd name="help" /> in Discord.
+            </p>
+
+            {/* A 404 that only offers "go home" makes the reader start over.
+                Offer the actual destinations instead. */}
+            <ul className="mt-8 space-y-2">
+              {LINKS.map((l) => (
+                <li key={l.href}>
+                  <a href={l.href} className="card-link flex items-baseline gap-3 p-3.5">
+                    <span className="font-medium text-ink">{l.label}</span>
+                    <span className="text-[13px] text-ink-3">{l.desc}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+
+            <a href="/" className="btn-ghost btn-sm mt-6 -ml-3.5">
+              &larr; Back to home
+            </a>
           </div>
         </div>
-      </section>
       </main>
       <Footer />
-    </>
+    </div>
   );
 }
