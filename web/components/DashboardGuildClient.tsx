@@ -226,7 +226,7 @@ export default function DashboardGuildClient() {
                               <span className="tabular-nums">{totalInCategory}</span> commands enabled
                             </>
                           ) : (
-                            "Module off — every command below is disabled"
+                            "Module off - every command below is disabled"
                           )}
                         </p>
                       </div>

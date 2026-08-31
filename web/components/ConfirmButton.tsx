@@ -15,7 +15,7 @@ interface ConfirmButtonProps {
 
 /**
  * Two-step destructive action. Every Remove/Delete in the dashboard used to
- * fire on a single click with no way back — one mis-tap dropped a sticky
+ * fire on a single click with no way back - one mis-tap dropped a sticky
  * message or an alias permanently.
  *
  * Inline rather than a modal: the choice stays where the item is, so you never
@@ -43,7 +43,7 @@ export default function ConfirmButton({
     <button
       type="button"
       disabled={disabled}
-      aria-label={armed ? `${label} — confirm` : label}
+      aria-label={armed ? `${label} - confirm` : label}
       onClick={() => (armed ? (setArmed(false), onConfirm()) : setArmed(true))}
       onBlur={() => setArmed(false)}
       className={`${armed ? "btn-danger" : "btn-ghost text-ink-3 hover:text-danger"} btn-xs ${className}`}

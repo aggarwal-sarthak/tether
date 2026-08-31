@@ -31,7 +31,7 @@ const TOOL_ITEMS: PaletteItem[] = TOOLS.map((t) => ({
 
 /**
  * Site-wide search. With 116 commands, "what's the command for X" is the most
- * common question this site answers — the palette makes it two keystrokes from
+ * common question this site answers - the palette makes it two keystrokes from
  * any page instead of a trip to /commands and a scroll.
  *
  * The catalogue is fetched on first open, never on page load, so the shortcut

@@ -4,7 +4,7 @@ import { Inbox } from "lucide-react";
 
 interface EmptyStateProps {
   icon?: LucideIcon;
-  /** Short statement of what's absent. Optional — omit for incidental empties. */
+  /** Short statement of what's absent. Optional - omit for incidental empties. */
   title?: string;
   message: string;
   action?: ReactNode;

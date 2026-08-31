@@ -2,7 +2,7 @@ import type { DashboardGuild } from "./types";
 
 /*
  * The per-setting endpoints (prefix-config, log-config, …) return only their own
- * data — no server name or icon. Without this the app rail would show "Select a
+ * data - no server name or icon. Without this the app rail would show "Select a
  * server" on every sub-page even though you clearly are inside one.
  *
  * The server list already carries name + icon, so cache it there and read it
@@ -29,7 +29,7 @@ export function cacheGuilds(guilds: DashboardGuild[]): void {
     for (const g of guilds) next[g.id] = { name: g.name, icon_url: g.icon_url };
     window.localStorage.setItem(KEY, JSON.stringify(next));
   } catch {
-    /* storage unavailable (private mode, quota) — context just stays blank */
+    /* storage unavailable (private mode, quota) - context just stays blank */
   }
 }
 

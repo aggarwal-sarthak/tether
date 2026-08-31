@@ -174,7 +174,7 @@ export default function DashboardAliasClient() {
               />
             </div>
 
-            {/* Show the mapping before it's committed — an alias is a rewrite
+            {/* Show the mapping before it's committed - an alias is a rewrite
                 rule, and rewrite rules are worth reading back. */}
             {canAdd && (
               <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2.5 text-sm">

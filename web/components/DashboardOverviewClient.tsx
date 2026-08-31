@@ -27,7 +27,7 @@ function FeatureCard({ status, guildId }: { status: FeatureStatus; guildId: stri
     <a
       href={guildHref(guildId, item.path)}
       className="card-link group flex flex-col justify-between gap-3 p-4"
-      aria-label={`${item.label} — ${status.summary}`}
+      aria-label={`${item.label} - ${status.summary}`}
     >
       <div className="flex items-start gap-2.5">
         <span

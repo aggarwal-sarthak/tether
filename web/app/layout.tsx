@@ -8,7 +8,7 @@ import "./globals.css";
 // this product's primary noun and appear on nearly every page.
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans", weight: ["400", "500", "600"], display: "swap" });
 const display = Space_Grotesk({ subsets: ["latin"], variable: "--font-display", weight: ["700"], display: "swap" });
-// preload:false — next/font preloads root-layout fonts on every route, but
+// preload:false - next/font preloads root-layout fonts on every route, but
 // mono only appears where commands do. It loads on demand instead; the text
 // it sets is small and inline, so a late swap is imperceptible.
 const mono = JetBrains_Mono({

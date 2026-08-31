@@ -1,7 +1,10 @@
 import contextlib
+import logging
 
 import discord
 from discord.ext import commands
+
+log = logging.getLogger(__name__)
 
 
 async def defer_interaction(
@@ -40,11 +43,24 @@ async def send_msg(
         if ctx.interaction.response.is_done():
             try:
                 return await ctx.interaction.followup.send(**kwargs)
-            except discord.HTTPException:
-                pass
+            except discord.HTTPException as exc:
+                log.warning("send_msg: followup failed, falling back: %s", exc)
+
+            # Last resort, so it must not raise. A slash command can be run in a
+            # channel the bot cannot post in (interactions go over the webhook,
+            # channel.send does not), which returns 403/50001 Missing Access.
+            # Letting that escape turns "couldn't notify the user" into a
+            # CommandInvokeError for whatever command called us.
             if ctx.channel and isinstance(ctx.channel, discord.abc.Messageable):
                 kwargs.pop("ephemeral", None)
-                return await ctx.channel.send(**kwargs)
+                try:
+                    return await ctx.channel.send(**kwargs)
+                except discord.HTTPException as exc:
+                    log.warning(
+                        "send_msg: channel fallback failed in %s: %s",
+                        getattr(ctx.channel, "id", "?"),
+                        exc,
+                    )
             return None
         await ctx.interaction.response.send_message(**kwargs)
         message = await ctx.interaction.original_response()

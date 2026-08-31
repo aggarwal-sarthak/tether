@@ -37,7 +37,7 @@ const FAQ = [
   },
   {
     q: "Is my server's data safe?",
-    a: "Tether only stores what its enabled features need — a custom prefix, your reminders, sticky message text. Message content is never stored.",
+    a: "Tether only stores what its enabled features need - a custom prefix, your reminders, sticky message text. Message content is never stored.",
   },
 ];
 
@@ -67,7 +67,7 @@ export default function Home() {
 
   const members =
     stats?.members == null
-      ? "—"
+      ? "-"
       : stats.members >= 1000
         ? `${(stats.members / 1000).toFixed(1)}K`
         : stats.members.toLocaleString();
@@ -96,7 +96,7 @@ export default function Home() {
               </h1>
 
               <p className="lede mt-5 max-w-lg">
-                Moderation, admin, utility, and Valorant stats in one bot — then turn off everything you
+                Moderation, admin, utility, and Valorant stats in one bot - then turn off everything you
                 don&apos;t use. No bloat, no upsells.
               </p>
 
@@ -137,7 +137,7 @@ export default function Home() {
               {[
                 { label: "Servers", node: <StatCounter value={stats?.guilds ?? null} /> },
                 { label: "Members", node: members },
-                { label: "Response time", node: stats?.latency_ms != null ? `${stats.latency_ms}ms` : "—" },
+                { label: "Response time", node: stats?.latency_ms != null ? `${stats.latency_ms}ms` : "-" },
               ].map((s) => (
                 <div key={s.label} className="min-w-0">
                   <dd className="font-display text-lg font-bold leading-tight tabular-nums text-ink">{s.node}</dd>
@@ -172,7 +172,7 @@ export default function Home() {
                 <p className="eyebrow mb-3">Free tools</p>
                 <h2 className="h-section">Try four commands right now.</h2>
                 <p className="lede mt-3">
-                  These run in your browser, no bot required — the same behaviour they have in Discord.
+                  These run in your browser, no bot required - the same behaviour they have in Discord.
                 </p>
               </div>
               <a href="/tools" className="btn-secondary btn-md">

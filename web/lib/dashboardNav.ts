@@ -13,7 +13,7 @@ import {
 
 export interface GuildNavItem {
   key: string;
-  /** Appended to /dashboard/guild — empty string is the overview. */
+  /** Appended to /dashboard/guild - empty string is the overview. */
   path: string;
   label: string;
   icon: LucideIcon;

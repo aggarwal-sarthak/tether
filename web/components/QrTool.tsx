@@ -65,7 +65,7 @@ export default function QrTool() {
         className="field h-12 px-4 font-mono"
       />
       <div className="mt-1.5 flex items-center justify-between gap-3">
-        <span className="hint mt-0">Nothing is uploaded — the code is drawn locally.</span>
+        <span className="hint mt-0">Nothing is uploaded - the code is drawn locally.</span>
         {!isEmpty && (
           <span className={`text-xs tabular-nums ${text.length > MAX_LEN ? "text-danger" : "text-ink-3"}`}>
             {text.length}/{MAX_LEN}

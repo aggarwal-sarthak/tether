@@ -398,6 +398,19 @@ class AutoNick(commands.Cog):
         if ctx.guild is None:
             return
 
+        # A slash command can be run in a channel the bot cannot view, but
+        # Discord sends no message events for such a channel, so the wait_for
+        # below could never fire: the command would sit for the full timeout and
+        # only then fail. Say so immediately instead.
+        if not ctx.channel.permissions_for(ctx.guild.me).read_messages:
+            await self._send_unique_nick_error(
+                ctx,
+                f"{MESSAGE_EMOJIS.failed} I can't see messages in this channel, "
+                "so I won't receive your upload. Give me View Channel here, or "
+                "run this in a channel I can read.",
+            )
+            return
+
         prompt_embed = request_embed(
             ctx=ctx,
             title="Unique Nicknames",

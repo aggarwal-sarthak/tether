@@ -93,7 +93,7 @@ export default function AppShell({
 
   /*
    * A closed drawer is only translated off-screen, so its links stay in the tab
-   * order — a keyboard user would tab through ten invisible controls. `inert`
+   * order - a keyboard user would tab through ten invisible controls. `inert`
    * removes the whole subtree from focus and the a11y tree.
    *
    * Set imperatively because React 18 has no `inert` prop: it drops the
@@ -166,7 +166,7 @@ export default function AppShell({
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-3 font-display text-xs font-bold text-ink-2"
               aria-hidden="true"
             >
-              {guildName ? initials(guildName) : "—"}
+              {guildName ? initials(guildName) : "-"}
             </span>
           )}
           <span className="min-w-0 flex-1">

@@ -7,7 +7,7 @@ import type { LucideIcon } from "lucide-react";
 export interface PaletteItem {
   id: string;
   label: string;
-  /** Secondary line — what this is, or where it goes. */
+  /** Secondary line - what this is, or where it goes. */
   hint?: string;
   group: string;
   icon: LucideIcon;
@@ -26,7 +26,7 @@ interface CommandPaletteProps {
 }
 
 /**
- * Subsequence match — "sty" finds "Sticky messages" — with a score that favours
+ * Subsequence match - "sty" finds "Sticky messages" - with a score that favours
  * tighter, earlier matches. Good enough for a few hundred local items and
  * avoids pulling in a fuzzy-search dependency for one screen.
  */
@@ -73,7 +73,7 @@ export default function CommandPalette({ items, open, onClose, placeholder = "Se
    * Bucket into stable groups whose order comes from `items`, not from the
    * score. Grouping consecutive runs of a sorted list instead would let one
    * group name produce several sections ("This server / Servers / This
-   * server") — visually confusing, and duplicate section keys corrupt React's
+   * server") - visually confusing, and duplicate section keys corrupt React's
    * reconciliation, leaving stale rows on screen.
    */
   const groups = useMemo(() => {
@@ -120,7 +120,7 @@ export default function CommandPalette({ items, open, onClose, placeholder = "Se
   const go = (item: PaletteItem | undefined) => {
     if (!item) return;
     onClose();
-    // assign() rather than `location.href =` — a full navigation, and not an
+    // assign() rather than `location.href =` - a full navigation, and not an
     // assignment to a property the type system treats as read-only.
     window.location.assign(item.href);
   };

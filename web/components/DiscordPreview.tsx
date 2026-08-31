@@ -11,7 +11,7 @@ interface DiscordPreviewProps {
 
 /**
  * The most honest product shot available: the bot's actual /stats reply,
- * rendered the way Discord renders it — accent bar, author row, field grid.
+ * rendered the way Discord renders it - accent bar, author row, field grid.
  * Numbers are live, so the hero doubles as a status indicator.
  *
  * aria-hidden: it's a picture of the product, and every fact in it is stated
@@ -27,9 +27,9 @@ export default function DiscordPreview({ stats }: DiscordPreviewProps) {
   }, []);
 
   const fields = [
-    { label: "Servers", value: stats?.guilds != null ? stats.guilds.toLocaleString() : "—" },
-    { label: "Latency", value: stats?.latency_ms != null ? `${stats.latency_ms}ms` : "—" },
-    { label: "Uptime", value: stats?.uptime ?? "—" },
+    { label: "Servers", value: stats?.guilds != null ? stats.guilds.toLocaleString() : "-" },
+    { label: "Latency", value: stats?.latency_ms != null ? `${stats.latency_ms}ms` : "-" },
+    { label: "Uptime", value: stats?.uptime ?? "-" },
   ];
 
   return (
@@ -60,7 +60,7 @@ export default function DiscordPreview({ stats }: DiscordPreviewProps) {
             {/* Discord embed: 4px accent bar, then content. */}
             <div className="mt-2 flex overflow-hidden rounded border-l-4 border-brand bg-[#141419]">
               <div className="min-w-0 flex-1 p-3.5">
-                <p className="text-[13px] font-semibold text-ink">Tether — System Status</p>
+                <p className="text-[13px] font-semibold text-ink">Tether - System Status</p>
                 <p className="mt-1 flex items-center gap-1.5 text-xs text-ink-2">
                   <span className="h-1.5 w-1.5 rounded-full" style={{ background: "#3ddc97" }} />
                   All systems operational

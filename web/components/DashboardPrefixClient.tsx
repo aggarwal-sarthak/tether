@@ -76,7 +76,7 @@ export default function DashboardPrefixClient() {
                 <span className="ml-0.5 inline-block h-6 w-px translate-y-1 bg-brand animate-caret" aria-hidden="true" />
               </p>
               <p className="mt-2 text-xs text-ink-3">
-                {dirty ? "Unsaved — press Save to apply" : `Members run ${preview} today`}
+                {dirty ? "Unsaved - press Save to apply" : `Members run ${preview} today`}
               </p>
             </div>
           </div>

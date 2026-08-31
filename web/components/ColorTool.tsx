@@ -99,7 +99,7 @@ export default function ColorTool() {
   const hsl = color ? rgbToHsl(color) : null;
   // White and black text are equally legible at luminance 0.179; picking the
   // better side of that crossover guarantees at least 4.58:1 on any colour.
-  // (A 0.4 threshold put white on mid-orange at 2.6:1 — a real AA failure.)
+  // (A 0.4 threshold put white on mid-orange at 2.6:1 - a real AA failure.)
   const dark = color ? luminance(color) < 0.179 : false;
   const empty = input.trim() === "";
 
