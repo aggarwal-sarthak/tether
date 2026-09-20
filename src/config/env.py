@@ -86,6 +86,11 @@ REMINDER_COLLECTION: str = "reminders"
 USER_COLLECTION: str = "users"
 REDEEMABLE_COLLECTION: str = "redeemables"
 UPDATELOG_COLLECTION: str = "updatelogs"
+AUDIT_COLLECTION: str = "audit"
+
+# Audit history is an operational record, not an archive. Ninety days answers
+# "who changed this recently" without growing unbounded across every server.
+AUDIT_RETENTION_SECONDS: int = 90 * 24 * 3600
 
 INVITE_URL: str = (
     "https://discord.com/oauth2/authorize?client_id=756052319417925633&permissions=8&redirect_uri=https%3A%2F%2Fdiscord.gg%2F5UqVvZj&integration_type=0&scope=bot+applications.commands"

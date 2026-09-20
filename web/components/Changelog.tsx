@@ -1,24 +1,13 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import { Rss } from "lucide-react";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
 import UpdateCard from "./UpdateCard";
 import EmptyState from "./EmptyState";
-import { API_BASE, API_FETCH_OPTIONS } from "../lib/api";
+import { API_BASE } from "../lib/api";
 import type { UpdateEntry } from "../lib/types";
 
-export default function ChangelogClient() {
-  const [entries, setEntries] = useState<UpdateEntry[] | null>(null);
-
-  useEffect(() => {
-    fetch(`${API_BASE}/updatelog/history`, API_FETCH_OPTIONS)
-      .then((r) => (r.ok ? r.json() : []))
-      .then(setEntries)
-      .catch(() => setEntries([]));
-  }, []);
-
+/** Entries come from the build-time fetch, so the timeline is in the static HTML. */
+export default function Changelog({ initial }: { initial: UpdateEntry[] }) {
   return (
     <div className="flex min-h-screen flex-col">
       <Navbar active="changelog" />
@@ -39,22 +28,13 @@ export default function ChangelogClient() {
               Posted straight from Discord whenever Tether ships something new.
             </p>
 
-            {entries === null && (
-              <div className="space-y-4" aria-busy="true" aria-label="Loading changelog">
-                <div className="skeleton h-44" />
-                <div className="skeleton h-32" />
-              </div>
-            )}
-
-            {entries?.length === 0 && (
+            {initial.length === 0 ? (
               <EmptyState icon={Rss} title="Nothing yet" message="No updates have been posted. Check back soon." />
-            )}
-
-            {/* Timeline rail: the left border ties entries into one sequence
-                rather than a pile of unrelated cards. */}
-            {entries && entries.length > 0 && (
+            ) : (
+              /* Timeline rail: the left border ties entries into one sequence
+                 rather than a pile of unrelated cards. */
               <ol className="relative space-y-4 border-l border-line pl-6">
-                {entries.map((update, i) => (
+                {initial.map((update, i) => (
                   <li key={i} className="relative">
                     <span
                       className="absolute -left-[1.8125rem] top-5 h-2 w-2 rounded-full border-2 border-surface bg-line-strong"

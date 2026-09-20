@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
@@ -30,7 +31,7 @@ export default function ToolsPage() {
           <ul className="mt-10 grid gap-3 sm:grid-cols-2">
             {TOOLS.map((tool) => (
               <li key={tool.href}>
-                <a href={tool.href} className="card-link group flex h-full flex-col p-5">
+                <Link prefetch={false} href={tool.href} className="card-link group flex h-full flex-col p-5">
                   <span className="mb-4 flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-surface-2">
                     <tool.icon className="h-5 w-5 text-brand" strokeWidth={2} aria-hidden="true" />
                   </span>
@@ -46,7 +47,7 @@ export default function ToolsPage() {
                       />
                     </span>
                   </span>
-                </a>
+                </Link>
               </li>
             ))}
           </ul>

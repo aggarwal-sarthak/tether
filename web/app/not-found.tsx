@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
@@ -33,17 +34,17 @@ export default function NotFound() {
             <ul className="mt-8 space-y-2">
               {LINKS.map((l) => (
                 <li key={l.href}>
-                  <a href={l.href} className="card-link flex items-baseline gap-3 p-3.5">
+                  <Link prefetch={false} href={l.href} className="card-link flex items-baseline gap-3 p-3.5">
                     <span className="font-medium text-ink">{l.label}</span>
                     <span className="text-[13px] text-ink-3">{l.desc}</span>
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
 
-            <a href="/" className="btn-ghost btn-sm mt-6 -ml-3.5">
+            <Link prefetch={false} href="/" className="btn-ghost btn-sm mt-6 -ml-3.5">
               &larr; Back to home
-            </a>
+            </Link>
           </div>
         </div>
       </main>

@@ -6,7 +6,8 @@ from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
-from src.core.storage.prefix import clear_guild_prefix, set_guild_prefix
+from src.core.storage.prefix import clear_guild_prefix, get_guild_prefix, set_guild_prefix
+from src.core.storage.audit import record_audit
 from src.core.utils.send import defer_interaction, send_msg
 
 
@@ -70,8 +71,20 @@ class Prefix(commands.Cog):
             await send_msg(ctx, embed=embed, ephemeral=True)
             return
 
+        previous = await get_guild_prefix(self.bot, ctx.guild.id)
         await set_guild_prefix(self.bot, ctx.guild.id, prefix)
         self.bot.invalidate_prefix(ctx.guild.id)
+        await record_audit(
+            self.bot,
+            ctx.guild.id,
+            setting="prefix",
+            action="changed the prefix",
+            actor_id=ctx.author.id,
+            actor_name=ctx.author.name,
+            before=previous or self.bot.default_prefix,
+            after=prefix,
+            source="discord",
+        )
 
         embed = request_embed(
             ctx=ctx,
@@ -98,8 +111,20 @@ class Prefix(commands.Cog):
         if ctx.guild is None:
             return
 
+        previous = await get_guild_prefix(self.bot, ctx.guild.id)
         await clear_guild_prefix(self.bot, ctx.guild.id)
         self.bot.invalidate_prefix(ctx.guild.id)
+        await record_audit(
+            self.bot,
+            ctx.guild.id,
+            setting="prefix",
+            action="reset the prefix",
+            actor_id=ctx.author.id,
+            actor_name=ctx.author.name,
+            before=previous,
+            after=self.bot.default_prefix,
+            source="discord",
+        )
 
         embed = request_embed(
             ctx=ctx,

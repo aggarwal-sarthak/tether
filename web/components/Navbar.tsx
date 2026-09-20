@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Menu, X, Search } from "lucide-react";
 import SitePalette from "./SitePalette";
@@ -62,16 +63,16 @@ export default function Navbar({ active }: NavbarProps) {
     >
       <div className="shell">
         <div className="flex h-14 items-center justify-between gap-2 sm:gap-4">
-          <a href="/" className="shrink-0 rounded-md" aria-current={isHome ? "page" : undefined}>
+          <Link prefetch={false} href="/" className="shrink-0 rounded-md" aria-current={isHome ? "page" : undefined}>
             <Wordmark />
             <span className="sr-only">Tether home</span>
-          </a>
+          </Link>
 
           <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
             {links.map((link) => {
               const isActive = active === link.key;
               return (
-                <a
+                <Link prefetch={false}
                   key={link.key}
                   href={link.href}
                   aria-current={isActive ? "page" : undefined}
@@ -80,7 +81,7 @@ export default function Navbar({ active }: NavbarProps) {
                   }`}
                 >
                   {link.label}
-                </a>
+                </Link>
               );
             })}
           </nav>
@@ -135,7 +136,7 @@ export default function Navbar({ active }: NavbarProps) {
               {links.map((link) => {
                 const isActive = active === link.key;
                 return (
-                  <a
+                  <Link prefetch={false}
                     key={link.key}
                     href={link.href}
                     aria-current={isActive ? "page" : undefined}
@@ -145,7 +146,7 @@ export default function Navbar({ active }: NavbarProps) {
                     }`}
                   >
                     {link.label}
-                  </a>
+                  </Link>
                 );
               })}
               <div className="grid grid-cols-2 gap-2 pt-2">

@@ -12,6 +12,7 @@ from src.core.storage.autonick import (
     build_autonick_config,
 )
 from src.core.views.base import TetherView
+from src.core.storage.audit import record_audit
 
 
 def calculate_priority(trigger: str) -> int:
@@ -296,6 +297,18 @@ class AutoNickBuilder(TetherView):
             self.ctx.guild.id,
             config,
         )
+
+        if success:
+            await record_audit(
+                self.ctx.bot,
+                self.ctx.guild.id,
+                setting="autonick",
+                action="created",
+                detail=f"a nickname rule on {self.state['trigger']}",
+                actor_id=interaction.user.id,
+                actor_name=interaction.user.name,
+                source="discord",
+            )
 
         if not success:
             await interaction.response.send_message(

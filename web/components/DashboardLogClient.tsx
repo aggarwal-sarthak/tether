@@ -12,7 +12,7 @@ import type { LogConfigResponse } from "../lib/types";
 export default function DashboardLogClient() {
   const params = useSearchParams();
   const guildId = params.get("id");
-  const { session, authedFetch, data, setData, error, setError } = useGuildConfig<LogConfigResponse>(
+  const { session, data, setData, error, setError, postConfig } = useGuildConfig<LogConfigResponse>(
     guildId,
     "log-config",
     "Couldn't load the logging settings."
@@ -29,12 +29,7 @@ export default function DashboardLogClient() {
     setPending(type);
     setError(null);
     try {
-      const res = await authedFetch(`/dashboard/guilds/${guildId}/log-config`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type, channel_id: channelId || null }),
-      });
-      if (!res.ok) throw new Error((await res.text()) || "Couldn't update that event.");
+      await postConfig({ type, channel_id: channelId || null });
       setData((prev) =>
         prev
           ? {

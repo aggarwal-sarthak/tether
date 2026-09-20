@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { Search, CornerDownLeft, ArrowUp, ArrowDown } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -55,6 +56,7 @@ function score(query: string, text: string): number {
 }
 
 export default function CommandPalette({ items, open, onClose, placeholder = "Search…" }: CommandPaletteProps) {
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -120,9 +122,7 @@ export default function CommandPalette({ items, open, onClose, placeholder = "Se
   const go = (item: PaletteItem | undefined) => {
     if (!item) return;
     onClose();
-    // assign() rather than `location.href =` - a full navigation, and not an
-    // assignment to a property the type system treats as read-only.
-    window.location.assign(item.href);
+    router.push(item.href);
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {

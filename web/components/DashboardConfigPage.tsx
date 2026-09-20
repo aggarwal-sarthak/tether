@@ -1,11 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { AlertCircle } from "lucide-react";
 import AppShell from "./AppShell";
 import { useSession } from "../lib/useSession";
 import { cachedGuild } from "../lib/guildCache";
-import { dashboardLoginUrl } from "../lib/api";
+import SignInButton from "./SignInButton";
 import type { Session } from "../lib/types";
 
 interface DashboardConfigPageProps {
@@ -75,9 +76,7 @@ export default function DashboardConfigPage({
               <p className="mb-5 mt-1.5 text-sm text-ink-2">
                 You need to be signed in with Discord to change this server&apos;s settings.
               </p>
-              <a href={dashboardLoginUrl()} className="btn-primary btn-md">
-                Sign in with Discord
-              </a>
+              <SignInButton />
             </div>
           )}
 
@@ -86,9 +85,9 @@ export default function DashboardConfigPage({
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="text-ink">
                 No server selected.{" "}
-                <a href="/dashboard" className="font-medium text-brand hover:underline">
+                <Link prefetch={false} href="/dashboard" className="font-medium text-brand hover:underline">
                   Choose a server
-                </a>
+                </Link>
                 .
               </span>
             </div>

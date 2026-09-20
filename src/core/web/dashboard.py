@@ -6,6 +6,7 @@ import hashlib
 import hmac
 import json
 import time
+from datetime import timezone
 from typing import TYPE_CHECKING
 
 import aiohttp
@@ -14,6 +15,7 @@ from aiohttp import web
 
 from src.config.env import BOT_USER_ID, DISCORD_CLIENT_SECRET, SESSION_SECRET
 from src.core.storage.alias import get_guild_aliases, remove_guild_alias, set_guild_alias
+from src.core.storage.audit import get_audit_entries, record_audit
 from src.core.storage.autonick import (
     MAX_AUTONICK_RULES,
     add_autonick_config,
@@ -132,6 +134,40 @@ async def _member_is_admin(guild: discord.Guild, user_id: int, *, fallback_to_ap
     if member is None:
         return False
     return member.guild_permissions.administrator
+
+
+async def _audit(
+    bot: "Tether",
+    guild_id: int,
+    user_id: int,
+    *,
+    setting: str,
+    action: str,
+    detail: str = "",
+    before: str | None = None,
+    after: str | None = None,
+) -> None:
+    """Record a dashboard-side change, resolving the actor's name at write time."""
+    user = bot.get_user(user_id)
+    await record_audit(
+        bot,
+        guild_id,
+        setting=setting,
+        action=action,
+        detail=detail,
+        actor_id=user_id,
+        actor_name=user.name if user else None,
+        before=before,
+        after=after,
+        source="dashboard",
+    )
+
+
+def _channel_label(guild: discord.Guild, channel_id: int | None) -> str:
+    if channel_id is None:
+        return "Not logged"
+    channel = guild.get_channel_or_thread(channel_id)
+    return f"#{channel.name}" if channel else f"#{channel_id}"
 
 
 async def _require_managed_guild(bot: "Tether", request: web.Request, user_id: int) -> discord.Guild:
@@ -256,6 +292,14 @@ async def dashboard_guild_config_update(request: web.Request) -> web.Response:
         else:
             await bot.guild_commands.disable_category(guild.id, category)
 
+        await _audit(
+            bot,
+            guild.id,
+            user_id,
+            setting="modules",
+            action="enabled" if enabled else "disabled",
+            detail=f"the {category} module",
+        )
         return web.json_response({"ok": True})
 
     command_name = body.get("command")
@@ -272,6 +316,14 @@ async def dashboard_guild_config_update(request: web.Request) -> web.Response:
     else:
         await bot.guild_commands.disable(guild.id, command_name)
 
+    await _audit(
+        bot,
+        guild.id,
+        user_id,
+        setting="modules",
+        action="enabled" if enabled else "disabled",
+        detail=f"/{command_name}",
+    )
     return web.json_response({"ok": True})
 
 
@@ -317,8 +369,20 @@ async def dashboard_log_config_update(request: web.Request) -> web.Response:
     if log_type not in LOG_TYPES:
         raise web.HTTPBadRequest(text="Unknown log type")
 
+    previous = _channel_label(guild, (await get_log_config(bot, guild.id)).get(log_type))
+
     if channel_id is None:
         await remove_log_channel(bot, guild.id, log_type)
+        await _audit(
+            bot,
+            guild.id,
+            user_id,
+            setting="log",
+            action="stopped logging",
+            detail=TYPE_LABELS.get(log_type, log_type),
+            before=previous,
+            after="Not logged",
+        )
         return web.json_response({"ok": True})
 
     try:
@@ -331,6 +395,16 @@ async def dashboard_log_config_update(request: web.Request) -> web.Response:
         raise web.HTTPBadRequest(text="Cannot send messages in that channel")
 
     await set_log_channel(bot, guild.id, log_type, channel_id)
+    await _audit(
+        bot,
+        guild.id,
+        user_id,
+        setting="log",
+        action="routed",
+        detail=f"{TYPE_LABELS.get(log_type, log_type)} to #{channel.name}",
+        before=previous,
+        after=f"#{channel.name}",
+    )
     return web.json_response({"ok": True})
 
 
@@ -361,10 +435,20 @@ async def dashboard_alias_config_update(request: web.Request) -> web.Response:
     target = body.get("target")
 
     if target is None:
+        existing = (await get_guild_aliases(bot, guild.id)).get(name)
         removed = await remove_guild_alias(bot, guild.id, name)
         if not removed:
             raise web.HTTPBadRequest(text=f"No alias named '{name}' exists")
         bot.invalidate_aliases(guild.id)
+        await _audit(
+            bot,
+            guild.id,
+            user_id,
+            setting="alias",
+            action="removed",
+            detail=f"the alias /{name}",
+            before=existing,
+        )
         return web.json_response({"ok": True})
 
     if not isinstance(target, str):
@@ -388,8 +472,19 @@ async def dashboard_alias_config_update(request: web.Request) -> web.Response:
     if bot.get_command(target_parts[0]) is None:
         raise web.HTTPBadRequest(text=f"'{target_parts[0]}' does not exist")
 
+    existing = (await get_guild_aliases(bot, guild.id)).get(name)
     await set_guild_alias(bot, guild.id, name, target)
     bot.invalidate_aliases(guild.id)
+    await _audit(
+        bot,
+        guild.id,
+        user_id,
+        setting="alias",
+        action="updated" if existing else "created",
+        detail=f"the alias /{name}",
+        before=existing,
+        after=target if existing else None,
+    )
     return web.json_response({"ok": True})
 
 
@@ -413,10 +508,20 @@ async def dashboard_prefix_config_update(request: web.Request) -> web.Response:
         raise web.HTTPBadRequest(text="Invalid JSON body") from None
 
     prefix = body.get("prefix")
+    previous = await get_guild_prefix(bot, guild.id)
 
     if prefix is None:
         await clear_guild_prefix(bot, guild.id)
         bot.invalidate_prefix(guild.id)
+        await _audit(
+            bot,
+            guild.id,
+            user_id,
+            setting="prefix",
+            action="reset the prefix",
+            before=previous,
+            after=bot.default_prefix,
+        )
         return web.json_response({"ok": True})
 
     if not isinstance(prefix, str):
@@ -428,6 +533,15 @@ async def dashboard_prefix_config_update(request: web.Request) -> web.Response:
 
     await set_guild_prefix(bot, guild.id, prefix)
     bot.invalidate_prefix(guild.id)
+    await _audit(
+        bot,
+        guild.id,
+        user_id,
+        setting="prefix",
+        action="changed the prefix",
+        before=previous or bot.default_prefix,
+        after=prefix,
+    )
     return web.json_response({"ok": True})
 
 
@@ -495,6 +609,14 @@ async def dashboard_sticky_config_update(request: web.Request) -> web.Response:
                 msg = await channel.fetch_message(data["last_message_id"])
                 await msg.delete()
         await cog._remove_sticky(guild.id, channel_id)
+        await _audit(
+            bot,
+            guild.id,
+            user_id,
+            setting="sticky",
+            action="removed",
+            detail=f"the sticky message in {_channel_label(guild, channel_id)}",
+        )
         return web.json_response({"ok": True})
 
     if action == "move":
@@ -517,6 +639,16 @@ async def dashboard_sticky_config_update(request: web.Request) -> web.Response:
         success = await cog._move_sticky(guild.id, channel_id, new_channel_id)
         if not success:
             raise web.HTTPBadRequest(text="That channel already has a sticky message, or the sticky no longer exists")
+        await _audit(
+            bot,
+            guild.id,
+            user_id,
+            setting="sticky",
+            action="moved",
+            detail="a sticky message",
+            before=_channel_label(guild, channel_id),
+            after=_channel_label(guild, new_channel_id),
+        )
         return web.json_response({"ok": True})
 
     if action == "toggle":
@@ -526,6 +658,14 @@ async def dashboard_sticky_config_update(request: web.Request) -> web.Response:
         success = await cog._set_active(guild.id, channel_id, active)
         if not success:
             raise web.HTTPBadRequest(text="No sticky exists in that channel")
+        await _audit(
+            bot,
+            guild.id,
+            user_id,
+            setting="sticky",
+            action="resumed" if active else "paused",
+            detail=f"the sticky message in {_channel_label(guild, channel_id)}",
+        )
         return web.json_response({"ok": True})
 
     if action == "set":
@@ -538,6 +678,14 @@ async def dashboard_sticky_config_update(request: web.Request) -> web.Response:
         success = await cog._set_sticky(guild.id, channel_id, content.strip())
         if not success:
             raise web.HTTPBadRequest(text=f"Maximum of {MAX_STICKIES_PER_GUILD} sticky channels per server")
+        await _audit(
+            bot,
+            guild.id,
+            user_id,
+            setting="sticky",
+            action="set",
+            detail=f"the sticky message in {_channel_label(guild, channel_id)}",
+        )
         return web.json_response({"ok": True})
 
     raise web.HTTPBadRequest(text="Unknown action")
@@ -593,12 +741,14 @@ async def dashboard_autonick_config_update(request: web.Request) -> web.Response
         rule_id = body.get("id")
         if not isinstance(rule_id, str) or not await toggle_autonick_config(bot, guild.id, rule_id):
             raise web.HTTPBadRequest(text="Rule not found")
+        await _audit(bot, guild.id, user_id, setting="autonick", action="toggled", detail="a nickname rule")
         return web.json_response({"ok": True})
 
     if action == "remove":
         rule_id = body.get("id")
         if not isinstance(rule_id, str) or not await remove_autonick_config(bot, guild.id, rule_id):
             raise web.HTTPBadRequest(text="Rule not found")
+        await _audit(bot, guild.id, user_id, setting="autonick", action="removed", detail="a nickname rule")
         return web.json_response({"ok": True})
 
     if action != "create":
@@ -649,6 +799,14 @@ async def dashboard_autonick_config_update(request: web.Request) -> web.Response
     if not await add_autonick_config(bot, guild.id, config):
         raise web.HTTPBadRequest(text=f"Maximum of {MAX_AUTONICK_RULES} rules, or an identical rule already exists")
 
+    await _audit(
+        bot,
+        guild.id,
+        user_id,
+        setting="autonick",
+        action="created",
+        detail=f"a nickname rule on {trigger}",
+    )
     return web.json_response({"ok": True, "id": config["id"]})
 
 
@@ -698,12 +856,14 @@ async def dashboard_statusrole_config_update(request: web.Request) -> web.Respon
         await disable_statusrole(bot, guild.id)
         if cog:
             await cog.update_cache(guild.id, await get_statusrole_config(bot, guild.id))
+        await _audit(bot, guild.id, user_id, setting="statusrole", action="paused", detail="the status role")
         return web.json_response({"ok": True})
 
     if action == "reset":
         await reset_statusrole(bot, guild.id)
         if cog:
             await cog.update_cache(guild.id, None)
+        await _audit(bot, guild.id, user_id, setting="statusrole", action="reset", detail="the status role")
         return web.json_response({"ok": True})
 
     if action != "save":
@@ -748,6 +908,14 @@ async def dashboard_statusrole_config_update(request: web.Request) -> web.Respon
     if cog:
         await cog.update_cache(guild.id, config)
 
+    await _audit(
+        bot,
+        guild.id,
+        user_id,
+        setting="statusrole",
+        action="set the status role to",
+        detail=f"@{role.name}",
+    )
     return web.json_response({"ok": True})
 
 
@@ -794,6 +962,14 @@ async def dashboard_slowmode_config_update(request: web.Request) -> web.Response
             raise web.HTTPBadRequest(text=f"Maximum of {MAX_AUTO_CHANNELS} channels")
         if cog:
             cog.auto_channels.add(channel_id)
+        await _audit(
+            bot,
+            guild.id,
+            user_id,
+            setting="slowmode",
+            action="enabled",
+            detail=f"adaptive slowmode in #{channel.name}",
+        )
     else:
         await disable_auto_slowmode(bot, guild.id, channel_id)
         if cog:
@@ -802,5 +978,70 @@ async def dashboard_slowmode_config_update(request: web.Request) -> web.Response
         # slowmode delay, not just forgetting it was ever automatic.
         with contextlib.suppress(discord.HTTPException):
             await channel.edit(slowmode_delay=0)
+        await _audit(
+            bot,
+            guild.id,
+            user_id,
+            setting="slowmode",
+            action="disabled",
+            detail=f"adaptive slowmode in #{channel.name}",
+        )
 
     return web.json_response({"ok": True})
+
+
+_AUDIT_DEFAULT_LIMIT = 50
+_AUDIT_MAX_LIMIT = 100
+
+
+def _audit_entry_json(bot: "Tether", doc: dict) -> dict:
+    actor_id = doc.get("actor_id")
+    actor = None
+    if actor_id is not None:
+        user = bot.get_user(actor_id)
+        actor = {
+            "id": str(actor_id),
+            # The stored name is the fallback: a user who left is still named.
+            "username": user.name if user else doc.get("actor_name"),
+            "avatar_url": str(user.display_avatar.url) if user else None,
+        }
+
+    at = doc.get("at")
+    return {
+        "id": str(doc["_id"]),
+        # Mongo hands back naive UTC; the browser needs the offset to parse it.
+        "at": at.replace(tzinfo=timezone.utc).isoformat() if at else None,
+        "actor": actor,
+        "setting": doc.get("setting", ""),
+        "action": doc.get("action", ""),
+        "detail": doc.get("detail", ""),
+        "before": doc.get("before"),
+        "after": doc.get("after"),
+        "source": doc.get("source", "dashboard"),
+    }
+
+
+async def dashboard_audit(request: web.Request) -> web.Response:
+    bot: Tether = request.app["bot"]
+    user_id = _require_user(request)
+    guild = await _require_managed_guild(bot, request, user_id)
+
+    try:
+        limit = int(request.query.get("limit", _AUDIT_DEFAULT_LIMIT))
+    except ValueError:
+        raise web.HTTPBadRequest(text="limit must be a number") from None
+    limit = max(1, min(limit, _AUDIT_MAX_LIMIT))
+
+    try:
+        docs, next_cursor = await get_audit_entries(
+            bot, guild.id, limit=limit, cursor=request.query.get("cursor")
+        )
+    except ValueError:
+        raise web.HTTPBadRequest(text="Invalid cursor") from None
+
+    return web.json_response(
+        {
+            "entries": [_audit_entry_json(bot, doc) for doc in docs],
+            "next_cursor": next_cursor,
+        }
+    )

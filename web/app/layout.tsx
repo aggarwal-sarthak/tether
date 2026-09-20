@@ -24,6 +24,7 @@ export const metadata: Metadata = {
   title: "Tether - Discord Bot",
   description:
     "Tether - Server management, moderation, utility tools, and Valorant stats. Clean commands, reliable uptime, zero bloat.",
+  alternates: { canonical: "/" },
   openGraph: {
     title: "Tether - Discord Bot",
     description: "Server management, done right. Moderation, utility tools, and Valorant stats in one bot.",

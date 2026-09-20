@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AlertCircle, ArrowRight, Plus, Search, ServerOff } from "lucide-react";
 import { Wordmark } from "./Navbar";
 import Toaster from "./Toaster";
 import EmptyState from "./EmptyState";
-import { dashboardLoginUrl, INVITE_URL } from "../lib/api";
+import SignInButton from "./SignInButton";
+import { INVITE_URL } from "../lib/api";
 import { useSession } from "../lib/useSession";
 import { cacheGuilds } from "../lib/guildCache";
 import type { DashboardGuild } from "../lib/types";
@@ -51,10 +53,10 @@ export default function DashboardClient() {
     <div className="flex min-h-screen flex-col">
       <header className="border-b border-line">
         <div className="shell flex h-14 items-center justify-between gap-4">
-          <a href="/" className="rounded-md">
+          <Link prefetch={false} href="/" className="rounded-md">
             <Wordmark />
             <span className="sr-only">Tether home</span>
-          </a>
+          </Link>
           {session?.token && (
             <div className="flex items-center gap-3">
               <span className="hidden text-sm text-ink-2 sm:inline">{session.user?.username}</span>
@@ -95,9 +97,7 @@ export default function DashboardClient() {
                   <p className="mb-6 mt-1.5 max-w-md text-sm text-ink-2">
                     Tether reads only your username and the servers you administrate. It never posts on your behalf.
                   </p>
-                  <a href={dashboardLoginUrl()} className="btn-primary btn-md">
-                    Sign in with Discord
-                  </a>
+                  <SignInButton />
                 </div>
               )}
 
@@ -173,7 +173,7 @@ export default function DashboardClient() {
                         <ul className="space-y-2">
                           {shown?.map((guild) => (
                             <li key={guild.id}>
-                              <a
+                              <Link prefetch={false}
                                 href={`/dashboard/guild?id=${guild.id}`}
                                 className="card-link group flex items-center gap-3.5 p-3.5"
                               >
@@ -202,7 +202,7 @@ export default function DashboardClient() {
                                   className="h-4 w-4 shrink-0 text-ink-3 transition-transform duration-fast ease-out group-hover:translate-x-0.5 group-hover:text-ink-2"
                                   aria-hidden="true"
                                 />
-                              </a>
+                              </Link>
                             </li>
                           ))}
                         </ul>

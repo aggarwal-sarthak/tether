@@ -1,6 +1,9 @@
 import { Suspense } from "react";
 import CommandsClient from "./CommandsClient";
 import { pageMetadata } from "../../lib/metadata";
+import { getCatalog } from "../../lib/catalog";
+
+export const dynamic = "force-static";
 
 export const metadata = pageMetadata(
   "Commands",
@@ -8,10 +11,11 @@ export const metadata = pageMetadata(
   "/commands"
 );
 
-export default function CommandsPage() {
+export default async function CommandsPage() {
+  const commands = await getCatalog();
   return (
     <Suspense>
-      <CommandsClient />
+      <CommandsClient initial={commands} />
     </Suspense>
   );
 }

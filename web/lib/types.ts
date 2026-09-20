@@ -51,6 +51,8 @@ export interface DiscordUser {
 export interface Session {
   token: string;
   user: DiscordUser;
+  /** Epoch ms. Absent when the API issues a token with no stated lifetime. */
+  expires_at?: number;
 }
 
 export interface DashboardGuild {
@@ -145,4 +147,41 @@ export interface SlowmodeConfigResponse {
   channels: IdName[];
   available_channels: IdName[];
   max: number;
+}
+
+/*
+ * Audit log. Contract for GET /dashboard/guilds/:id/audit?limit&cursor
+ *
+ * The API resolves channel and role IDs to names before returning, so `detail`,
+ * `before` and `after` are display-ready. The dashboard never holds the mapping
+ * needed to do that itself, and a row that reads "1174…" answers nothing.
+ */
+export interface AuditActor {
+  id: string;
+  username: string | null;
+  avatar_url: string | null;
+}
+
+export interface AuditEntry {
+  id: string;
+  /** ISO 8601. */
+  at: string;
+  /** Null for a change Tether made on its own. */
+  actor: AuditActor | null;
+  /** Matches a GUILD_NAV key, so a row can link to the page it changed. */
+  setting: string;
+  /** Verb phrase: "enabled", "routed", "removed". */
+  action: string;
+  /** What was touched, IDs already resolved: "Member Ban -> #mod-logs". */
+  detail: string;
+  before: string | null;
+  after: string | null;
+  /** Config changes also happen over Discord commands, and must be visible here. */
+  source: "dashboard" | "discord";
+}
+
+export interface AuditResponse {
+  entries: AuditEntry[];
+  /** Opaque; pass back as ?cursor= for the next page. Null when exhausted. */
+  next_cursor: string | null;
 }

@@ -8,6 +8,8 @@ import {
   UserCog,
   ShieldCheck,
   Timer,
+  History,
+  Copy,
   type LucideIcon,
 } from "lucide-react";
 
@@ -30,6 +32,27 @@ export const OVERVIEW_ITEM: GuildNavItem = {
   hint: "Everything at a glance",
 };
 
+/** Who changed what. A record, not a setting, so it sits with the overview. */
+export const AUDIT_ITEM: GuildNavItem = {
+  key: "audit",
+  path: "/audit",
+  label: "Audit log",
+  icon: History,
+  hint: "Who changed what, and when",
+};
+
+/** Bring portable settings over from another server you administrate. */
+export const COPY_ITEM: GuildNavItem = {
+  key: "copy",
+  path: "/copy",
+  label: "Copy settings",
+  icon: Copy,
+  hint: "Reuse another server's setup",
+};
+
+/** Destinations rather than settings: the rail groups these above Configure. */
+export const GUILD_DESTINATIONS: GuildNavItem[] = [OVERVIEW_ITEM, AUDIT_ITEM, COPY_ITEM];
+
 /**
  * Per-server settings. `overview` is separated because it is a destination
  * rather than a setting, and the rail groups the two differently.
@@ -45,7 +68,7 @@ export const GUILD_SETTINGS: GuildNavItem[] = [
   { key: "slowmode", path: "/slowmode", label: "Adaptive slowmode", icon: Timer, hint: "Automatic rate limiting" },
 ];
 
-export const GUILD_NAV: GuildNavItem[] = [OVERVIEW_ITEM, ...GUILD_SETTINGS];
+export const GUILD_NAV: GuildNavItem[] = [...GUILD_DESTINATIONS, ...GUILD_SETTINGS];
 
 /** Settings that have a status card on the overview, in display order. */
 export const OVERVIEW_FEATURES = GUILD_SETTINGS.filter((i) => i.key !== "modules");

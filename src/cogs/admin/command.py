@@ -1,6 +1,7 @@
 from discord.ext import commands
 
 from src.constants.emojis import MESSAGE_EMOJIS
+from src.core.storage.audit import record_audit
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
@@ -75,6 +76,16 @@ class Commands(commands.Cog):
             return
 
         await self.bot.guild_commands.disable(ctx.guild.id, qualified)
+        await record_audit(
+            self.bot,
+            ctx.guild.id,
+            setting="modules",
+            action="disabled",
+            detail=f"/{qualified}",
+            actor_id=ctx.author.id,
+            actor_name=ctx.author.name,
+            source="discord",
+        )
 
         embed = request_embed(
             ctx=ctx,
@@ -128,6 +139,16 @@ class Commands(commands.Cog):
             return
 
         await self.bot.guild_commands.enable(ctx.guild.id, qualified)
+        await record_audit(
+            self.bot,
+            ctx.guild.id,
+            setting="modules",
+            action="enabled",
+            detail=f"/{qualified}",
+            actor_id=ctx.author.id,
+            actor_name=ctx.author.name,
+            source="discord",
+        )
 
         embed = request_embed(
             ctx=ctx,

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Wordmark } from "./Navbar";
 import { INVITE_URL, SUPPORT_INVITE_URL, VOTE_URL } from "../lib/api";
 
@@ -44,20 +45,29 @@ export default function Footer() {
             <nav key={group.heading} aria-label={group.heading}>
               <h2 className="mb-3 font-sans text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-3">{group.heading}</h2>
               <ul className="space-y-2.5 text-sm">
-                {group.links.map((link) => (
-                  <li key={link.label}>
-                    <a href={link.href} className="rounded-sm text-ink-2 transition-colors hover:text-ink">
-                      {link.label}
-                    </a>
-                  </li>
-                ))}
+                {group.links.map((link) => {
+                  const cls = "rounded-sm text-ink-2 transition-colors hover:text-ink";
+                  return (
+                    <li key={link.label}>
+                      {link.href.startsWith("/") ? (
+                        <Link prefetch={false} href={link.href} className={cls}>
+                          {link.label}
+                        </Link>
+                      ) : (
+                        <a href={link.href} className={cls}>
+                          {link.label}
+                        </a>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             </nav>
           ))}
         </div>
 
         <p className="mt-12 border-t border-line-soft pt-6 text-sm text-ink-3">
-          © {new Date().getFullYear()} Tether. Not affiliated with Discord or Riot Games.
+          © 2024-2026 Tether. Not affiliated with Discord or Riot Games.
         </p>
       </div>
     </footer>

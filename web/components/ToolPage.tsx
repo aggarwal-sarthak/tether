@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
@@ -32,7 +33,7 @@ export default function ToolPage({ title, description, cmd, children }: ToolPage
               {TOOLS.map((tool) => {
                 const on = tool.cmd === cmd;
                 return (
-                  <a
+                  <Link prefetch={false}
                     key={tool.href}
                     href={tool.href}
                     aria-current={on ? "page" : undefined}
@@ -44,7 +45,7 @@ export default function ToolPage({ title, description, cmd, children }: ToolPage
                   >
                     <tool.icon className={`h-3.5 w-3.5 ${on ? "text-brand" : ""}`} strokeWidth={2} aria-hidden="true" />
                     {tool.name}
-                  </a>
+                  </Link>
                 );
               })}
             </nav>

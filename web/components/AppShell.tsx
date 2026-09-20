@@ -1,11 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Menu, X, LogOut, ChevronsUpDown, ExternalLink, Search, Server } from "lucide-react";
 import { Wordmark } from "./Navbar";
 import Toaster from "./Toaster";
 import CommandPalette, { type PaletteItem } from "./CommandPalette";
-import { GUILD_SETTINGS, OVERVIEW_ITEM, guildHref, type GuildNavItem } from "../lib/dashboardNav";
+import { GUILD_SETTINGS, GUILD_DESTINATIONS, GUILD_NAV, guildHref, type GuildNavItem } from "../lib/dashboardNav";
 import { usePaletteHotkey, usePaletteShortcutLabel } from "../lib/usePaletteHotkey";
 import { cachedGuildList } from "../lib/guildCache";
 import { SUPPORT_INVITE_URL } from "../lib/api";
@@ -47,7 +48,7 @@ export default function AppShell({
   const drawerRef = useRef<HTMLElement>(null);
   const palette = usePaletteHotkey();
   const shortcut = usePaletteShortcutLabel();
-  const activeItem = [OVERVIEW_ITEM, ...GUILD_SETTINGS].find((i) => i.key === active);
+  const activeItem = GUILD_NAV.find((i) => i.key === active);
 
   // Cached from the server list, so switching servers costs no request.
   useEffect(() => setOtherGuilds(cachedGuildList()), []);
@@ -58,7 +59,7 @@ export default function AppShell({
    * server B" used to be five clicks through the rail and the server list.
    */
   const paletteItems: PaletteItem[] = [
-    ...[OVERVIEW_ITEM, ...GUILD_SETTINGS].map((item) => ({
+    ...GUILD_NAV.map((item) => ({
       id: `nav-${item.key}`,
       label: item.label,
       hint: item.hint,
@@ -111,7 +112,7 @@ export default function AppShell({
   const railLink = (item: GuildNavItem) => {
     const isActive = item.key === active;
     return (
-      <a
+      <Link prefetch={false}
         href={guildHref(guildId, item.path)}
         aria-current={isActive ? "page" : undefined}
         onClick={() => setNavOpen(false)}
@@ -133,17 +134,17 @@ export default function AppShell({
           aria-hidden="true"
         />
         <span className="truncate">{item.label}</span>
-      </a>
+      </Link>
     );
   };
 
   const rail = (
     <div className="flex h-full flex-col">
       <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-4">
-        <a href="/" className="rounded-md">
+        <Link prefetch={false} href="/" className="rounded-md">
           <Wordmark />
           <span className="sr-only">Tether home</span>
-        </a>
+        </Link>
         <button
           onClick={() => setNavOpen(false)}
           className="-mr-2 inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink-2 hover:bg-surface-2 hover:text-ink lg:hidden"
@@ -155,7 +156,7 @@ export default function AppShell({
 
       {/* Server context: which server am I editing, and how do I leave it. */}
       <div className="shrink-0 border-b border-line p-3">
-        <a
+        <Link prefetch={false}
           href="/dashboard"
           className="group flex w-full items-center gap-2.5 rounded-lg border border-line bg-surface-1 p-2.5 text-left transition-colors duration-fast ease-out hover:border-line-strong hover:bg-surface-2"
         >
@@ -174,7 +175,7 @@ export default function AppShell({
             <span className="block text-[11px] text-ink-3">Switch server</span>
           </span>
           <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-ink-3 transition-colors group-hover:text-ink-2" aria-hidden="true" />
-        </a>
+        </Link>
       </div>
 
       {/* Visible trigger: a keyboard-only shortcut nobody discovers isn't a
@@ -192,7 +193,9 @@ export default function AppShell({
 
       <nav className="min-h-0 flex-1 overflow-y-auto p-3" aria-label="Server settings">
         <ul className="space-y-0.5">
-          <li>{railLink(OVERVIEW_ITEM)}</li>
+          {GUILD_DESTINATIONS.map((item) => (
+            <li key={item.key}>{railLink(item)}</li>
+          ))}
         </ul>
 
         <p className="mb-2 mt-4 px-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-3">Configure</p>

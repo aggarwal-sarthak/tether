@@ -7,6 +7,7 @@ from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
 from src.core.storage.alias import get_guild_aliases, remove_guild_alias, set_guild_alias
+from src.core.storage.audit import record_audit
 from src.core.utils.send import defer_interaction, send_msg
 
 _MAX_ALIAS_NAME = 32
@@ -106,8 +107,21 @@ class Alias(commands.Cog):
             await send_msg(ctx, embed=embed, ephemeral=True)
             return
 
+        existing = (await get_guild_aliases(self.bot, ctx.guild.id)).get(name)
         await set_guild_alias(self.bot, ctx.guild.id, name, target)
         self.bot.invalidate_aliases(ctx.guild.id)
+        await record_audit(
+            self.bot,
+            ctx.guild.id,
+            setting="alias",
+            action="updated" if existing else "created",
+            detail=f"the alias /{name}",
+            actor_id=ctx.author.id,
+            actor_name=ctx.author.name,
+            before=existing,
+            after=target if existing else None,
+            source="discord",
+        )
 
         embed = request_embed(
             ctx=ctx,
@@ -130,7 +144,20 @@ class Alias(commands.Cog):
             return
 
         name = name.lower()
+        existing = (await get_guild_aliases(self.bot, ctx.guild.id)).get(name)
         removed = await remove_guild_alias(self.bot, ctx.guild.id, name)
+        if removed:
+            await record_audit(
+                self.bot,
+                ctx.guild.id,
+                setting="alias",
+                action="removed",
+                detail=f"the alias /{name}",
+                actor_id=ctx.author.id,
+                actor_name=ctx.author.name,
+                before=existing,
+                source="discord",
+            )
 
         if not removed:
             embed = request_embed(

@@ -10,6 +10,7 @@ from discord.ext import commands
 from src.core.embed.factory import request_embed
 from src.core.storage.statusrole import save_statusrole_config
 from src.core.views.base import TetherView
+from src.core.storage.audit import record_audit
 
 ROLE_ID_PATTERN = re.compile(r"<@&(\d+)>|(\d+)")
 CHANNEL_ID_PATTERN = re.compile(r"<#(\d+)>|(\d+)")
@@ -281,6 +282,17 @@ class SetupView(TetherView):
             return
         await save_statusrole_config(self.cog.bot, self.ctx.guild.id, config)
         await self.cog.update_cache(self.ctx.guild.id, config)
+        role = self.ctx.guild.get_role(config['role_id'])
+        await record_audit(
+            self.cog.bot,
+            self.ctx.guild.id,
+            setting="statusrole",
+            action="set the status role to",
+            detail=f"@{role.name}" if role else "a role",
+            actor_id=self.ctx.author.id,
+            actor_name=self.ctx.author.name,
+            source="discord",
+        )
 
     def success_embed(self, config: dict) -> discord.Embed:
         guild = self.ctx.guild

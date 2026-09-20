@@ -1,6 +1,9 @@
-import ChangelogClient from "../../components/ChangelogClient";
+import Changelog from "../../components/Changelog";
 import { API_BASE } from "../../lib/api";
 import { pageMetadata } from "../../lib/metadata";
+import { getUpdates } from "../../lib/catalog";
+
+export const dynamic = "force-static";
 
 export const metadata = pageMetadata(
   "Changelog",
@@ -9,6 +12,7 @@ export const metadata = pageMetadata(
   { alternates: { types: { "application/rss+xml": `${API_BASE}/updatelog/rss.xml` } } }
 );
 
-export default function ChangelogPage() {
-  return <ChangelogClient />;
+export default async function ChangelogPage() {
+  const entries = await getUpdates();
+  return <Changelog initial={entries} />;
 }

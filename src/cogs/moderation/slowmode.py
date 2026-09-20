@@ -12,6 +12,7 @@ from src.core.bot import Tether
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
+from src.core.storage.audit import record_audit
 from src.core.storage.slowmode import (
     disable_auto_slowmode,
     enable_auto_slowmode,
@@ -223,6 +224,18 @@ class Slowmode(commands.Cog):
                 except (discord.Forbidden, discord.HTTPException):
                     failed.append(channel.mention)
 
+            if success:
+                await record_audit(
+                    self.bot,
+                    ctx.guild.id,
+                    setting="slowmode",
+                    action="turned off slowmode in",
+                    detail=", ".join(f"#{c.name}" for c in targets),
+                    actor_id=ctx.author.id,
+                    actor_name=ctx.author.name,
+                    source="discord",
+                )
+
             embed = request_embed(ctx=ctx, title=f"{MESSAGE_EMOJIS.success} Slowmode Disabled")
 
             if success:
@@ -275,6 +288,19 @@ class Slowmode(commands.Cog):
                 success.append(channel.mention)
             except (discord.Forbidden, discord.HTTPException):
                 failed.append(channel.mention)
+
+        if success:
+            await record_audit(
+                self.bot,
+                ctx.guild.id,
+                setting="slowmode",
+                action="set slowmode in",
+                detail=", ".join(f"#{c.name}" for c in targets),
+                actor_id=ctx.author.id,
+                actor_name=ctx.author.name,
+                after=f"{seconds}s",
+                source="discord",
+            )
 
         embed = request_embed(
             ctx=ctx,
@@ -336,6 +362,18 @@ class Slowmode(commands.Cog):
 
             self.auto_channels.add(channel.id)
             success.append(channel.mention)
+
+        if success:
+            await record_audit(
+                self.bot,
+                ctx.guild.id,
+                setting="slowmode",
+                action="enabled",
+                detail="adaptive slowmode in " + ", ".join(f"#{c.name}" for c in targets),
+                actor_id=ctx.author.id,
+                actor_name=ctx.author.name,
+                source="discord",
+            )
 
         embed = request_embed(ctx=ctx, title=f"{MESSAGE_EMOJIS.success} Adaptive Slowmode Updated")
 

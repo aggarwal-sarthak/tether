@@ -2,37 +2,27 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { AlertCircle, Search, SearchX, ShieldAlert } from "lucide-react";
+import Link from "next/link";
+import { Search, SearchX, ShieldAlert } from "lucide-react";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
 import EmptyState from "../../components/EmptyState";
 import Cmd from "../../components/Cmd";
-import { API_BASE, API_FETCH_OPTIONS, INVITE_URL } from "../../lib/api";
+import { INVITE_URL } from "../../lib/api";
 import { useFavicon } from "../../lib/useFavicon";
+import { useStats } from "../../lib/stats";
 import { CATEGORY_ORDER, categoryMeta } from "../../lib/categories";
 import { TOOLS } from "../../lib/tools";
-import type { Stats, CatalogCommand } from "../../lib/types";
+import type { CatalogCommand } from "../../lib/types";
 
-export default function CommandsClient() {
-  const [stats, setStats] = useState<Stats | null>(null);
-  const [commands, setCommands] = useState<CatalogCommand[] | null>(null);
+/** `initial` is fetched at build time, so this page is never empty on first paint. */
+export default function CommandsClient({ initial }: { initial: CatalogCommand[] }) {
+  const commands = initial;
+  const { stats } = useStats();
   const params = useSearchParams();
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    Promise.all([
-      fetch(`${API_BASE}/stats`, API_FETCH_OPTIONS).then((r) => r.json()),
-      fetch(`${API_BASE}/commands`, API_FETCH_OPTIONS).then((r) => r.json()),
-    ])
-      .then(([s, c]) => {
-        setStats(s);
-        setCommands(c);
-      })
-      .catch(() => setFailed(true));
-  }, []);
 
   useFavicon(stats?.avatar_url);
 
@@ -60,19 +50,17 @@ export default function CommandsClient() {
   }, []);
 
   const categories = useMemo(() => {
-    if (!commands) return [];
     const seen = new Set(commands.map((c) => c.category));
     return [...CATEGORY_ORDER.filter((c) => seen.has(c)), ...[...seen].filter((c) => !CATEGORY_ORDER.includes(c))];
   }, [commands]);
 
   const counts = useMemo(() => {
     const map: Record<string, number> = {};
-    for (const c of commands ?? []) map[c.category] = (map[c.category] ?? 0) + 1;
+    for (const c of commands) map[c.category] = (map[c.category] ?? 0) + 1;
     return map;
   }, [commands]);
 
   const sections = useMemo(() => {
-    if (!commands) return [];
     const term = search.trim().toLowerCase();
     const byCategory: Record<string, CatalogCommand[]> = {};
     for (const cmd of commands) (byCategory[cmd.category] = byCategory[cmd.category] || []).push(cmd);
@@ -104,7 +92,7 @@ export default function CommandsClient() {
             <p className="eyebrow mb-3">Reference</p>
             <h1 className="h-page">Commands</h1>
             <p className="lede mt-3">
-              {stats?.commands != null ? `All ${stats.commands} commands` : "Every command"} across five modules. Run{" "}
+              All {stats?.commands ?? commands.length} commands across five modules. Run{" "}
               <Cmd name="help" /> in Discord for the same list, live.
             </p>
           </div>
@@ -148,7 +136,7 @@ export default function CommandsClient() {
                   }`}
                 >
                   All
-                  <span className="tabular-nums text-ink-3">{commands?.length ?? 0}</span>
+                  <span className="tabular-nums text-ink-3">{commands.length}</span>
                 </button>
                 {categories.map((cat) => {
                   const meta = categoryMeta(cat);
@@ -178,38 +166,10 @@ export default function CommandsClient() {
         <div className="shell py-8">
           {/* Result count is announced, so filtering is legible without sight. */}
           <p className="sr-only" role="status" aria-live="polite">
-            {commands ? `${matchCount} commands shown` : "Loading commands"}
+            {matchCount} commands shown
           </p>
 
-          {!commands && !failed && (
-            <div className="space-y-10" aria-busy="true" aria-label="Loading commands">
-              {[0, 1].map((g) => (
-                <div key={g}>
-                  <div className="skeleton mb-4 h-4 w-40" />
-                  <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-                    {[0, 1, 2, 3, 4, 5].map((c) => (
-                      <div key={c} className="skeleton h-[7.5rem]" />
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {failed && (
-            <EmptyState
-              icon={AlertCircle}
-              title="Couldn't load the commands"
-              message="The bot's API didn't respond. This is usually temporary."
-              action={
-                <button onClick={() => window.location.reload()} className="btn-secondary btn-sm">
-                  Try again
-                </button>
-              }
-            />
-          )}
-
-          {commands && sections.length === 0 && (
+          {sections.length === 0 && (
             <EmptyState
               icon={SearchX}
               title="No matches"
@@ -246,7 +206,14 @@ export default function CommandsClient() {
                       const tool = TOOLS.find((t) => t.cmd === cmd.name);
                       return (
                         <li key={cmd.name} className="card flex flex-col p-4">
-                          <Cmd name={cmd.name} className="self-start" />
+                          <Link
+                            prefetch={false}
+                            href={`/commands/${cmd.name}`}
+                            className="self-start rounded-sm"
+                            aria-label={`About the ${cmd.name} command`}
+                          >
+                            <Cmd name={cmd.name} />
+                          </Link>
                           <p className="mt-2.5 flex-1 text-[13px] leading-relaxed text-ink-2">
                             {cmd.description || "No description provided."}
                           </p>
@@ -274,12 +241,12 @@ export default function CommandsClient() {
                               <span className="badge-neutral">Anyone</span>
                             )}
                             {tool && (
-                              <a
+                              <Link prefetch={false}
                                 href={tool.href}
                                 className="ml-auto rounded-sm text-xs font-medium text-brand hover:underline"
                               >
                                 Try in browser →
-                              </a>
+                              </Link>
                             )}
                           </div>
                         </li>

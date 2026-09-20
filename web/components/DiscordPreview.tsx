@@ -3,11 +3,7 @@
 import { useEffect, useState } from "react";
 import { Hash } from "lucide-react";
 import { BRAND_COLOR } from "../lib/theme";
-import type { Stats } from "../lib/types";
-
-interface DiscordPreviewProps {
-  stats: Stats | null;
-}
+import { useStats } from "../lib/stats";
 
 /**
  * The most honest product shot available: the bot's actual /stats reply,
@@ -17,7 +13,8 @@ interface DiscordPreviewProps {
  * aria-hidden: it's a picture of the product, and every fact in it is stated
  * in real text elsewhere on the page.
  */
-export default function DiscordPreview({ stats }: DiscordPreviewProps) {
+export default function DiscordPreview() {
+  const { stats } = useStats();
   const [time, setTime] = useState<string | null>(null);
 
   // Rendered after mount only: the server has no idea what time it is for you,

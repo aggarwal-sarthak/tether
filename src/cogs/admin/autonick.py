@@ -10,6 +10,7 @@ from discord.ext import commands
 from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
+from src.core.storage.audit import record_audit
 from src.core.storage.autonick import (
     get_autonick_configs,
     remove_autonick_config,
@@ -304,6 +305,18 @@ class AutoNick(commands.Cog):
             rule_id,
         )
 
+        if removed:
+            await record_audit(
+                self.bot,
+                ctx.guild.id,
+                setting="autonick",
+                action="removed",
+                detail="a nickname rule",
+                actor_id=ctx.author.id,
+                actor_name=ctx.author.name,
+                source="discord",
+            )
+
         embed = request_embed(ctx=ctx, title="Autonick Remove")
 
         if not removed:
@@ -326,6 +339,18 @@ class AutoNick(commands.Cog):
             ctx.guild.id,
             rule_id,
         )
+
+        if success:
+            await record_audit(
+                self.bot,
+                ctx.guild.id,
+                setting="autonick",
+                action="toggled",
+                detail="a nickname rule",
+                actor_id=ctx.author.id,
+                actor_name=ctx.author.name,
+                source="discord",
+            )
 
         embed = request_embed(ctx=ctx, title="Autonick Toggle")
 

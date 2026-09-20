@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import Cmd from "./Cmd";
@@ -93,7 +94,7 @@ export default function ModuleExplorer() {
         </ul>
 
         <div className="border-t border-line p-4">
-          <a
+          <Link prefetch={false}
             href="/commands"
             className="group inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:underline"
           >
@@ -102,7 +103,7 @@ export default function ModuleExplorer() {
               className="h-3.5 w-3.5 transition-transform duration-fast ease-out group-hover:translate-x-0.5"
               aria-hidden="true"
             />
-          </a>
+          </Link>
         </div>
       </div>
     </div>

@@ -39,6 +39,7 @@ from src.core.storage.alias import get_guild_aliases
 from src.core.storage.commands import GuildCommandSettings
 from src.core.storage.guilds import iter_prefix_alias_documents
 from src.core.storage.prefix import get_guild_prefix
+from src.core.storage.audit import ensure_audit_indexes, purge_guild_audit
 from src.core.storage.users import ensure_user_indexes, load_noprefix_users
 from src.core.utils.text import chunk_text
 from src.core.views.updatelog import maybe_send_updatelog_notification
@@ -123,6 +124,7 @@ class Tether(commands.AutoShardedBot):
 
         self.add_check(guild_command_gate)
         await ensure_user_indexes(self)
+        await ensure_audit_indexes(self)
         await self.refresh_global_noprefix_users()
         await self._warm_cache()
         await self._load_cogs()
@@ -213,6 +215,7 @@ class Tether(commands.AutoShardedBot):
         self.prefix_cache.pop(guild.id, None)
         self.alias_cache.pop(guild.id, None)
         await self.mongo.collection(GUILD_COLLECTION).delete_one({"_id": guild.id})
+        await purge_guild_audit(self, guild.id)
         await self.post_listing_stats()
 
     async def refresh_global_noprefix_users(self) -> None:

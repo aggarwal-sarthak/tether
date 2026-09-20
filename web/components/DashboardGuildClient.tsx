@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AlertCircle, Search, SearchX, SlidersHorizontal } from "lucide-react";
@@ -12,7 +13,7 @@ import { useSession } from "../lib/useSession";
 import { cachedGuild } from "../lib/guildCache";
 import { CATEGORY_ORDER, categoryMeta } from "../lib/categories";
 import { guildHref } from "../lib/dashboardNav";
-import { dashboardLoginUrl } from "../lib/api";
+import SignInButton from "./SignInButton";
 import { toast } from "../lib/toast";
 import type { GuildConfigResponse, CommandEntry } from "../lib/types";
 
@@ -132,9 +133,7 @@ export default function DashboardGuildClient() {
               <p className="mb-5 mt-1.5 text-sm text-ink-2">
                 You need to be signed in with Discord to manage this server.
               </p>
-              <a href={dashboardLoginUrl()} className="btn-primary btn-md">
-                Sign in with Discord
-              </a>
+              <SignInButton />
             </div>
           )}
 
@@ -143,7 +142,7 @@ export default function DashboardGuildClient() {
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="text-ink">
                 No server selected.{" "}
-                <a href="/dashboard" className="font-medium text-brand hover:underline">Choose a server</a>.
+                <Link prefetch={false} href="/dashboard" className="font-medium text-brand hover:underline">Choose a server</Link>.
               </span>
             </div>
           )}
@@ -284,14 +283,14 @@ export default function DashboardGuildClient() {
                           </div>
                           <div className="flex shrink-0 items-center gap-2">
                             {CONFIGURABLE[cmd.name] && (
-                              <a
+                              <Link prefetch={false}
                                 href={guildHref(guildId, CONFIGURABLE[cmd.name])}
                                 className="btn-ghost btn-xs"
                                 aria-label={`Configure ${cmd.name}`}
                               >
                                 <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
                                 Configure
-                              </a>
+                              </Link>
                             )}
                             <Switch
                               checked={cmd.enabled && !!categoryEnabled}

@@ -7,6 +7,7 @@ from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
+from src.core.storage.audit import record_audit
 from src.core.storage.logs import CATEGORIES as _CATEGORIES
 from src.core.storage.logs import LOG_TYPES
 from src.core.storage.logs import TYPE_LABELS as _TYPE_LABELS
@@ -133,6 +134,18 @@ class _LogSetView(TetherView):
         for log_type in self.selected_types:
             await set_log_channel(self.bot, self.guild_id, log_type, channel.id)
 
+        await record_audit(
+            self.bot,
+            self.guild_id,
+            setting="log",
+            action="routed",
+            detail=f"{', '.join(_TYPE_LABELS.get(t, t) for t in self.selected_types)} to #{channel.name}",
+            actor_id=interaction.user.id,
+            actor_name=interaction.user.name,
+            after=f"#{channel.name}",
+            source="discord",
+        )
+
         labels = ", ".join(f"`{_TYPE_LABELS.get(t, t)}`" for t in self.selected_types)
         embed = request_embed(
             interaction,
@@ -224,6 +237,17 @@ class Log(commands.Cog):
             return
 
         await remove_log_channel(self.bot, ctx.guild.id, log_type)
+        await record_audit(
+            self.bot,
+            ctx.guild.id,
+            setting="log",
+            action="stopped logging",
+            detail=_TYPE_LABELS.get(log_type, log_type),
+            actor_id=ctx.author.id,
+            actor_name=ctx.author.name,
+            after="Not logged",
+            source="discord",
+        )
 
         label = _TYPE_LABELS.get(log_type, log_type)
         embed = request_embed(

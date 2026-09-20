@@ -1,20 +1,19 @@
-"use client";
-
-import { useEffect, useState } from "react";
+import Link from "next/link";
 import { ArrowRight, Plus } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import Reveal from "../components/Reveal";
-import StatCounter from "../components/StatCounter";
+import HomeStatus from "../components/HomeStatus";
 import DiscordPreview from "../components/DiscordPreview";
 import ModuleExplorer from "../components/ModuleExplorer";
 import LatestUpdate from "../components/LatestUpdate";
 import SupportWidget from "../components/SupportWidget";
 import Cmd from "../components/Cmd";
-import { API_BASE, API_FETCH_OPTIONS, INVITE_URL, DISCORD_CLIENT_ID, SUPPORT_INVITE_URL, VOTE_URL } from "../lib/api";
-import { useFavicon } from "../lib/useFavicon";
+import { INVITE_URL, DISCORD_CLIENT_ID, SUPPORT_INVITE_URL, VOTE_URL, SITE_URL } from "../lib/api";
+import { getCatalog } from "../lib/catalog";
 import { TOOLS } from "../lib/tools";
-import type { Stats, UpdateEntry } from "../lib/types";
+
+export const dynamic = "force-static";
 
 const LISTED_ON = [
   { name: "top.gg", url: `https://top.gg/bot/${DISCORD_CLIENT_ID}` },
@@ -47,33 +46,40 @@ const STEPS = [
   { n: "03", title: "Run /help", desc: "Every command, grouped by module, searchable from inside Discord." },
 ];
 
-export default function Home() {
-  const [stats, setStats] = useState<Stats | null>(null);
-  const [update, setUpdate] = useState<UpdateEntry | null>(null);
+export default async function Home() {
+  const commandCount = (await getCatalog()).length;
 
-  useEffect(() => {
-    fetch(`${API_BASE}/stats`, API_FETCH_OPTIONS)
-      .then((r) => r.json())
-      .then(setStats)
-      .catch(() => {});
-
-    fetch(`${API_BASE}/updatelog`, API_FETCH_OPTIONS)
-      .then((r) => (r.ok ? r.json() : null))
-      .then(setUpdate)
-      .catch(() => {});
-  }, []);
-
-  useFavicon(stats?.avatar_url);
-
-  const members =
-    stats?.members == null
-      ? "-"
-      : stats.members >= 1000
-        ? `${(stats.members / 1000).toFixed(1)}K`
-        : stats.members.toLocaleString();
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        name: "Tether",
+        applicationCategory: "CommunicationApplication",
+        operatingSystem: "Discord",
+        url: SITE_URL,
+        image: `${SITE_URL}/typhonbot.png`,
+        description:
+          "Moderation, admin, utility, and Valorant stats in one Discord bot. Every module can be turned off per server.",
+        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: FAQ.map((item) => ({
+          "@type": "Question",
+          name: item.q,
+          acceptedAnswer: { "@type": "Answer", text: item.a },
+        })),
+      },
+    ],
+  };
 
   return (
     <div className="flex min-h-screen flex-col">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
       <Navbar active="home" />
 
       <main id="main" className="flex-1">
@@ -107,46 +113,18 @@ export default function Home() {
                   </svg>
                   Add to Discord
                 </a>
-                <a href="/commands" className="btn-secondary btn-lg w-full sm:w-auto">
-                  Browse {stats?.commands != null ? `${stats.commands} commands` : "commands"}
+                <Link prefetch={false} href="/commands" className="btn-secondary btn-lg w-full sm:w-auto">
+                  Browse {commandCount} commands
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </a>
+                </Link>
               </div>
             </div>
 
-            <DiscordPreview stats={stats} />
+            <DiscordPreview />
           </div>
         </section>
 
-        {/* ── Live status bar ──────────────────────────────────────────────
-            A bot's most urgent question is "is it up right now?", so the
-            numbers read as a status line, not decorative stat cards. */}
-        <section id="stats" className="rule scroll-mt-24">
-          <div className="shell py-5">
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
-              <div className="flex items-center gap-2.5">
-                <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ok opacity-60" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-ok" />
-                </span>
-                <div className="min-w-0">
-                  <dd className="font-display text-lg font-bold leading-tight text-ink">Operational</dd>
-                  <dt className="text-xs text-ink-3">Live status</dt>
-                </div>
-              </div>
-              {[
-                { label: "Servers", node: <StatCounter value={stats?.guilds ?? null} /> },
-                { label: "Members", node: members },
-                { label: "Response time", node: stats?.latency_ms != null ? `${stats.latency_ms}ms` : "-" },
-              ].map((s) => (
-                <div key={s.label} className="min-w-0">
-                  <dd className="font-display text-lg font-bold leading-tight tabular-nums text-ink">{s.node}</dd>
-                  <dt className="text-xs text-ink-3">{s.label}</dt>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </section>
+        <HomeStatus />
 
         {/* ── Modules ──────────────────────────────────────────────────── */}
         <section id="modules" className="rule scroll-mt-24">
@@ -175,17 +153,17 @@ export default function Home() {
                   These run in your browser, no bot required - the same behaviour they have in Discord.
                 </p>
               </div>
-              <a href="/tools" className="btn-secondary btn-md">
+              <Link prefetch={false} href="/tools" className="btn-secondary btn-md">
                 All tools
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </a>
+              </Link>
             </Reveal>
 
             <Reveal delay={60}>
               <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {TOOLS.map((tool) => (
                   <li key={tool.href}>
-                    <a href={tool.href} className="card-link group flex h-full flex-col p-4">
+                    <Link prefetch={false} href={tool.href} className="card-link group flex h-full flex-col p-4">
                       <span className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-surface-2">
                         <tool.icon className="h-4 w-4 text-brand" strokeWidth={2} aria-hidden="true" />
                       </span>
@@ -194,7 +172,7 @@ export default function Home() {
                       <span className="mt-3">
                         <Cmd name={tool.cmd} />
                       </span>
-                    </a>
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -202,7 +180,7 @@ export default function Home() {
           </div>
         </section>
 
-        <LatestUpdate update={update} />
+        <LatestUpdate />
 
         {/* ── How it works ─────────────────────────────────────────────── */}
         <section className="rule">

@@ -8,17 +8,15 @@ export default function Toaster() {
   if (!toasts.length) return null;
 
   return (
-    // aria-live so confirmation reaches screen readers, not just eyes.
-    <div
-      className="fixed inset-x-0 bottom-0 z-[80] flex flex-col items-center gap-2 p-4 pointer-events-none sm:items-end sm:p-6"
-      role="status"
-      aria-live="polite"
-    >
+    <div className="fixed inset-x-0 bottom-0 z-[80] flex flex-col items-center gap-2 p-4 pointer-events-none sm:items-end sm:p-6">
       {toasts.map((t) => {
         const Icon = t.kind === "ok" ? Check : AlertCircle;
         return (
           <div
             key={t.id}
+            // A failed save has to interrupt; a confirmation should wait its turn.
+            role={t.kind === "ok" ? "status" : "alert"}
+            aria-live={t.kind === "ok" ? "polite" : "assertive"}
             className={`pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border px-3.5 py-3 text-sm shadow-pop animate-toast-in ${
               t.kind === "ok" ? "border-ok/25 bg-[#0d1c17] text-ok" : "border-danger/30 bg-[#1d1114] text-danger"
             }`}

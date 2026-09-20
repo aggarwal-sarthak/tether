@@ -20,6 +20,7 @@ from src.core.web.catalog import build_command_catalog
 from src.core.web.dashboard import (
     dashboard_alias_config,
     dashboard_alias_config_update,
+    dashboard_audit,
     dashboard_autonick_config,
     dashboard_autonick_config_update,
     dashboard_guild_config,
@@ -322,6 +323,7 @@ async def start_web_server(bot) -> None:
     app.router.add_post("/vote", votetracker_webhook)
     app.router.add_post("/oauth/token", oauth_token)
     app.router.add_get("/dashboard/guilds", dashboard_guilds)
+    app.router.add_get("/dashboard/guilds/{guild_id}/audit", dashboard_audit)
     app.router.add_get("/dashboard/guilds/{guild_id}/config", dashboard_guild_config)
     app.router.add_post("/dashboard/guilds/{guild_id}/config", dashboard_guild_config_update)
     app.router.add_get("/dashboard/guilds/{guild_id}/log-config", dashboard_log_config)

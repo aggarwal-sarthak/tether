@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AlertCircle, ArrowRight, Check, LayoutGrid, Sparkles } from "lucide-react";
@@ -8,7 +9,7 @@ import { useSession } from "../lib/useSession";
 import { useServerOverview, type FeatureStatus } from "../lib/useServerOverview";
 import { cachedGuild } from "../lib/guildCache";
 import { OVERVIEW_FEATURES, guildHref, navItem } from "../lib/dashboardNav";
-import { dashboardLoginUrl } from "../lib/api";
+import SignInButton from "./SignInButton";
 
 /** The three settings worth doing first on a brand-new server. */
 const FIRST_RUN = ["log", "prefix", "sticky"];
@@ -24,7 +25,7 @@ function FeatureCard({ status, guildId }: { status: FeatureStatus; guildId: stri
   const broken = status.state === "error";
 
   return (
-    <a
+    <Link prefetch={false}
       href={guildHref(guildId, item.path)}
       className="card-link group flex flex-col justify-between gap-3 p-4"
       aria-label={`${item.label} - ${status.summary}`}
@@ -60,7 +61,7 @@ function FeatureCard({ status, guildId }: { status: FeatureStatus; guildId: stri
           aria-hidden="true"
         />
       </div>
-    </a>
+    </Link>
   );
 }
 
@@ -101,7 +102,7 @@ export default function DashboardOverviewClient() {
               <p className="mb-5 mt-1.5 text-sm text-ink-2">
                 You need to be signed in with Discord to view this server.
               </p>
-              <a href={dashboardLoginUrl()} className="btn-primary btn-md">Sign in with Discord</a>
+              <SignInButton />
             </div>
           )}
 
@@ -110,7 +111,7 @@ export default function DashboardOverviewClient() {
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="text-ink">
                 No server selected.{" "}
-                <a href="/dashboard" className="font-medium text-brand hover:underline">Choose a server</a>.
+                <Link prefetch={false} href="/dashboard" className="font-medium text-brand hover:underline">Choose a server</Link>.
               </span>
             </div>
           )}
@@ -127,7 +128,7 @@ export default function DashboardOverviewClient() {
                 ) : !modules ? (
                   <div className="skeleton h-[5.25rem]" aria-label="Loading modules" />
                 ) : (
-                  <a href={guildHref(guildId, "/modules")} className="card-link group flex flex-wrap items-center gap-5 p-5">
+                  <Link prefetch={false} href={guildHref(guildId, "/modules")} className="card-link group flex flex-wrap items-center gap-5 p-5">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-line bg-surface-2">
                       <LayoutGrid className="h-5 w-5 text-brand" strokeWidth={2} aria-hidden="true" />
                     </span>
@@ -156,7 +157,7 @@ export default function DashboardOverviewClient() {
                         aria-hidden="true"
                       />
                     </span>
-                  </a>
+                  </Link>
                 )}
               </section>
 
@@ -182,7 +183,7 @@ export default function DashboardOverviewClient() {
                       if (!item) return null;
                       return (
                         <li key={key}>
-                          <a
+                          <Link prefetch={false}
                             href={guildHref(guildId, item.path)}
                             className="group flex items-center gap-3 px-5 py-3 transition-colors duration-fast hover:bg-surface-2"
                           >
@@ -195,7 +196,7 @@ export default function DashboardOverviewClient() {
                               className="h-3.5 w-3.5 shrink-0 text-ink-3 transition-transform duration-fast ease-out group-hover:translate-x-0.5"
                               aria-hidden="true"
                             />
-                          </a>
+                          </Link>
                         </li>
                       );
                     })}

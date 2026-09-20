@@ -14,6 +14,7 @@ from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.base import base_embed
 from src.core.embed.factory import request_embed
+from src.core.storage.audit import record_audit
 from src.core.storage.statusrole import disable_statusrole, get_statusrole_config, reset_statusrole
 from src.core.utils.send import defer_interaction, send_msg
 from src.core.views.statusrole import SetupView
@@ -192,6 +193,16 @@ class StatusRole(commands.Cog):
             return
 
         await disable_statusrole(self.bot, ctx.guild.id)
+        await record_audit(
+            self.bot,
+            ctx.guild.id,
+            setting="statusrole",
+            action="paused",
+            detail="the status role",
+            actor_id=ctx.author.id,
+            actor_name=ctx.author.name,
+            source="discord",
+        )
         await self.update_cache(ctx.guild.id, None)
 
         embed = request_embed(ctx=ctx, title="Status Role Disabled")
@@ -208,6 +219,16 @@ class StatusRole(commands.Cog):
             return
 
         await reset_statusrole(self.bot, ctx.guild.id)
+        await record_audit(
+            self.bot,
+            ctx.guild.id,
+            setting="statusrole",
+            action="reset",
+            detail="the status role",
+            actor_id=ctx.author.id,
+            actor_name=ctx.author.name,
+            source="discord",
+        )
         await self.update_cache(ctx.guild.id, None)
 
         embed = request_embed(ctx=ctx, title="Status Role Reset")

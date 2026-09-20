@@ -11,7 +11,7 @@ import type { PrefixConfigResponse } from "../lib/types";
 export default function DashboardPrefixClient() {
   const params = useSearchParams();
   const guildId = params.get("id");
-  const { session, authedFetch, data, setData, error, setError } = useGuildConfig<PrefixConfigResponse>(
+  const { session, data, setData, error, setError, postConfig } = useGuildConfig<PrefixConfigResponse>(
     guildId,
     "prefix-config",
     "Couldn't load the prefix settings."
@@ -33,12 +33,7 @@ export default function DashboardPrefixClient() {
     setSaving(true);
     setError(null);
     try {
-      const res = await authedFetch(`/dashboard/guilds/${guildId}/prefix-config`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prefix }),
-      });
-      if (!res.ok) throw new Error((await res.text()) || "Couldn't update the prefix.");
+      await postConfig({ prefix });
       setData((prev) => (prev ? { ...prev, prefix } : prev));
       setInput(prefix ?? "");
       toast(prefix ? `Prefix set to ${prefix}` : "Prefix reset to default.");

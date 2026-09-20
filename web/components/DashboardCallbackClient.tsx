@@ -1,11 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Wordmark } from "./Navbar";
-import { API_BASE, API_FETCH_OPTIONS, dashboardCallbackUrl } from "../lib/api";
-import { setSession } from "../lib/session";
+import { API_BASE, API_FETCH_OPTIONS, dashboardCallbackUrl, takeOauthState, takeReturnPath } from "../lib/api";
+import { setSession, StorageBlockedError } from "../lib/session";
 
 export default function DashboardCallbackClient() {
   const params = useSearchParams();
@@ -22,6 +23,14 @@ export default function DashboardCallbackClient() {
       return;
     }
 
+    // Login CSRF: only exchange a code this tab actually asked for.
+    const expected = takeOauthState();
+    if (!expected || params.get("state") !== expected) {
+      setError("This sign-in couldn't be verified. Start again from the dashboard.");
+      return;
+    }
+    const returnTo = takeReturnPath();
+
     fetch(`${API_BASE}/oauth/token`, {
       method: "POST",
       headers: { ...API_FETCH_OPTIONS.headers, "Content-Type": "application/json" },
@@ -30,9 +39,15 @@ export default function DashboardCallbackClient() {
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error())))
       .then((data) => {
         setSession(data);
-        window.location.replace("/dashboard");
+        window.location.replace(returnTo);
       })
-      .catch(() => setError("Sign-in failed. Try again."));
+      .catch((e) =>
+        setError(
+          e instanceof StorageBlockedError
+            ? "Your browser is blocking site storage, which Tether needs to keep you signed in. Allow storage for this site, or leave private browsing, and try again."
+            : "Sign-in failed. Try again."
+        )
+      );
   }, [params]);
 
   return (
@@ -48,9 +63,9 @@ export default function DashboardCallbackClient() {
               <p className="mb-6 mt-2 text-sm text-ink-2" role="alert">
                 {error}
               </p>
-              <a href="/dashboard" className="btn-primary btn-md">
+              <Link prefetch={false} href="/dashboard" className="btn-primary btn-md">
                 Back to dashboard
-              </a>
+              </Link>
             </>
           ) : (
             <p className="inline-flex items-center gap-2.5 text-sm text-ink-2" role="status">

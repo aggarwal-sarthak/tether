@@ -11,6 +11,7 @@ from src.constants.emojis import MESSAGE_EMOJIS
 from src.core.checks.cooldown import hybrid_cooldown
 from src.core.checks.permissions import require_permissions
 from src.core.embed.factory import request_embed
+from src.core.storage.audit import record_audit
 from src.core.storage.sticky import (
     MAX_STICKIES_PER_GUILD,
     iter_sticky_documents,
@@ -175,6 +176,17 @@ class Sticky(commands.Cog):
             channel_id=ctx.channel.id,
             content=content,
         )
+        if success:
+            await record_audit(
+                self.bot,
+                ctx.guild.id,
+                setting="sticky",
+                action="set",
+                detail=f"the sticky message in #{ctx.channel.name}",
+                actor_id=ctx.author.id,
+                actor_name=ctx.author.name,
+                source="discord",
+            )
 
         if not success:
             embed = request_embed(
@@ -202,6 +214,17 @@ class Sticky(commands.Cog):
             ctx.channel.id,
             False,
         )
+        if success:
+            await record_audit(
+                self.bot,
+                ctx.guild.id,
+                setting="sticky",
+                action="paused",
+                detail=f"the sticky message in #{ctx.channel.name}",
+                actor_id=ctx.author.id,
+                actor_name=ctx.author.name,
+                source="discord",
+            )
 
         if not success:
             embed = request_embed(ctx=ctx, title="No Sticky Found", description=f"{MESSAGE_EMOJIS.failed} This channel does not have a sticky message.")
@@ -225,6 +248,17 @@ class Sticky(commands.Cog):
             ctx.channel.id,
             True,
         )
+        if success:
+            await record_audit(
+                self.bot,
+                ctx.guild.id,
+                setting="sticky",
+                action="resumed",
+                detail=f"the sticky message in #{ctx.channel.name}",
+                actor_id=ctx.author.id,
+                actor_name=ctx.author.name,
+                source="discord",
+            )
 
         if not success:
             embed = request_embed(ctx=ctx, title="No Sticky Found", description=f"{MESSAGE_EMOJIS.failed} This channel does not have a sticky message.")
@@ -259,6 +293,16 @@ class Sticky(commands.Cog):
                 await msg.delete()
 
         await self._remove_sticky(guild_id, channel_id)
+        await record_audit(
+            self.bot,
+            guild_id,
+            setting="sticky",
+            action="removed",
+            detail=f"the sticky message in #{ctx.channel.name}",
+            actor_id=ctx.author.id,
+            actor_name=ctx.author.name,
+            source="discord",
+        )
 
         embed = request_embed(ctx=ctx, title="Sticky Removed", description=f"{MESSAGE_EMOJIS.success} The sticky message has been removed from this channel.")
         await send_msg(ctx, embed=embed)
