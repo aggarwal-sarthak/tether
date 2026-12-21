@@ -13,7 +13,7 @@ import aiohttp.web
 import discord
 from discord.ext import commands, tasks
 from pyngrok import ngrok
-from pyngrok.exception import PyngrokNgrokHTTPError
+from pyngrok.exception import PyngrokNgrokError, PyngrokNgrokHTTPError
 
 from src.config.env import (
     DB_NAME,
@@ -152,7 +152,11 @@ class Tether(commands.AutoShardedBot):
                         )
 
             if NGROK_AUTH_TOKEN:
-                ngrok.set_auth_token(NGROK_AUTH_TOKEN)
+                try:
+                    ngrok.set_auth_token(NGROK_AUTH_TOKEN)
+                except PyngrokNgrokError as exc:
+                    if "already set" not in str(exc):
+                        raise
 
             await asyncio.get_running_loop().run_in_executor(None, ngrok.kill)
 
