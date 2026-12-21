@@ -71,6 +71,92 @@ class HenrikClient:
     ) -> dict[str, Any] | None:
         return await self._get(f"/v3/mmr/{quote(region, safe='')}/{quote(platform, safe='')}/{quote(name, safe='')}/{quote(tag, safe='')}")
 
+    async def get_mmr_history(
+        self,
+        region: str,
+        platform: str,
+        name: str,
+        tag: str,
+    ) -> dict[str, Any] | None:
+        return await self._get(f"/v2/mmr-history/{quote(region, safe='')}/{quote(platform, safe='')}/{quote(name, safe='')}/{quote(tag, safe='')}")
+
+    async def get_leaderboard(
+        self,
+        region: str,
+        platform: str,
+        size: int,
+        puuid: str | None = None,
+    ) -> dict[str, Any] | None:
+        params = {"size": str(size)}
+        if puuid:
+            params["puuid"] = puuid
+        return await self._get(f"/v3/leaderboard/{quote(region, safe='')}/{quote(platform, safe='')}", params=params)
+
+    async def get_status(
+        self,
+        region: str,
+    ) -> dict[str, Any] | None:
+        return await self._get(f"/v1/status/{quote(region, safe='')}")
+
+    async def get_agent_mastery(
+        self,
+        region: str,
+        platform: str,
+        name: str,
+        tag: str,
+        agent_id: str | None = None,
+    ) -> dict[str, Any] | None:
+        endpoint = f"/v1/agent-mastery/{quote(region, safe='')}/{quote(platform, safe='')}/{quote(name, safe='')}/{quote(tag, safe='')}"
+        if agent_id:
+            endpoint += f"/{quote(agent_id, safe='')}"
+        return await self._get(endpoint)
+
+    async def get_accolades(
+        self,
+        region: str,
+        platform: str,
+        name: str,
+        tag: str,
+    ) -> dict[str, Any] | None:
+        return await self._get(f"/v1/accolades/{quote(region, safe='')}/{quote(platform, safe='')}/{quote(name, safe='')}/{quote(tag, safe='')}")
+
+    async def get_premier_team(
+        self,
+        name: str,
+        tag: str,
+    ) -> dict[str, Any] | None:
+        return await self._get(f"/v1/premier/{quote(name, safe='')}/{quote(tag, safe='')}")
+
+    async def get_premier_history(
+        self,
+        name: str,
+        tag: str,
+    ) -> dict[str, Any] | None:
+        return await self._get(f"/v1/premier/{quote(name, safe='')}/{quote(tag, safe='')}/history")
+
+    async def get_premier_leaderboard(
+        self,
+        region: str,
+    ) -> dict[str, Any] | None:
+        return await self._get(f"/v1/premier/leaderboard/{quote(region, safe='')}")
+
+    async def get_esports_schedule(
+        self,
+    ) -> dict[str, Any] | None:
+        return await self._get("/v1/esports/schedule")
+
+    async def get_queue_status(
+        self,
+        region: str,
+    ) -> dict[str, Any] | None:
+        return await self._get(f"/v1/queue-status/{quote(region, safe='')}")
+
+    async def get_version(
+        self,
+        region: str,
+    ) -> dict[str, Any] | None:
+        return await self._get(f"/v1/version/{quote(region, safe='')}")
+
     async def get_stored_matches(
         self,
         region: str,
@@ -85,6 +171,22 @@ class HenrikClient:
         match_id: str,
     ) -> dict[str, Any] | None:
         return await self._get(f"/v4/match/{quote(region, safe='')}/{quote(match_id, safe='')}")
+
+    async def get_crosshair_image(
+        self,
+        code: str,
+    ) -> bytes | None:
+        try:
+            async with self._session.get(
+                f"{self.BASE_URL}/v1/crosshair/generate",
+                params={"id": code},
+                timeout=aiohttp.ClientTimeout(total=10),
+            ) as resp:
+                if resp.status != 200 or resp.content_type != "image/png":
+                    return None
+                return await resp.read()
+        except (aiohttp.ClientError, asyncio.TimeoutError):
+            return None
 
     async def get_store(
         self,

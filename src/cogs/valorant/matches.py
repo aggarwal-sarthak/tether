@@ -53,7 +53,7 @@ class VMatch(commands.Cog):
 
     async def _render_match(self, region: str, match_id: str) -> discord.File:
         match_details = await self.henrik.get_match_details(region, match_id)
-        match_data = match_details.get("data")
+        match_data = (match_details or {}).get("data")
         if not match_data:
             raise ValueError("Match data unavailable")
 
@@ -101,7 +101,7 @@ class VMatch(commands.Cog):
         region, name, tag = data["region"], data["name"], data["tag"]
 
         matches = await self.henrik.get_stored_matches(region, name, tag)
-        match_list = matches.get("data") or []
+        match_list = (matches or {}).get("data") or []
 
         if not match_list:
             embed = request_embed(ctx=ctx, title="No Matches Found", description="No recent matches available.")

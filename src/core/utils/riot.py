@@ -57,6 +57,13 @@ async def resolve_riot_id(
     return None
 
 
+async def default_region(bot: "Tether", user_id: int, region: str | None) -> str:
+    if region:
+        return region
+    valorant = await get_user_valorant(bot, user_id)
+    return (valorant or {}).get("region") or "na"
+
+
 async def resolve_valorant_account(
     ctx: commands.Context,
     bot: "Tether",

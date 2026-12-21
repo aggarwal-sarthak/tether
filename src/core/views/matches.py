@@ -39,6 +39,23 @@ class MatchSelect(discord.ui.Select):
         await view.on_match_change(interaction, self.values[0])
 
 
+def _result_text(match: dict[str, Any]) -> str:
+    team = ((match.get("stats") or {}).get("team") or "").lower()
+    teams = match.get("teams") or {}
+    other = "blue" if team == "red" else "red"
+    own_rounds, other_rounds = teams.get(team), teams.get(other)
+    if team not in ("red", "blue") or own_rounds is None or other_rounds is None:
+        return ""
+    result = "W" if own_rounds > other_rounds else "L" if own_rounds < other_rounds else "D"
+    return f"{result} {own_rounds}-{other_rounds} · "
+
+
+def _player_text(match: dict[str, Any]) -> str:
+    stats = match.get("stats") or {}
+    agent = (stats.get("character") or {}).get("name", "?")
+    return f"{agent} {stats.get('kills', 0)}/{stats.get('deaths', 0)}/{stats.get('assists', 0)}"
+
+
 def _build_match_options(
     matches: list[dict[str, Any]],
     current_id: str | None,
@@ -51,8 +68,8 @@ def _build_match_options(
         map_name = meta.get("map", {}).get("name", "Unknown")
         started_at = meta.get("started_at", "")
         date_str = started_at[:10] if started_at else "Unknown date"
-        label = f"{map_name} · {date_str}"
-        description = mode
+        label = f"{_result_text(m)}{map_name} · {_player_text(m)}"
+        description = f"{mode} · {date_str}"
         options.append(
             discord.SelectOption(
                 label=label[:100],

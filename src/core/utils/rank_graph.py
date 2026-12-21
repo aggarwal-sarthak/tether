@@ -102,11 +102,11 @@ class PointData:
 
 
 def _tier_id_to_rank_value(tier_id: int) -> float:
-    if tier_id <= 0:
+    if tier_id < 3:
         return 0.0
     if tier_id >= MAX_TIER_ID:
-        return float(MAX_TIER_ID)
-    return float(tier_id)
+        return float(len(_TIER_ID_NAMES) - 1)
+    return float(tier_id - 2)
 
 
 def _tier_name_for_value(value: float) -> str:
@@ -318,6 +318,67 @@ def render_rank_graph(
         )
 
     _draw_points(ax, PointData(x_vals, y_vals, tier_names, tier_ids, rank_icon_map))
+
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", dpi=150, bbox_inches="tight", facecolor=BACKGROUND)
+    plt.close(fig)
+    buf.seek(0)
+    return buf.read()
+
+
+def render_rr_graph(
+    map_names: list[str],
+    elos: list[int],
+    changes: list[int],
+    player_name: str,
+) -> bytes:
+    if not elos:
+        raise NoActDataError
+
+    x_vals = np.arange(len(elos), dtype=float)
+    y_vals = np.array(elos, dtype=float)
+
+    fig = plt.figure(figsize=(12, 5), facecolor=BACKGROUND, dpi=150)
+    net = sum(changes)
+    fig.text(0.07, 0.93, player_name, color=TEXT_COLOR, fontsize=16, fontweight="bold", fontfamily="monospace")
+    fig.text(
+        0.98,
+        0.93,
+        f"{net:+d} RR over {len(elos)} matches",
+        color="#3ddc84" if net >= 0 else "#ff4655",
+        fontsize=12,
+        fontfamily="monospace",
+        ha="right",
+    )
+
+    ax = fig.add_axes([0.1, 0.18, 0.88, 0.68], facecolor=SURFACE)
+    for spine in ax.spines.values():
+        spine.set_edgecolor(BORDER)
+
+    y_min = float(y_vals.min()) - 40
+    y_max = float(y_vals.max()) + 40
+    ax.set_ylim(y_min, y_max)
+    ax.set_xlim(-0.5, len(x_vals) - 0.5)
+
+    boundaries = [b for b in range(0, int(y_max) + 100, 100) if y_min <= b <= y_max]
+    for b in boundaries:
+        ax.axhline(b, color=BORDER, linewidth=0.8, linestyle="--", alpha=0.6, zorder=1)
+    ax.set_yticks(boundaries)
+    ax.set_yticklabels(
+        [f"Immortal+ {b - 2100} RR" if b >= 2100 else _tier_name_for_value(_tier_id_to_rank_value(b // 100 + 3)) for b in boundaries],
+        color=SUBTEXT,
+        fontsize=8,
+        fontfamily="monospace",
+    )
+    ax.set_xticks(x_vals)
+    ax.set_xticklabels(map_names, color=SUBTEXT, fontsize=8, fontfamily="monospace", rotation=30, ha="right")
+    ax.tick_params(length=0)
+
+    ax.plot(x_vals, y_vals, color=ACCENT, linewidth=2, zorder=3)
+    for x, y, change in zip(x_vals, y_vals, changes):
+        color = "#3ddc84" if change >= 0 else "#ff4655"
+        ax.scatter([x], [y], color=color, s=40, zorder=4)
+        ax.annotate(f"{change:+d}", (x, y), textcoords="offset points", xytext=(0, 9), ha="center", color=color, fontsize=8, fontfamily="monospace")
 
     buf = io.BytesIO()
     fig.savefig(buf, format="png", dpi=150, bbox_inches="tight", facecolor=BACKGROUND)
