@@ -89,7 +89,7 @@ class Tether(commands.AutoShardedBot):
             dm_reactions=False,
             guild_typing=False,
             dm_typing=True,
-            message_content=False,
+            message_content=True,
             guild_scheduled_events=False,
             auto_moderation_configuration=False,
             auto_moderation_execution=False,
